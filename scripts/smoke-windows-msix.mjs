@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const isWindows = os.platform() === "win32";
-const msixRoot = path.join(repoRoot, "src-tauri", "target", "windows-msix");
+const msixRoot = path.join(repoRoot, "apps", "gpui", "target", "windows-msix");
 let tmpRoot = null;
 let smokePassword = null;
 

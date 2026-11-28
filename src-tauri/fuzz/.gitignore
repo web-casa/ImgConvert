@@ -1,5 +1,0 @@
-target
-artifacts
-corpus/*
-!corpus/.gitignore
-!corpus/README.md

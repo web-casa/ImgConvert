@@ -75,6 +75,11 @@ function inspectManifest(text) {
     "--env=IMGCONVERT_ALLOW_FLATPAK_CODEC_EXTENSIONS=1",
     "Flatpak main package must allow only mounted codec extensions",
   );
+  requireText(
+    text,
+    "--env=IMGCONVERT_DISABLE_UPDATER=1",
+    "Flatpak main package must disable in-app updater",
+  );
   for (const expected of [
     "add-extensions:",
     "io.github.yeagoo.imgconvert.Codecs:",
@@ -96,23 +101,22 @@ function inspectManifest(text) {
     failures.push("manifest archive source must pin sha256");
   }
   for (const expected of [
-    "org.freedesktop.Sdk.Extension.node20",
     "org.freedesktop.Sdk.Extension.rust-stable",
     "CARGO_NET_OFFLINE",
     'CI: "true"',
-    "COREPACK_HOME",
-    ".flatpak-corepack-bin:/usr/lib/sdk/node20/bin",
-    "corepack enable --install-directory .flatpak-corepack-bin",
-    "corepack install -g --cache-only .flatpak-vendor/corepack.tgz",
-    "pnpm install --offline",
-    "cargo build --release --locked --offline",
+    "IMGCONVERT_DISABLE_UPDATER",
+    "cargo build --release --locked --offline --no-default-features --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui",
+    "install -Dm755 apps/gpui/target/release/imgconvert-gpui /app/bin/imgconvert",
+    "assets/brand/icons/32x32.png",
+    "assets/brand/icons/128x128.png",
   ]) {
     requireText(text, expected, `manifest must include ${expected}`);
   }
-  if (/corepack\s+prepare\s+pnpm@/.test(text)) {
-    failures.push("manifest must not prepare pnpm online; vendor it via release:flatpak:prepare");
-  }
   for (const forbidden of [
+    "org.freedesktop.Sdk.Extension.node20",
+    "corepack",
+    "pnpm",
+    ["src", "tauri"].join("-"),
     "--filesystem=host",
     "--filesystem=home",
     "--socket=session-bus",
@@ -136,7 +140,7 @@ function inspectPrepareScript(text) {
     "patchVendoredDav1dAarch64Meson",
     "removeTransientBuildArtifacts",
     "assertArchiveExcludesTransientBuildArtifacts",
-    '"node_modules",',
+    '"apps/gpui/Cargo.toml"',
     "aarch64-unknown-linux-gnu.meson",
     ".cargo-checksum.json",
     "aarch64-linux-gnu-gcc",
@@ -155,8 +159,6 @@ function inspectReadme() {
   for (const expected of [
     "release:flatpak:prepare",
     "release archive",
-    "vendored Cargo/npm",
-    "corepack.tgz",
     "IMGCONVERT_PACKAGE_CONVERT_SMOKE=1",
     "IMGCONVERT_ALLOW_FLATPAK_CODEC_EXTENSIONS=1",
     "io.github.yeagoo.imgconvert.Codecs.Heic",
@@ -525,14 +527,14 @@ function inspectArchiveVersions(archivePath) {
     );
   }
 
-  const archivedCargoToml = readArchiveMember(archivePath, "src-tauri/Cargo.toml");
+  const archivedCargoToml = readArchiveMember(archivePath, "apps/gpui/Cargo.toml");
   if (!archivedCargoToml) {
     return;
   }
-  const archivedCargoVersion = cargoPackageVersion(archivedCargoToml);
+  const archivedCargoVersion = cargoWorkspacePackageVersion(archivedCargoToml);
   if (archivedCargoVersion !== packageJson.version) {
     failures.push(
-      `Flatpak source archive Cargo.toml version ${archivedCargoVersion ?? "<missing>"} does not match ${packageJson.version}`,
+      `Flatpak source archive apps/gpui/Cargo.toml version ${archivedCargoVersion ?? "<missing>"} does not match ${packageJson.version}`,
     );
   }
 }
@@ -562,17 +564,17 @@ function commandFailureDetail(result) {
   return String(result.error?.message ?? result.stderr ?? result.stdout ?? "").trim();
 }
 
-function cargoPackageVersion(text) {
-  let inPackage = false;
+function cargoWorkspacePackageVersion(text) {
+  let inWorkspacePackage = false;
   for (const line of text.split(/\r?\n/u)) {
-    if (line.trim() === "[package]") {
-      inPackage = true;
+    if (line.trim() === "[workspace.package]") {
+      inWorkspacePackage = true;
       continue;
     }
-    if (inPackage && /^\[[^\]]+\]\s*$/u.test(line)) {
+    if (inWorkspacePackage && /^\[[^\]]+\]\s*$/u.test(line)) {
       break;
     }
-    if (inPackage) {
+    if (inWorkspacePackage) {
       const version = line.match(/^version\s*=\s*"(?<version>[^"]+)"\s*$/u);
       if (version?.groups?.version) {
         return version.groups.version;

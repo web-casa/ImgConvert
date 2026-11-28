@@ -37,17 +37,18 @@ for (let index = 2; index < process.argv.length; index += 1) {
 if (!options.tag) {
   fail("--tag is required");
 }
-if (!/^v\d+\.\d+\.\d+$/.test(options.tag)) {
-  fail(`release tag must use v<major>.<minor>.<patch>: ${options.tag}`);
+if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(options.tag)) {
+  fail(`release tag must use v<major>.<minor>.<patch>[-<prerelease>]: ${options.tag}`);
 }
 
 const expectedVersion = options.tag.slice(1);
 const versions = [
   ["package.json", readJson("package.json").version],
   ["docs-site/package.json", readJson("docs-site/package.json").version],
-  ["src-tauri/tauri.conf.json", readJson("src-tauri/tauri.conf.json").version],
-  ["src-tauri/Cargo.toml", cargoPackageVersion("src-tauri/Cargo.toml")],
-  ["src-tauri/Cargo.lock", cargoLockPackageVersion("src-tauri/Cargo.lock")],
+  ["website/package.json", readJson("website/package.json").version],
+  ["apps/gpui/Cargo.toml", cargoWorkspacePackageVersion("apps/gpui/Cargo.toml")],
+  ["apps/gpui/Cargo.lock", cargoLockPackageVersion("apps/gpui/Cargo.lock", "imgconvert-gpui")],
+  ["snap/snapcraft.yaml", snapcraftVersion("snap/snapcraft.yaml")],
 ];
 
 for (const [file, version] of versions) {
@@ -85,36 +86,49 @@ function verifyHeadIsExactTag(tag) {
   }
 }
 
-function cargoPackageVersion(relativePath) {
+function cargoWorkspacePackageVersion(relativePath) {
   const text = readText(relativePath);
-  let inPackage = false;
+  let inWorkspacePackage = false;
   let version = null;
   for (const line of text.split(/\r?\n/)) {
-    if (line.trim() === "[package]") {
-      inPackage = true;
+    const trimmed = line.trim();
+    if (trimmed === "[workspace.package]") {
+      inWorkspacePackage = true;
       continue;
     }
-    if (inPackage && /^\[.+\]$/.test(line.trim())) {
+    if (inWorkspacePackage && /^\[.+\]$/.test(trimmed)) {
       break;
     }
-    if (inPackage) {
+    if (inWorkspacePackage) {
       version = line.match(/^\s*version\s*=\s*"([^"]+)"\s*$/)?.[1] ?? version;
     }
   }
   if (!version) {
-    fail(`${relativePath} is missing [package].version`);
+    fail(`${relativePath} is missing [workspace.package].version`);
   }
   return version;
 }
 
-function cargoLockPackageVersion(relativePath) {
+function cargoLockPackageVersion(relativePath, packageName) {
   const lock = readText(relativePath);
-  const entry = lock.match(/^\[\[package\]\]\r?\nname = "imgconvert"\r?\nversion = "([^"]+)"$/m);
-  const version = entry?.[1];
+  const pattern = new RegExp(
+    `^\\[\\[package\\]\\]\\r?\\nname = "${packageName}"\\r?\\nversion = "([^"]+)"$`,
+    "m",
+  );
+  const version = lock.match(pattern)?.[1];
   if (!version) {
-    fail(`${relativePath} is missing the imgconvert package version`);
+    fail(`${relativePath} is missing the ${packageName} package version`);
   }
   return version;
+}
+
+function snapcraftVersion(relativePath) {
+  const text = readText(relativePath);
+  const match = text.match(/^version:\s*["']?([^"'\r\n#]+?)["']?\s*$/m);
+  if (!match?.[1]) {
+    fail(`${relativePath} is missing top-level version`);
+  }
+  return match[1].trim();
 }
 
 function readJson(relativePath) {
@@ -145,7 +159,8 @@ function printHelp() {
   console.log(`Usage: node scripts/verify-release-tag.mjs --tag=v<major>.<minor>.<patch> [options]
 
 Verifies that the requested release tag exactly matches package.json,
-docs-site/package.json, src-tauri/tauri.conf.json, and src-tauri/Cargo.toml.
+docs-site/package.json, website/package.json, apps/gpui/Cargo.toml,
+apps/gpui/Cargo.lock, and snap/snapcraft.yaml.
 By default, it also requires an annotated tag whose commit exactly matches HEAD.
 
 Options:

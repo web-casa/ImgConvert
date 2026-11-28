@@ -63,10 +63,14 @@ jobs:
             squashfs-tools \
             xdg-utils \
             xvfb \
-            libgtk-3-dev \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libwayland-dev \
+            libx11-xcb-dev \
+            libxcb1-dev \
+            libfontconfig1-dev \
+            libvulkan-dev \
+            libssl-dev \
             patchelf
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
@@ -110,7 +114,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           IMGCONVERT_PACKAGE_CONVERT_SMOKE: "1"
         run: |
-          appimage="$(find src-tauri/target/release/bundle/appimage -maxdepth 1 -type f -name '*.AppImage' | head -n 1)"
+          appimage="$(find apps/gpui/target/release/bundle/appimage -maxdepth 1 -type f -name '*.AppImage' | head -n 1)"
           test -n "$appimage"
           chmod +x "$appimage"
           "$appimage"
@@ -121,14 +125,14 @@ jobs:
           include-hidden-files: true
           retention-days: 14
           path: |
-            target/updater/latest.json
+            target/updater/latest-v2.json
             target/appimagehub/*.AppImage
             target/appimagehub/*.AppImage.sig
             target/appimagehub/SHA256SUMS
             target/aur/imgconvert-bin
-            src-tauri/target/release/bundle/appimage/*.AppImage
-            src-tauri/target/release/bundle/appimage/*.AppImage.sig
-            src-tauri/target/release/bundle/SHA256SUMS
+            apps/gpui/target/release/bundle/appimage/*.AppImage
+            apps/gpui/target/release/bundle/appimage/*.AppImage.sig
+            apps/gpui/target/release/bundle/SHA256SUMS
 
   publish-release:
     name: Publish GitHub Release assets
@@ -161,13 +165,13 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           required=(
-            'target/updater/latest.json'
+            'target/updater/latest-v2.json'
             'target/appimagehub/*.AppImage'
             'target/appimagehub/*.AppImage.sig'
             'target/appimagehub/SHA256SUMS'
-            'src-tauri/target/release/bundle/appimage/*.AppImage'
-            'src-tauri/target/release/bundle/appimage/*.AppImage.sig'
-            'src-tauri/target/release/bundle/SHA256SUMS'
+            'apps/gpui/target/release/bundle/appimage/*.AppImage'
+            'apps/gpui/target/release/bundle/appimage/*.AppImage.sig'
+            'apps/gpui/target/release/bundle/SHA256SUMS'
           )
           publishable=()
           for pattern in "${required[@]}"; do
@@ -183,7 +187,7 @@ jobs:
           done
           for checksum in \
             release-assets/target/appimagehub/SHA256SUMS \
-            release-assets/src-tauri/target/release/bundle/SHA256SUMS; do
+            release-assets/apps/gpui/target/release/bundle/SHA256SUMS; do
             (
               cd "$(dirname "$checksum")"
               sha256sum --check --strict "$(basename "$checksum")"

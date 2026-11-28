@@ -8,55 +8,35 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
 
-// Modules that left src-tauri/src in the GPUI migration (plan §4 stage 1).
-// Scripts, workflows and packaging must read them from the new crates; a stale
-// path only fails at runtime (ENOENT), which CI noticed too late once.
-const MOVED_SHELL_SOURCES = [
-  "access",
-  "command_error",
-  "convert",
-  "environment",
-  "external_codecs",
-  "fuzzing",
-  "import",
-  "macos_security",
-  "macos_system_codecs",
-  "native_dialog",
-  "pdf",
-  "preview",
-  "result_cache",
-  "thumbnail",
-  "windows_system_codecs",
-];
-
 const packageJson = readJson("package.json");
 const coreCargo = readText("crates/imgconvert-core/Cargo.toml");
-const tauriCargo = readText("src-tauri/Cargo.toml");
 const workspaceCargo = readText("Cargo.toml");
-const denyToml = readText("src-tauri/deny.toml");
+const rootDenyToml = readText("deny.toml");
+const gpuiDenyToml = readText("apps/gpui/deny.toml");
 const coreLib = readText("crates/imgconvert-core/src/lib.rs");
-const tauriLib = readText("src-tauri/src/lib.rs");
 const platformCargo = readText("crates/imgconvert-platform/Cargo.toml");
 const backendCargo = readText("crates/imgconvert-backend/Cargo.toml");
-const tauriConvert = readText("crates/imgconvert-backend/src/convert.rs");
-const tauriImport = readText("crates/imgconvert-backend/src/import.rs");
+const backendConvert = readText("crates/imgconvert-backend/src/convert.rs");
+const backendImport = readText("crates/imgconvert-backend/src/import.rs");
 const externalCodecs = readText("crates/imgconvert-platform/src/external_codecs.rs");
 const pdfAdapter = readText("crates/imgconvert-backend/src/pdf.rs");
 const platformBuild = readText("crates/imgconvert-platform/build.rs");
 const macosSystemCodecs = readText("crates/imgconvert-platform/src/macos_system_codecs.rs");
 const windowsSystemCodecs = readText("crates/imgconvert-platform/src/windows_system_codecs.rs");
 const flatpakManifest = readText("packaging/flatpak/io.github.yeagoo.imgconvert.yml");
+const snapManifest = readText("snap/snapcraft.yaml");
+const gpuiMasWorkflow = readText(".github/workflows/gpui-macos-mas.yml");
 const coreDependencies = cargoDependencies("crates/imgconvert-core/Cargo.toml");
-const tauriDependencies = cargoDependencies("src-tauri/Cargo.toml");
 const platformDependencies = cargoDependencies("crates/imgconvert-platform/Cargo.toml");
 const backendDependencies = cargoDependencies("crates/imgconvert-backend/Cargo.toml");
+const shellDependencies = cargoDependencies("apps/gpui/crates/shell/Cargo.toml");
 
 checkPackageManager();
 checkLicensingAndDependencies();
 checkCrateLayering();
 checkCoreFormatBoundary();
 checkPdfBoundary();
-checkTauriCommandSurface();
+checkBackendErrorSurface();
 checkHeicBoundary();
 checkStoreExternalCodecBoundary();
 checkExplicitFileAccessBoundary();
@@ -91,26 +71,24 @@ function checkPackageManager() {
 }
 
 function checkLicensingAndDependencies() {
+  const legacyShellDir = ["src", "tauri"].join("-");
+  if (existsSync(path.join(repoRoot, legacyShellDir))) {
+    failures.push(`legacy ${legacyShellDir} directory must not be reintroduced in GPUI-only mode`);
+  }
   requireText(coreCargo, 'license = "Apache-2.0"', "imgconvert-core must stay Apache-2.0");
-  requireText(tauriCargo, 'license = "Apache-2.0"', "src-tauri must stay Apache-2.0");
   requireText(platformCargo, 'license = "Apache-2.0"', "imgconvert-platform must stay Apache-2.0");
   requireText(backendCargo, 'license = "Apache-2.0"', "imgconvert-backend must stay Apache-2.0");
   requireText(
-    tauriCargo,
-    'imgconvert-backend = { path = "../crates/imgconvert-backend" }',
-    "Tauri shell must depend on the local imgconvert-backend path crate",
-  );
-  requireText(
     workspaceCargo,
-    'exclude = ["src-tauri", "fuzz"]',
-    "workspace must keep Tauri and fuzz crates out of normal core-only workspace checks",
+    'exclude = ["apps/gpui", "fuzz", "tools/updater-signature-verifier", "tools/gpui-updater-interop"]',
+    "workspace must keep GPUI, fuzz, and standalone tools out of core-only workspace checks",
   );
 
   const coreDeps = dependencyNames(coreDependencies);
-  const tauriDeps = new Set([
-    ...dependencyNames(tauriDependencies),
+  const desktopDeps = new Set([
     ...dependencyNames(platformDependencies),
     ...dependencyNames(backendDependencies),
+    ...dependencyNames(shellDependencies),
   ]);
   const forbiddenMainCrates = [
     "dssim",
@@ -119,13 +97,15 @@ function checkLicensingAndDependencies() {
     "libheif",
     "libheif-sys",
     "ravif",
+    "tauri",
+    "tauri-plugin-updater",
     "vips",
     "libvips",
     "x265",
     "x265-sys",
   ];
   for (const crateName of forbiddenMainCrates) {
-    if (coreDeps.has(crateName) || tauriDeps.has(crateName)) {
+    if (coreDeps.has(crateName) || desktopDeps.has(crateName)) {
       failures.push(`forbidden main dependency found in Cargo manifests: ${crateName}`);
     }
   }
@@ -151,27 +131,37 @@ function checkLicensingAndDependencies() {
     ...Object.keys(packageJson.devDependencies ?? {}),
   ]);
   for (const packageName of packageDeps) {
-    if (/imagequant|dssim|libheif|x265|libvips|sharp$/i.test(packageName)) {
-      failures.push(`forbidden or native-risk npm dependency found: ${packageName}`);
+    if (/imagequant|dssim|libheif|x265|libvips|sharp$|@tauri-apps\//i.test(packageName)) {
+      failures.push(`forbidden or legacy npm dependency found: ${packageName}`);
     }
   }
 
-  const allowedLicenses = cargoDenyAllowedLicenses(denyToml);
-  for (const forbiddenLicense of ["GPL-2.0", "GPL-3.0", "AGPL-3.0", "LGPL-2.1", "LGPL-3.0"]) {
-    if (allowedLicenses.some((license) => license.includes(forbiddenLicense))) {
-      failures.push(`src-tauri/deny.toml must not allow ${forbiddenLicense}`);
+  for (const [label, toml] of [
+    ["deny.toml", rootDenyToml],
+    ["apps/gpui/deny.toml", gpuiDenyToml],
+  ]) {
+    const allowedLicenses = cargoDenyAllowedLicenses(toml, label);
+    for (const forbiddenLicense of ["GPL-2.0", "GPL-3.0", "AGPL-3.0", "LGPL-2.1", "LGPL-3.0"]) {
+      if (allowedLicenses.some((license) => license.includes(forbiddenLicense))) {
+        failures.push(`${label} must not allow ${forbiddenLicense}`);
+      }
     }
-  }
-  for (const expected of ['unknown-registry = "deny"', 'unknown-git = "deny"', 'yanked = "deny"']) {
-    requireText(denyToml, expected, `src-tauri/deny.toml must include ${expected}`);
+    for (const expected of [
+      'unknown-registry = "deny"',
+      'unknown-git = "deny"',
+      'yanked = "deny"',
+    ]) {
+      requireText(toml, expected, `${label} must include ${expected}`);
+    }
   }
 }
 
-/// Dependency direction (migration plan §2.1): shells → backend → platform → core.
+/// Dependency direction: GPUI shell → backend → platform → core.
 function checkCrateLayering() {
   const coreDeps = dependencyNames(coreDependencies);
   const platformDeps = dependencyNames(platformDependencies);
   const backendDeps = dependencyNames(backendDependencies);
+  const shellDeps = dependencyNames(shellDependencies);
   const uiCrates = ["tauri", "gpui", "gpui-kit", "gpui-component", "gpui-pre", "gpui-ce"];
   for (const crateName of uiCrates) {
     if (platformDeps.has(crateName)) {
@@ -195,6 +185,9 @@ function checkCrateLayering() {
   if (!backendDeps.has("imgconvert-platform") || !backendDeps.has("imgconvert-core")) {
     failures.push("imgconvert-backend must depend on imgconvert-platform and imgconvert-core");
   }
+  if (!shellDeps.has("imgconvert-backend")) {
+    failures.push("apps/gpui shell must depend on imgconvert-backend");
+  }
   for (const [label, dir] of [
     ["imgconvert-platform", "crates/imgconvert-platform/src"],
     ["imgconvert-backend", "crates/imgconvert-backend/src"],
@@ -209,18 +202,15 @@ function checkCrateLayering() {
     'members = ["crates/imgconvert-core", "crates/imgconvert-platform", "crates/imgconvert-backend"]',
     "workspace must include core, platform and backend crates",
   );
-  checkMovedSourcePaths();
+  checkNoLegacyTauriPathReferences();
 }
 
-function checkMovedSourcePaths() {
-  const modules = MOVED_SHELL_SOURCES.join("|");
-  // Literal paths and path-segment argument lists (resolve(root, "src-tauri", "src", "x.rs")).
-  const stale = new RegExp(
-    `src-tauri[\\/]src[\\/](?:${modules})\\.rs|"src-tauri",\\s*"src",\\s*"(?:${modules})\\.rs"`,
-  );
+function checkNoLegacyTauriPathReferences() {
   const files = [];
   const walk = (dir, accept) => {
-    for (const entry of readdirSync(path.join(repoRoot, dir), { withFileTypes: true })) {
+    const fullDir = path.join(repoRoot, dir);
+    if (!existsSync(fullDir)) return;
+    for (const entry of readdirSync(fullDir, { withFileTypes: true })) {
       const relativePath = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (entry.name === "node_modules" || entry.name === "target") continue;
@@ -232,12 +222,13 @@ function checkMovedSourcePaths() {
   };
   walk("scripts", (name) => /\.(mjs|cjs|js|ts|mts|sh)$/.test(name));
   walk(".github", (name) => /\.(yml|yaml)$/.test(name));
-  walk("packaging", (name) => /\.(yml|yaml|json|sh|spec|desktop)$/.test(name));
+  walk("packaging", (name) => /\.(yml|yaml|json|sh|spec|desktop|xml|template)$/.test(name));
   walk("snap", (name) => /\.(yml|yaml)$/.test(name));
+  const legacyDirToken = ["src", "tauri"].join("-");
   for (const file of files) {
-    const hit = readText(file).match(stale);
-    if (hit) {
-      failures.push(`${file} still reads a module that moved out of src-tauri/src: ${hit[0]}`);
+    if (file === "scripts/check-architecture-guardrails.mjs") continue;
+    if (readText(file).includes(legacyDirToken)) {
+      failures.push(`${file} still references removed ${legacyDirToken} path`);
     }
   }
   const codecHarness = readText("scripts/test-external-codecs-ci.mjs");
@@ -282,9 +273,9 @@ function checkCoreFormatBoundary() {
 function checkPdfBoundary() {
   const coreDeps = dependencyNames(coreDependencies);
   const backendDeps = dependencyNames(backendDependencies);
-  const shellDeps = new Set([
-    ...dependencyNames(tauriDependencies),
+  const outerDeps = new Set([
     ...dependencyNames(platformDependencies),
+    ...dependencyNames(shellDependencies),
   ]);
   if (coreDeps.has("hayro") || dependencyNames(platformDependencies).has("hayro")) {
     failures.push("PDF rendering must stay in imgconvert-backend, outside core and platform");
@@ -293,17 +284,17 @@ function checkPdfBoundary() {
     failures.push("backend PDF adapter must retain the pure-Rust hayro renderer dependency");
   }
   for (const forbidden of ["pdfium-render", "pdfium-sys", "poppler", "poppler-sys"]) {
-    if (coreDeps.has(forbidden) || backendDeps.has(forbidden) || shellDeps.has(forbidden)) {
+    if (coreDeps.has(forbidden) || backendDeps.has(forbidden) || outerDeps.has(forbidden)) {
       failures.push(`PDF conversion must not add a runtime native PDF dependency: ${forbidden}`);
     }
   }
   requireText(
-    tauriConvert,
+    backendConvert,
     'readable.push("pdf")',
-    "PDF must remain a read-only input capability at the Tauri boundary",
+    "PDF must remain a read-only input capability at the backend boundary",
   );
   requireText(
-    tauriConvert,
+    backendConvert,
     "writable: format_ids(WRITABLE_FORMATS)",
     "PDF must not enter the writable output capability list",
   );
@@ -324,25 +315,17 @@ function checkPdfBoundary() {
     "if self.should_stop()",
   ]) {
     requireText(
-      tauriImport,
+      backendImport,
       marker,
       `PDF import scanning must retain its bounded/cancellable probe marker: ${marker}`,
     );
   }
 }
 
-function checkTauriCommandSurface() {
-  requireText(
-    tauriLib,
-    "async fn convert_batch(",
-    "the frontend conversion path must retain the batch command",
-  );
-  if (/\bconvert_image\b/u.test(tauriLib)) {
-    failures.push("unused convert_image must not be exposed as a second conversion IPC command");
-  }
+function checkBackendErrorSurface() {
   for (const marker of ["enum ConversionErrorKind", "fn command_error_for_conversion("]) {
     requireText(
-      tauriConvert,
+      backendConvert,
       marker,
       `desktop conversion errors must retain their structured boundary: ${marker}`,
     );
@@ -354,7 +337,7 @@ function checkTauriCommandSurface() {
     "impl From<String> for ConversionError",
     "impl From<&str> for ConversionError",
   ]) {
-    if (tauriConvert.includes(forbidden)) {
+    if (backendConvert.includes(forbidden)) {
       failures.push(`desktop conversion errors must not restore string inference: ${forbidden}`);
     }
   }
@@ -363,22 +346,22 @@ function checkTauriCommandSurface() {
 function checkHeicBoundary() {
   if (
     !/"heic"\s*\|\s*"heif"\s*=>\s*Err\(ConversionError::new\(\s*ConversionErrorKind::UnsupportedFormat,/su.test(
-      tauriConvert,
+      backendConvert,
     )
   ) {
     failures.push(
-      "Tauri output parser must reject HEIC/HEIF targets with the structured UnsupportedFormat kind",
+      "backend output parser must reject HEIC/HEIF targets with the structured UnsupportedFormat kind",
     );
   }
   requireText(
-    tauriConvert,
+    backendConvert,
     "writable: format_ids(WRITABLE_FORMATS)",
-    "Tauri capabilities writable list must come only from core WRITABLE_FORMATS",
+    "capabilities writable list must come only from core WRITABLE_FORMATS",
   );
   requireText(
-    tauriConvert,
+    backendConvert,
     'assert!(!capabilities.writable.contains(&"heic"))',
-    "Tauri tests must guard HEIC as read-only capability",
+    "backend tests must guard HEIC as read-only capability",
   );
 
   for (const [label, source] of [
@@ -436,11 +419,30 @@ function checkStoreExternalCodecBoundary() {
   requireScriptIncludes("release:store-env:check", "--require-store-env");
   requireScriptIncludes("release:macos:store:check", "--require-store-env");
   requireScriptIncludes("release:windows:store:check", "--require-store-env");
-  requireScriptIncludes("release:macos:mas", "IMGCONVERT_DISABLE_EXTERNAL_CODECS=1");
   if (!scripts["quality:security"]?.includes("architecture:check")) {
     failures.push("quality:security must include architecture:check");
   }
 
+  requireText(
+    gpuiMasWorkflow,
+    'IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1"',
+    "GPUI Mac App Store workflow must disable external codec helpers",
+  );
+  requireText(
+    gpuiMasWorkflow,
+    'IMGCONVERT_DISABLE_UPDATER: "1"',
+    "GPUI Mac App Store workflow must disable in-app updater",
+  );
+  requireText(
+    snapManifest,
+    "IMGCONVERT_DISABLE_EXTERNAL_CODECS=1",
+    "Snap build must disable host external codec helpers",
+  );
+  requireText(
+    snapManifest,
+    "IMGCONVERT_DISABLE_UPDATER=1",
+    "Snap build must disable in-app updater",
+  );
   requireText(
     flatpakManifest,
     'IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1"',
@@ -465,22 +467,22 @@ function checkExplicitFileAccessBoundary() {
   requireText(access, "pub fn output_directory", "output dirs must go through access grants");
   requireText(access, "pub fn scoped_path_access", "path use must retain scoped access hook");
   requireText(
-    tauriImport,
+    backendImport,
     "scanner.scan(resolved.authorized);",
     "import scanner must consume user-selected path grants",
   );
   requireText(
-    tauriImport,
+    backendImport,
     "for rejected in resolved.rejected",
     "import scanner must report rejected user-selected paths",
   );
   requireText(
-    tauriConvert,
+    backendConvert,
     "access::output_directory(opts.out_dir.as_deref())",
     "conversion output directory must use access grants",
   );
   requireText(
-    tauriConvert,
+    backendConvert,
     "access::scoped_path_access(input)",
     "conversion input must start scoped access before reading",
   );
@@ -502,17 +504,24 @@ function checkPlatformCheckWiring() {
   );
 }
 
-/// GPUI shell workspace (migration plan §2.1, §2.4): one UI dependency,
-/// exact gpui-kit pin, feature crates that never depend on the shell or on a
-/// sibling feature, and no direct dependency on the Tauri shell.
+/// GPUI shell workspace: one UI dependency, exact gpui-kit pin, feature crates
+/// that never depend on the shell or on a sibling feature.
 function checkGpuiShellLayering() {
   const workspaceManifest = "apps/gpui/Cargo.toml";
-  if (!existsSync(path.join(repoRoot, workspaceManifest))) return;
+  if (!existsSync(path.join(repoRoot, workspaceManifest))) {
+    failures.push("apps/gpui/Cargo.toml is required");
+    return;
+  }
   const workspaceToml = readText(workspaceManifest);
   requireText(
     workspaceToml,
     'gpui-kit = "=0.7.1"',
     "apps/gpui must pin gpui-kit to the exact release line chosen in the migration plan",
+  );
+  requireText(
+    workspaceToml,
+    'exclude = ["vendor/gpui-pre", "vendor/gpui-pre-macos", "vendor/gpui-base"]',
+    "apps/gpui must exclude all vendored source override crates from workspace members",
   );
   const forbiddenUiCrates = [
     "gpui",
@@ -524,8 +533,6 @@ function checkGpuiShellLayering() {
     "gpui-fast",
     "gpui_platform",
   ];
-  // Source overrides are not direct UI dependencies. Package-level metadata
-  // checks below still reject dependency aliases that bypass gpui-kit.
   const dependencyToml = workspaceToml
     .split(/(?=^\[)/mu)
     .filter((section) => !section.startsWith("[patch."))
@@ -575,7 +582,7 @@ function checkGpuiShellLayering() {
       failures.push(`apps/gpui ${name} must depend on gpui-kit`);
     }
     if (names.has("tauri") || names.has("tauri-app-lib")) {
-      failures.push(`apps/gpui ${name} must not depend on the Tauri shell`);
+      failures.push(`apps/gpui ${name} must not depend on Tauri`);
     }
   }
   const shellCrate = "imgconvert-gpui";
@@ -682,10 +689,10 @@ function requireDependencyWithoutFeature(dependencies, name, feature) {
   }
 }
 
-function cargoDenyAllowedLicenses(toml) {
+function cargoDenyAllowedLicenses(toml, label) {
   const match = toml.match(/allow\s*=\s*\[([\s\S]*?)]/);
   if (!match) {
-    failures.push("src-tauri/deny.toml must define licenses.allow");
+    failures.push(`${label} must define licenses.allow`);
     return [];
   }
   return [...match[1].matchAll(/"([^"]+)"/g)].map((license) => license[1]);

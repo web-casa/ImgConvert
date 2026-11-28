@@ -17,10 +17,20 @@ use std::{
 };
 
 const DEFAULT_PROFILE: &str = "release";
+const DEFAULT_BUNDLE_SUBDIR: [&str; 5] = ["apps", "gpui", "target", "release", "bundle"];
 
 struct Options {
     profile: String,
     bundle_root: Option<PathBuf>,
+}
+
+fn default_artifact_directory(profile: &str) -> PathBuf {
+    PathBuf::from(DEFAULT_BUNDLE_SUBDIR[0])
+        .join(DEFAULT_BUNDLE_SUBDIR[1])
+        .join(DEFAULT_BUNDLE_SUBDIR[2])
+        .join(profile)
+        .join(DEFAULT_BUNDLE_SUBDIR[4])
+        .join("appimage")
 }
 
 fn main() {
@@ -33,13 +43,9 @@ fn main() {
 fn run() -> Result<(), String> {
     let options = parse_options()?;
     let public_key = read_public_key()?;
-    let artifact_directory = options.bundle_root.unwrap_or_else(|| {
-        PathBuf::from("src-tauri")
-            .join("target")
-            .join(options.profile)
-            .join("bundle")
-            .join("appimage")
-    });
+    let artifact_directory = options
+        .bundle_root
+        .unwrap_or_else(|| default_artifact_directory(&options.profile));
     let artifacts = updater_artifacts(&artifact_directory)?;
 
     for artifact in &artifacts {

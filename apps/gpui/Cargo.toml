@@ -1,5 +1,5 @@
-# GPUI shell workspace (migration plan §2). Separate from the root workspace so
-# the Tauri line and the core/platform/backend crates never pull GPUI in.
+# GPUI desktop shell workspace. Kept separate from the root library workspace so
+# core/platform/backend crates never pull GUI dependencies in.
 [workspace]
 resolver = "2"
 members = [
@@ -14,10 +14,10 @@ members = [
 ]
 
 # Third-party source patches are dependencies, never application workspace members.
-exclude = ["vendor/gpui-pre", "vendor/gpui-pre-macos"]
+exclude = ["vendor/gpui-pre", "vendor/gpui-pre-macos", "vendor/gpui-base"]
 
 [workspace.package]
-version = "0.4.0-poc.1"
+version = "0.4.0-alpha.1"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
@@ -26,6 +26,7 @@ rust-version = "1.96"
 [workspace.dependencies]
 # The only UI dependency (plan §2.1): GPUI is `use gpui_kit::*`.
 gpui-kit = "=0.7.1"
+imgconvert-core = { path = "../../crates/imgconvert-core" }
 imgconvert-backend = { path = "../../crates/imgconvert-backend" }
 imgconvert-platform = { path = "../../crates/imgconvert-platform" }
 imgconvert-gpui-shared = { path = "crates/shared" }

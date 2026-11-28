@@ -88,7 +88,7 @@ for (const marker of [
   }
 }
 if (
-  !/uses:\s*actions\/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a[\s\S]*?include-hidden-files:\s*true[\s\S]*?target\/aur\/imgconvert-bin/u.test(
+  !/uses:\s*actions\/upload-artifact@[a-f0-9]{40}[\s\S]*?include-hidden-files:\s*true[\s\S]*?target\/aur\/imgconvert-bin/iu.test(
     updaterWorkflow,
   )
 ) {

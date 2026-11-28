@@ -20,6 +20,7 @@ updater = ["imgconvert-gpui-app-settings/updater"]
 
 [dependencies]
 gpui-kit.workspace = true
+imgconvert-core.workspace = true
 imgconvert-backend.workspace = true
 imgconvert-gpui-shared.workspace = true
 imgconvert-gpui-queue.workspace = true

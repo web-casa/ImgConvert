@@ -98,29 +98,11 @@ for (const [key, value] of Object.entries(replacements)) {
   manifest = manifest.replaceAll(`{{${key}}}`, xmlEscape(value));
 }
 
-const outputDir = path.join(repoRoot, "src-tauri", "target", "windows-msix");
+const outputDir = path.join(repoRoot, "apps", "gpui", "target", "windows-msix");
 mkdirSync(outputDir, { recursive: true });
 const outputPath = path.join(outputDir, "AppxManifest.xml");
-const tauriConfigPath = path.join(outputDir, "tauri.store.generated.conf.json");
 writeFileSync(outputPath, manifest);
-writeFileSync(
-  tauriConfigPath,
-  JSON.stringify(
-    {
-      $schema: "https://schema.tauri.app/config/2",
-      app: {
-        security: {
-          // MSIX updates come from the Microsoft Store; omit the updater capability.
-          capabilities: ["default"],
-        },
-      },
-    },
-    null,
-    2,
-  ),
-);
 console.log(`prepared ${path.relative(repoRoot, outputPath)}`);
-console.log(`prepared ${path.relative(repoRoot, tauriConfigPath)}`);
 
 if (isWindows) {
   for (const tool of ["makeappx.exe", "signtool.exe"]) {

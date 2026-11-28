@@ -42,7 +42,7 @@ const about = JSON.parse(
     "--manifest-path",
     "apps/gpui/Cargo.toml",
     "--config",
-    "src-tauri/about.toml",
+    "about.toml",
     "--all-features",
     "--locked",
     "--offline",

@@ -325,21 +325,23 @@ jobs:
           IMGCONVERT_DISABLE_UPDATER: "1"
         run: pnpm run release:windows:store:check
 
-      - name: Tauri backend Windows fmt
-        run: cargo +1.96.0 fmt --manifest-path src-tauri/Cargo.toml --check
+      - name: GPUI Windows fmt
+        run: cargo +1.96.0 fmt --manifest-path apps/gpui/Cargo.toml --all --check
 
-      - name: Tauri backend Windows clippy
-        run: cargo +1.96.0 clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+      - name: GPUI Windows clippy
+        run: cargo +1.96.0 clippy --manifest-path apps/gpui/Cargo.toml --workspace --all-targets --locked -- -D warnings
 
-      - name: Tauri backend Windows tests
-        run: cargo +1.96.0 test --manifest-path src-tauri/Cargo.toml
+      - name: GPUI Windows tests
+        run: cargo +1.96.0 test --manifest-path apps/gpui/Cargo.toml --workspace --locked -- --test-threads=1
 
       - name: Build Microsoft Store MSIX submission package
         env:
           IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1"
           IMGCONVERT_DISABLE_UPDATER: "1"
           WINDOWS_STORE_VERSION: ${{ inputs.store_version }}
-        run: pnpm run release:windows:msix
+        run: |
+          cargo +1.96.0 build --release --locked --no-default-features --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
+          pnpm run release:windows:msix:pack
 
       - name: Sideload production MSIX and run conversion smoke
         run: pnpm run release:windows:msix:smoke
@@ -349,4 +351,4 @@ jobs:
           name: imgconvert-windows-${{ matrix.arch }}-msix-submission
           if-no-files-found: error
           retention-days: 14
-          path: src-tauri/target/windows-msix/*.msix
+          path: apps/gpui/target/windows-msix/*.msix

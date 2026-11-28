@@ -63,7 +63,7 @@ function findArtifact() {
     rpm: ".rpm",
     appimage: ".AppImage",
   }[options.bundle];
-  const parts = ["src-tauri", "target"];
+  const parts = ["apps", "gpui", "target"];
   if (options.target) {
     parts.push(options.target);
   }

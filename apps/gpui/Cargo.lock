@@ -3818,12 +3818,13 @@ dependencies = [
 
 [[package]]
 name = "imgconvert-gpui"
-version = "0.4.0-poc.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "anyhow",
  "gpui-kit",
  "image",
  "imgconvert-backend",
+ "imgconvert-core",
  "imgconvert-gpui-app-settings",
  "imgconvert-gpui-diagnostics",
  "imgconvert-gpui-impact",
@@ -3837,7 +3838,7 @@ dependencies = [
 
 [[package]]
 name = "imgconvert-gpui-app-settings"
-version = "0.4.0-poc.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "base64 0.22.1",
  "cargo-packager-updater",
@@ -3852,7 +3853,7 @@ dependencies = [
 
 [[package]]
 name = "imgconvert-gpui-diagnostics"
-version = "0.4.0-poc.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "gpui-kit",
  "imgconvert-backend",
@@ -3861,7 +3862,7 @@ dependencies = [
 
 [[package]]
 name = "imgconvert-gpui-impact"
-version = "0.4.0-poc.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "gpui-kit",
  "imgconvert-backend",
@@ -3870,7 +3871,7 @@ dependencies = [
 
 [[package]]
 name = "imgconvert-gpui-preview"
-version = "0.4.0-poc.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "gpui-kit",
  "imgconvert-backend",
@@ -3880,7 +3881,7 @@ dependencies = [
 
 [[package]]
 name = "imgconvert-gpui-queue"
-version = "0.4.0-poc.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "gpui-kit",
  "image",
@@ -3890,7 +3891,7 @@ dependencies = [
 
 [[package]]
 name = "imgconvert-gpui-shared"
-version = "0.4.0-poc.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "gpui-kit",
  "image",
@@ -3902,7 +3903,7 @@ dependencies = [
 
 [[package]]
 name = "imgconvert-gpui-workflow"
-version = "0.4.0-poc.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "gpui-kit",
  "imgconvert-backend",

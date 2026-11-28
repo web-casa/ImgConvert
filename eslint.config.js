@@ -2,7 +2,6 @@
 import js from "@eslint/js";
 import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
-import svelte from "eslint-plugin-svelte";
 import globals from "globals";
 
 export default [
@@ -14,30 +13,24 @@ export default [
       "node_modules/**",
       "fuzz/target/**",
       "fuzz/artifacts/**",
-      "src-tauri/fuzz/target/**",
-      "src-tauri/target/**",
       "target/**",
       "apps/gpui/target/**",
       "tmp/**",
       "docs-site/**",
+      "website/**",
       "THIRD_PARTY_LICENSES.md",
     ],
   },
   js.configs.recommended,
   ...tsPlugin.configs["flat/recommended"],
-  ...svelte.configs["flat/recommended"],
-  ...svelte.configs["flat/prettier"],
   {
-    files: ["**/*.{js,ts,svelte}"],
+    files: ["**/*.{js,mjs,ts}"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
       globals: {
-        ...globals.browser,
+        ...globals.node,
         ...globals.es2024,
-      },
-      parserOptions: {
-        extraFileExtensions: [".svelte"],
       },
     },
     rules: {
@@ -49,51 +42,23 @@ export default [
           varsIgnorePattern: "^_",
         },
       ],
-      "no-console": ["warn", { allow: ["warn", "error"] }],
-      "svelte/prefer-svelte-reactivity": "off",
+      "no-console": "off",
+    },
+  },
+  {
+    files: ["**/*.cjs"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "commonjs",
+      globals: {
+        ...globals.node,
+      },
     },
   },
   {
     files: ["**/*.ts"],
     languageOptions: {
       parser: tsParser,
-    },
-  },
-  {
-    files: ["**/*.svelte"],
-    languageOptions: {
-      parserOptions: {
-        parser: tsParser,
-      },
-    },
-  },
-  {
-    files: [
-      "*.config.{js,ts}",
-      ".pnpmfile.cjs",
-      "eslint.config.js",
-      "scripts/**/*.mjs",
-      "tests/**/*.ts",
-      "e2e/**/*.ts",
-      "e2e-desktop/wdio.conf.mjs",
-    ],
-    languageOptions: {
-      globals: {
-        ...globals.node,
-      },
-    },
-  },
-  {
-    files: ["e2e-desktop/specs/**/*.mjs"],
-    languageOptions: {
-      globals: {
-        ...globals.node,
-        ...globals.mocha,
-        $: "readonly",
-        $$: "readonly",
-        browser: "readonly",
-        expect: "readonly",
-      },
     },
   },
 ];

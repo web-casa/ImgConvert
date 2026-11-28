@@ -40,7 +40,10 @@ for (const arg of process.argv.slice(2)) {
 }
 
 const packageJson = readJson("package.json");
-const tauriConfig = readJson("src-tauri/tauri.conf.json");
+const productMetadata = {
+  productName: "ImgConvert",
+  identifier: "com.ivmm.imgconvert",
+};
 const packageScripts = packageJson.scripts ?? {};
 
 const report = buildReport();
@@ -116,8 +119,8 @@ function buildReport() {
     project: {
       packageName: packageJson.name,
       version: packageJson.version,
-      productName: tauriConfig.productName,
-      identifier: tauriConfig.identifier,
+      productName: productMetadata.productName,
+      identifier: productMetadata.identifier,
       platform: process.platform,
       arch: process.arch,
       osRelease: os.release(),
@@ -144,11 +147,9 @@ function githubLocalChecks() {
       "macOS/Windows/Flatpak/updater static release guardrails.",
     ),
     commandReadiness("release:linux:verify", "Verify GitHub Release Linux package artifacts."),
-    commandReadiness("release:updater:verify", "Verify Tauri updater latest.json and signatures."),
-    commandReadiness("release:updater:smoke", "Verify public GitHub Release updater assets."),
     commandReadiness(
-      "release:updater:upgrade-smoke:eligibility",
-      "Verify old/new updater release metadata before the real GUI upgrade smoke.",
+      "release:updater:signature:verify",
+      "Cryptographically verify Linux updater AppImage signatures.",
     ),
     commandReadiness(
       "test:image-quality",
@@ -156,7 +157,7 @@ function githubLocalChecks() {
     ),
     commandReadiness(
       "fuzz:smoke",
-      "Bounded core/Tauri fuzz seed preparation, target compile, and corpus replay.",
+      "Bounded core/backend fuzz seed preparation, target compile, and corpus replay.",
     ),
   ];
 }
@@ -368,16 +369,14 @@ function linuxChecksumsReadiness() {
 }
 
 function updaterManifestReadiness() {
-  const file = path.join(repoRoot, "target", "updater", "latest.json");
-  const command = packageScripts["release:updater:manifest"]
-    ? "pnpm run release:updater:manifest"
-    : null;
+  const file = path.join(repoRoot, "target", "updater", "latest-v2.json");
+  const command = packageScripts["release:linux:updater"] ? "pnpm run release:linux:updater" : null;
   if (!existsSync(file) || !statSync(file).isFile() || statSync(file).size <= 0) {
     return {
       id: "updater-latest-json",
-      label: "Tauri updater latest.json",
+      label: "GPUI updater latest-v2.json",
       status: "missing",
-      description: "Tauri updater latest.json generated release file.",
+      description: "GPUI updater latest-v2.json generated release file.",
       command,
       detail: `missing ${path.relative(repoRoot, file)}`,
     };
@@ -727,7 +726,7 @@ function artifactDir(...segments) {
 function cargoTargetRoot() {
   return process.env.CARGO_TARGET_DIR
     ? path.resolve(process.env.CARGO_TARGET_DIR)
-    : path.join(repoRoot, "src-tauri", "target");
+    : path.join(repoRoot, "apps", "gpui", "target");
 }
 
 function collectArtifacts(dir, matcher) {

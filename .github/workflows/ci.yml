@@ -13,17 +13,7 @@ on:
         default: false
         type: boolean
       fuzz_corpus:
-        description: Run the bounded core and Tauri fuzz-target compile plus corpus replay on Ubuntu.
-        required: true
-        default: false
-        type: boolean
-      package_smoke:
-        description: Run optional Linux package build/install smoke.
-        required: true
-        default: false
-        type: boolean
-      package_smoke_arm64:
-        description: Include free public Linux arm64 runner in optional package smoke.
+        description: Run the bounded core and backend fuzz-target compile plus corpus replay on Ubuntu.
         required: true
         default: false
         type: boolean
@@ -43,7 +33,7 @@ env:
 
 jobs:
   frontend:
-    name: Frontend
+    name: Tooling And Web Sites
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -61,7 +51,7 @@ jobs:
       - run: pnpm run quality:frontend
 
   rust-core:
-    name: Rust Core
+    name: Rust Core And Backend
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -78,14 +68,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
         with:
           components: rustfmt, clippy
-      - run: cargo fmt --check
-      # The root workspace holds core, platform and backend; the Tauri shell has its own workspace below.
+      - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace --all-features
       - name: Native clipboard smoke in an isolated X11 session
         run: xvfb-run -a cargo test --workspace --all-features --lib native_clipboard_round_trips -- --ignored
       - name: Clipboard URI parsing regressions
         run: cargo test --manifest-path vendor/arboard/Cargo.toml --locked --lib imgconvert_uri_regressions
+
   rust-gpui:
     name: GPUI Shell (Linux x86_64)
     runs-on: ubuntu-24.04
@@ -117,10 +107,13 @@ jobs:
         with:
           shared-key: ubuntu-gpui-shell
           workspaces: apps/gpui -> target
-      # apps/gpui is its own workspace with its own lockfile (migration plan §3.1).
       - run: cargo fmt --manifest-path apps/gpui/Cargo.toml --all --check
       - run: cargo clippy --manifest-path apps/gpui/Cargo.toml --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --manifest-path apps/gpui/Cargo.toml --workspace --locked
+      - run: cargo test --manifest-path apps/gpui/Cargo.toml --workspace --locked -- --test-threads=1
+      - name: Run GPUI headless package conversion smoke
+        env:
+          IMGCONVERT_PACKAGE_CONVERT_SMOKE: "1"
+        run: cargo run --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --locked
       - name: Run headless pixel tests with lavapipe
         env:
           IMGCONVERT_PIXEL_TESTS: "1"
@@ -177,11 +170,7 @@ jobs:
             cmake \
             meson \
             nasm \
-            ninja-build \
-            libgtk-3-dev \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev
+            ninja-build
       - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -189,9 +178,7 @@ jobs:
           shared-key: ubuntu-fuzz-corpus
           workspaces: |
             . -> target
-            src-tauri -> target
             fuzz -> target
-            src-tauri/fuzz -> target
       - run: pnpm install --frozen-lockfile
       - run: pnpm run fuzz:ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -201,52 +188,8 @@ jobs:
           retention-days: 3
           path: target/fuzz-corpus/*.json
 
-  tauri-backend:
-    name: Tauri Backend And Desktop E2E
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: |
-          scripts/ci-install-apt-packages.sh \
-            build-essential \
-            cmake \
-            meson \
-            nasm \
-            ninja-build \
-            libgtk-3-dev \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            webkit2gtk-driver \
-            xvfb \
-            patchelf
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 10.34.4
-          run_install: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
-        with:
-          cache-bin: true
-          shared-key: ubuntu-tauri-backend-e2e
-          workspaces: src-tauri -> target
-      - run: pnpm install --frozen-lockfile
-      - run: cargo install tauri-driver --version 2.0.6 --locked
-      - run: cargo +1.96.0 fmt --manifest-path src-tauri/Cargo.toml --check
-      - run: cargo +1.96.0 clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-      - run: cargo +1.96.0 test --manifest-path src-tauri/Cargo.toml
-      - run: pnpm run e2e:desktop
-
-  tauri-backend-windows:
-    name: Tauri Backend Windows HEIC
+  backend-windows-heic:
+    name: Backend Windows HEIC
     if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.platform_checks) }}
     runs-on: windows-latest
     timeout-minutes: 30
@@ -276,102 +219,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm run docs:check
+      - run: pnpm run architecture:check
       - run: pnpm run ci:cost:check
+      - run: pnpm run release:linux:markets:check
       - run: pnpm run release:flatpak:verify
+      - run: pnpm run release:platform:check
       - run: cargo install cargo-deny --version 0.19.9 --locked
       - run: cargo install cargo-audit --locked
       - run: cargo install cargo-about --version ${{ env.CARGO_ABOUT_VERSION }} --locked --features cli
       - run: pnpm run license:check
-      # cargo-deny 0.19 keeps --config on `check`; running from src-tauri works with
-      # both that pinned CI version and newer local cargo-deny releases.
-      - run: cd src-tauri && cargo deny --manifest-path ../Cargo.toml check bans sources advisories
-      - run: cd src-tauri && cargo deny check bans sources advisories
-      # The GPUI shell workspace shares the same policy file (migration plan §2.1).
-      - run: cd src-tauri && cargo deny --manifest-path ../apps/gpui/Cargo.toml check bans sources advisories licenses
+      - run: cargo deny check bans sources advisories licenses
+      - run: cargo deny --manifest-path apps/gpui/Cargo.toml --config apps/gpui/deny.toml check bans sources advisories licenses
+      - run: cargo deny --manifest-path fuzz/Cargo.toml --config deny.toml check bans sources advisories licenses
+      - run: cargo deny --manifest-path tools/updater-signature-verifier/Cargo.toml --config deny.toml check bans sources advisories licenses
+      - run: cargo deny --manifest-path tools/gpui-updater-interop/Cargo.toml --config deny.toml check bans sources advisories licenses
       - run: pnpm run audit:rust
       - run: pnpm audit --prod
-
-  e2e:
-    name: Web Preview E2E
-    runs-on: ubuntu-24.04
-    needs: frontend
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 10.34.4
-          run_install: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: xvfb-run -a pnpm run e2e
-
-  tauri-build-smoke:
-    name: Tauri Build Smoke (${{ matrix.arch }})
-    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.package_smoke) }}
-    runs-on: ${{ matrix.runner }}
-    needs:
-      - frontend
-      - rust-core
-      - tauri-backend
-      - security
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON((github.event_name != 'workflow_dispatch' || inputs.package_smoke_arm64) && '[{"arch":"amd64","runner":"ubuntu-22.04"},{"arch":"arm64","runner":"ubuntu-22.04-arm"}]' || '[{"arch":"amd64","runner":"ubuntu-22.04"}]') }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: |
-          scripts/ci-install-apt-packages.sh \
-            build-essential \
-            cmake \
-            meson \
-            nasm \
-            ninja-build \
-            rpm \
-            rpm2cpio \
-            cpio \
-            binutils \
-            file \
-            desktop-file-utils \
-            appstream \
-            squashfs-tools \
-            xvfb \
-            libgtk-3-dev \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 10.34.4
-          run_install: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
-      - name: Verify native Rust target
-        run: |
-          expected="x86_64-unknown-linux-gnu"
-          if [ "${{ matrix.arch }}" = "arm64" ]; then
-            expected="aarch64-unknown-linux-gnu"
-          fi
-          rustup target list --installed | grep -Fx "$expected"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run release:linux:debug
-      - run: pnpm run release:linux:smoke:deb:debug
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: imgconvert-linux-${{ matrix.arch }}-debug
-          if-no-files-found: error
-          retention-days: 3
-          path: |
-            src-tauri/target/debug/bundle/deb/*.deb

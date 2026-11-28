@@ -36,9 +36,9 @@ app="$out/ImgConvert.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$binary" "$app/Contents/MacOS/imgconvert"
-cp "$root/src-tauri/icons/icon.icns" "$app/Contents/Resources/icon.icns"
-# The same required-reason privacy manifest as the Tauri bundle.
-cp "$root/src-tauri/PrivacyInfo.xcprivacy" "$app/Contents/Resources/PrivacyInfo.xcprivacy"
+cp "$root/assets/brand/icons/icon.icns" "$app/Contents/Resources/icon.icns"
+# Required-reason privacy manifest for App Store / Gatekeeper compliance.
+cp "$root/packaging/macos/PrivacyInfo.xcprivacy" "$app/Contents/Resources/PrivacyInfo.xcprivacy"
 
 # The binary must really run on macOS 12: LSMinimumSystemVersion only gates
 # launch, so check the deployment target each slice was built for.
@@ -92,7 +92,7 @@ if [ "$mas" = 1 ]; then
   cp "$GPUI_MAS_PROFILE" "$app/Contents/embedded.provisionprofile"
   # The sandbox template plus the identifiers the profile grants.
   entitlements=$(mktemp)
-  cp "$root/apps/gpui/packaging/entitlements.macos.mas.plist" "$entitlements"
+  cp "$root/packaging/macos/entitlements.macos.mas.plist" "$entitlements"
   # PlistBuddy key paths use ':', so the dotted keys stay single keys.
   /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $APPLE_TEAM_ID.com.ivmm.imgconvert" "$entitlements"
   /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $APPLE_TEAM_ID" "$entitlements"
@@ -109,8 +109,8 @@ fi
 
 sign_args=(--force --sign "$identity")
 if [ "$identity" != "-" ]; then
-  # Hardened runtime with no exceptions, as the Tauri direct build.
-  sign_args+=(--options runtime --timestamp --entitlements "$root/src-tauri/entitlements.macos.direct.plist")
+  # Hardened runtime with no exceptions for direct DMG distribution.
+  sign_args+=(--options runtime --timestamp --entitlements "$root/packaging/macos/entitlements.macos.direct.plist")
 fi
 codesign "${sign_args[@]}" "$app"
 codesign --verify --deep --strict --verbose=2 "$app"

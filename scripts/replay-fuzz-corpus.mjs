@@ -70,30 +70,29 @@ const coreReport = runJsonReplay("cargo", coreReplayArgs, "core fuzz corpus repl
   "convert_pipeline",
   "metadata_semantics",
 ]);
-const tauriReplayArgs = [
+const backendReplayArgs = [
   "+1.96.0",
   "run",
   "--quiet",
-  "--manifest-path",
-  "src-tauri/Cargo.toml",
+  "-p",
+  "imgconvert-backend",
   "--example",
   "replay_fuzz_corpus",
-  "--no-default-features",
   "--features",
   "fuzzing",
   "--",
   "--corpus-root",
-  path.join(repoRoot, "src-tauri", "fuzz", "corpus"),
+  options.corpusRoot,
   "--artifacts-root",
-  path.join(repoRoot, "src-tauri", "fuzz", "artifacts"),
+  options.artifactsRoot,
   options.includeArtifacts ? "--include-artifacts" : "--no-artifacts",
 ];
-const tauriReport = runJsonReplay("cargo", tauriReplayArgs, "Tauri fuzz corpus replay", [
+const backendReport = runJsonReplay("cargo", backendReplayArgs, "backend fuzz corpus replay", [
   "external_codec_manifest",
   "import_scanner",
   "pdf_document",
 ]);
-const report = mergeReports(coreReport, tauriReport);
+const report = mergeReports(coreReport, backendReport);
 
 function runJsonReplay(command, args, label, expectedTargets) {
   const replay = spawnSync(command, args, {
@@ -166,14 +165,14 @@ function validateReportCoverage(report, label, expectedTargets) {
   }
 }
 
-function mergeReports(core, tauri) {
+function mergeReports(core, backend) {
   return {
     schemaVersion: 2,
-    totalFiles: core.totalFiles + tauri.totalFiles,
-    passed: core.passed + tauri.passed,
-    skipped: core.skipped + tauri.skipped,
-    failed: core.failed + tauri.failed,
-    targets: [...core.targets, ...tauri.targets],
+    totalFiles: core.totalFiles + backend.totalFiles,
+    passed: core.passed + backend.passed,
+    skipped: core.skipped + backend.skipped,
+    failed: core.failed + backend.failed,
+    targets: [...core.targets, ...backend.targets],
     suites: {
       core: {
         totalFiles: core.totalFiles,
@@ -181,11 +180,11 @@ function mergeReports(core, tauri) {
         skipped: core.skipped,
         failed: core.failed,
       },
-      tauri: {
-        totalFiles: tauri.totalFiles,
-        passed: tauri.passed,
-        skipped: tauri.skipped,
-        failed: tauri.failed,
+      backend: {
+        totalFiles: backend.totalFiles,
+        passed: backend.passed,
+        skipped: backend.skipped,
+        failed: backend.failed,
       },
     },
   };
@@ -200,8 +199,6 @@ const enrichedReport = {
   },
   corpusRoot: reportPathLabel(options.corpusRoot),
   artifactsRoot: reportPathLabel(options.artifactsRoot),
-  tauriCorpusRoot: "src-tauri/fuzz/corpus",
-  tauriArtifactsRoot: "src-tauri/fuzz/artifacts",
   includedArtifacts: options.includeArtifacts,
 };
 

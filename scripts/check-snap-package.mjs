@@ -48,7 +48,6 @@ for (const marker of [
   "confinement: strict",
   "plugin: nil",
   "- rustup/latest/stable",
-  "- node/24/stable",
   "extensions:",
   "- gnome",
   "- home",
@@ -57,10 +56,11 @@ for (const marker of [
   "IMGCONVERT_DISABLE_UPDATER=1",
   "unset LD_LIBRARY_PATH",
   "rustup toolchain install 1.96.0 --profile minimal",
-  "cargo +1.96.0 build --release --locked",
-  "--features tauri/custom-protocol",
-  "--manifest-path src-tauri/Cargo.toml",
-  "install -Dm755 src-tauri/target/release/imgconvert",
+  "cargo +1.96.0 build --release --locked --no-default-features",
+  "--manifest-path apps/gpui/Cargo.toml",
+  "-p imgconvert-gpui",
+  "install -Dm755 apps/gpui/target/release/imgconvert-gpui",
+  "assets/brand/icons/128x128@2x.png",
 ]) {
   if (!snapcraft.includes(marker)) {
     failures.push(`snap/snapcraft.yaml missing marker: ${marker}`);
@@ -78,6 +78,10 @@ for (const denied of [
   "plugin: rust",
   "rust-channel:",
   "craftctl default",
+  "libwebkit2gtk",
+  "tauri/custom-protocol",
+  ["src", "tauri"].join("-"),
+  "- node/24/stable",
 ]) {
   if (snapcraft.includes(denied)) {
     failures.push(`snap/snapcraft.yaml contains denied marker: ${denied}`);
@@ -86,22 +90,21 @@ for (const denied of [
 
 const unsetLibraryPathIndex = snapcraft.indexOf("unset LD_LIBRARY_PATH");
 const rustupInstallIndex = snapcraft.indexOf("rustup toolchain install 1.96.0");
-const cargoBuildIndex = snapcraft.indexOf("cargo +1.96.0 build");
-const productionProtocolIndex = snapcraft.indexOf("--features tauri/custom-protocol");
-const cargoManifestIndex = snapcraft.indexOf("--manifest-path src-tauri/Cargo.toml");
+const cargoBuildIndex = snapcraft.indexOf(
+  "cargo +1.96.0 build --release --locked --no-default-features",
+);
+const cargoManifestIndex = snapcraft.indexOf("--manifest-path apps/gpui/Cargo.toml");
 if (
   unsetLibraryPathIndex < 0 ||
   rustupInstallIndex < 0 ||
   cargoBuildIndex < 0 ||
-  productionProtocolIndex < 0 ||
   cargoManifestIndex < 0 ||
   unsetLibraryPathIndex > rustupInstallIndex ||
   rustupInstallIndex > cargoBuildIndex ||
-  cargoBuildIndex > productionProtocolIndex ||
-  productionProtocolIndex > cargoManifestIndex
+  cargoBuildIndex > cargoManifestIndex
 ) {
   failures.push(
-    "Snap build must clear LD_LIBRARY_PATH, pin Rustup, and enable Tauri's production protocol",
+    "Snap build must clear LD_LIBRARY_PATH, pin Rustup, and build apps/gpui without default updater features",
   );
 }
 

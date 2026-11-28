@@ -62,7 +62,7 @@ if (!truthy(process.env.IMGCONVERT_DISABLE_UPDATER)) {
   fail("MSIX/Store packaging requires IMGCONVERT_DISABLE_UPDATER=1");
 }
 
-const msixRoot = path.join(repoRoot, "src-tauri", "target", "windows-msix");
+const msixRoot = path.join(repoRoot, "apps", "gpui", "target", "windows-msix");
 const layoutDir = path.join(msixRoot, "layout");
 
 runPrepareManifest();
@@ -95,11 +95,11 @@ function stageLayout() {
   if (!existsSync(manifestPath)) {
     fail("prepared AppxManifest.xml was not found; manifest preparation did not complete");
   }
-  const executable = path.join(cargoTargetRoot(), options.profile, "imgconvert.exe");
+  const executable = path.join(cargoTargetRoot(), options.profile, "imgconvert-gpui.exe");
   if (!existsSync(executable)) {
     if (isWindows) {
       fail(
-        `${path.relative(repoRoot, executable)} was not found; run pnpm tauri build --ci --no-bundle first`,
+        `${path.relative(repoRoot, executable)} was not found; run cargo build --release --locked --no-default-features --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui first`,
       );
     }
     console.warn(
@@ -128,9 +128,9 @@ function stageLayout() {
     copyFileSync(executable, path.join(layoutDir, "ImgConvert.exe"));
   }
   for (const asset of STORE_ASSETS) {
-    const source = path.join(repoRoot, "src-tauri", "icons", asset.file);
+    const source = path.join(repoRoot, "assets", "brand", "icons", asset.file);
     if (!existsSync(source)) {
-      fail(`Store asset ${asset.file} is missing from src-tauri/icons`);
+      fail(`Store asset ${asset.file} is missing from assets/brand/icons`);
     }
     const size = pngSize(source);
     if (size.width !== asset.width || size.height !== asset.height) {
@@ -316,7 +316,7 @@ function truthy(value) {
 function cargoTargetRoot() {
   return process.env.CARGO_TARGET_DIR
     ? path.resolve(process.env.CARGO_TARGET_DIR)
-    : path.join(repoRoot, "src-tauri", "target");
+    : path.join(repoRoot, "apps", "gpui", "target");
 }
 
 function printHelp() {
