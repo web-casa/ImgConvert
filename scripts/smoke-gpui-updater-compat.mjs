@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Internal SDK interoperability only. Never contacts a production update endpoint.
+// Internal GPUI updater SDK compatibility smoke. Never contacts a production update endpoint.
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -16,7 +16,6 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertLegacyUpdaterVersion } from "./gpui-updater-manifest.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 if (process.platform !== "linux" || !["x64", "arm64"].includes(process.arch))
@@ -69,7 +68,6 @@ async function run(command, args, label, env = cleanEnv, cwd = repo) {
     });
     child.once("close", async (code) => {
       clearTimeout(timeout);
-      // The signer can print the ephemeral private key. Never retain its output.
       if (label !== "generate-key") await writeFile(log, output);
       if (code !== 0) reject(new Error(`${label} failed (${code}); see ${log}`));
       else resolve(output);
@@ -106,7 +104,7 @@ async function build(version, name) {
       binariesDir: bin,
       outDir: out,
       formats: ["appimage"],
-      icons: [path.join(repo, "src-tauri/icons/128x128.png")],
+      icons: [path.join(repo, "assets/brand/icons/128x128.png")],
       description: "Internal ImgConvert updater compatibility fixture",
       licenseFile: path.join(repo, "LICENSE"),
     }),
@@ -118,48 +116,25 @@ async function build(version, name) {
 }
 try {
   await writeFile(path.join(root, ".imgconvert-updater-smoke"), "internal fixture\n");
-  const old = await build("0.3.1", "old");
+  const old = await build("0.4.0", "old");
   const candidate = await build("0.4.1", "new");
-  for (const name of ["tauri-old.AppImage", "gpui-old.AppImage"]) {
-    await copyFile(old, path.join(root, name));
-    await chmod(path.join(root, name), 0o755);
-  }
+  await copyFile(old, path.join(root, "gpui-old.AppImage"));
+  await chmod(path.join(root, "gpui-old.AppImage"), 0o755);
+
   await run(
-    "pnpm",
-    [
-      "exec",
-      "tauri",
-      "signer",
-      "generate",
-      "--ci",
-      "--password",
-      "",
-      "--write-keys",
-      path.join(root, "test.key"),
-    ],
+    "cargo",
+    ["packager", "signer", "generate", "-w", path.join(root, "test.key"), "-p", ""],
     "generate-key",
   );
   await run(
-    "pnpm",
-    [
-      "exec",
-      "tauri",
-      "signer",
-      "sign",
-      "--private-key-path",
-      path.join(root, "test.key"),
-      "--password",
-      "",
-      candidate,
-    ],
+    "cargo",
+    ["packager", "signer", "sign", "-k", path.join(root, "test.key"), "-p", "", candidate],
     "sign",
   );
   const signature = (await readFile(`${candidate}.sig`, "utf8")).trim();
   const body = await readFile(candidate);
   const target = `linux-${process.arch === "x64" ? "x86_64" : "aarch64"}`;
   let manifest;
-  const legacy = { version: "0.3.2", platforms: {} };
-  assertLegacyUpdaterVersion(legacy.version);
   server = createServer((request, response) => {
     if (request.url === "/new.AppImage") {
       response.writeHead(200, { "Content-Length": body.length });
@@ -167,9 +142,6 @@ try {
     } else if (request.url === "/latest-v2.json") {
       response.setHeader("Content-Type", "application/json");
       response.end(JSON.stringify(manifest));
-    } else if (request.url === "/latest.json") {
-      response.setHeader("Content-Type", "application/json");
-      response.end(JSON.stringify(legacy));
     } else {
       response.writeHead(404);
       response.end();
@@ -190,47 +162,27 @@ try {
   };
   await run(
     "cargo",
-    [
-      "run",
-      "--locked",
-      "--manifest-path",
-      "src-tauri/Cargo.toml",
-      "--example",
-      "updater_compat_smoke",
-      "--features",
-      "updater-test",
-    ],
-    "tauri-sdk",
-    env,
-  );
-  await run(
-    "cargo",
     ["run", "--manifest-path", "tools/gpui-updater-interop/Cargo.toml", "--locked"],
     "packager-sdk",
     env,
   );
   const digest = createHash("sha256").update(body).digest("hex");
-  for (const name of ["tauri-old.AppImage", "gpui-old.AppImage"]) {
-    const installed = await readFile(path.join(root, name));
-    if (createHash("sha256").update(installed).digest("hex") !== digest)
-      throw new Error(`${name} did not install the exact signed candidate`);
-    const result = await run(path.join(root, name), ["--version"], `launch-${name}`, env);
-    if (!result.includes("ImgConvert updater fixture 0.4.1"))
-      throw new Error("Installed AppImage did not run the new binary");
-  }
+  const installed = await readFile(path.join(root, "gpui-old.AppImage"));
+  if (createHash("sha256").update(installed).digest("hex") !== digest)
+    throw new Error("gpui-old.AppImage did not install the exact signed candidate");
+  const result = await run(path.join(root, "gpui-old.AppImage"), ["--version"], "launch-gpui", env);
+  if (!result.includes("ImgConvert updater fixture 0.4.1"))
+    throw new Error("Installed AppImage did not run the new binary");
   const report = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     target,
     sourceSha: process.env.GITHUB_SHA ?? null,
     scope:
-      "Native updater SDK signature/download/install/run; excludes the real Tauri/GPUI GUI, settings migration and GPU eligibility",
+      "Native GPUI cargo-packager-updater SDK signature/download/install/run; excludes GUI and GPU eligibility",
     cargoPackager: "0.11.8",
     cargoPackagerUpdater: "0.2.3",
-    sameEphemeralTauriSigningKey: true,
-    tauriSdkInstalled: true,
     packagerSdkInstalled: true,
     installedPackageSha256: digest,
-    legacyEndpointVersion: legacy.version,
     productionEndpointsContacted: false,
   };
   const destination = path.resolve(
@@ -239,7 +191,7 @@ try {
   );
   await mkdir(path.dirname(destination), { recursive: true });
   await writeFile(destination, `${JSON.stringify(report, null, 2)}\n`);
-  console.log(`Updater SDK interoperability passed for ${target}: ${destination}`);
+  console.log(`GPUI updater SDK smoke passed for ${target}: ${destination}`);
 } finally {
   if (server) {
     server.closeAllConnections();

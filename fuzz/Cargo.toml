@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [package]
-name = "imgconvert-core-fuzz"
+name = "imgconvert-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2021"
@@ -10,7 +10,12 @@ license = "Apache-2.0"
 [package.metadata]
 cargo-fuzz = true
 
+# Keep fuzz targets in an independent workspace with their own Cargo.lock so
+# libfuzzer-sys does not pollute the root library or GPUI shell lockfiles.
+[workspace]
+
 [dependencies]
+imgconvert-backend = { path = "../crates/imgconvert-backend", features = ["fuzzing"] }
 imgconvert-core = { path = "../crates/imgconvert-core" }
 libfuzzer-sys = "0.4"
 
@@ -31,6 +36,27 @@ bench = false
 [[bin]]
 name = "metadata_semantics"
 path = "fuzz_targets/metadata_semantics.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "external_codec_manifest"
+path = "fuzz_targets/external_codec_manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "import_scanner"
+path = "fuzz_targets/import_scanner.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pdf_document"
+path = "fuzz_targets/pdf_document.rs"
 test = false
 doc = false
 bench = false

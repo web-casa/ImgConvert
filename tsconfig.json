@@ -1,5 +1,4 @@
 {
-  "extends": "@tsconfig/svelte/tsconfig.json",
   "compilerOptions": {
     "target": "ESNext",
     "module": "ESNext",
@@ -11,17 +10,7 @@
     "noEmit": true,
     "strict": true,
     "skipLibCheck": true,
-    "paths": {
-      "$lib": ["./src/lib"],
-      "$lib/*": ["./src/lib/*"]
-    }
+    "types": ["node"]
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.js",
-    "src/**/*.svelte",
-    "tests/**/*.ts",
-    "e2e/**/*.ts",
-    "*.config.ts"
-  ]
+  "include": ["tests/**/*.ts", "vitest.config.ts"]
 }

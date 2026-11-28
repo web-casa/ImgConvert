@@ -60,7 +60,7 @@ for (const bundle of options.bundles) {
   }
 }
 
-const targetParts = ["src-tauri", "target"];
+const targetParts = ["apps", "gpui", "target"];
 if (options.target) {
   targetParts.push(options.target);
 }

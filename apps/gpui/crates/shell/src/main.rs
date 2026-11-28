@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 ImgConvert contributors
 
+mod headless_smoke;
+
 use gpui_kit::Global;
 use imgconvert_backend::instance_lock::{self, AcquireOutcome, InstanceInfo, InstanceLock};
 use imgconvert_backend::settings::Settings;
@@ -29,6 +31,10 @@ enum Startup {
 fn main() {
     perf_probe::init();
     perf_probe::mark("main_start", None);
+
+    if headless_smoke::maybe_run() {
+        return;
+    }
 
     // Held for the whole run; the OS releases the lock when the process ends,
     // cleanly or not.

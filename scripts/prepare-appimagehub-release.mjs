@@ -71,7 +71,8 @@ console.log(`AppImageHub asset prepared: ${path.relative(repoRoot, destination)}
 function findAppImage() {
   const directory = path.join(
     repoRoot,
-    "src-tauri",
+    "apps",
+    "gpui",
     "target",
     options.profile,
     "bundle",

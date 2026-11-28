@@ -66,9 +66,9 @@ const commandArgs = [
   "+1.96.0",
   "run",
   "--manifest-path",
-  "src-tauri/Cargo.toml",
+  "apps/gpui/Cargo.toml",
   "--bin",
-  "imgconvert",
+  "imgconvert-gpui",
 ];
 if (options.profile === "release") {
   commandArgs.splice(2, 0, "--release");

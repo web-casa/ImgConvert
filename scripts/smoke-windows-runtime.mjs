@@ -122,12 +122,12 @@ function runPackageConversionSmoke() {
   const executable = path.join(
     cargoTargetRoot(),
     "debug",
-    process.platform === "win32" ? "imgconvert.exe" : "imgconvert",
+    process.platform === "win32" ? "imgconvert-gpui.exe" : "imgconvert-gpui",
   );
   if (!existsSync(executable)) {
     run(
       "cargo",
-      ["+1.96.0", "build", "--manifest-path", "src-tauri/Cargo.toml", "--bin", "imgconvert"],
+      ["+1.96.0", "build", "--manifest-path", "apps/gpui/Cargo.toml", "--bin", "imgconvert-gpui"],
       "build Windows smoke binary",
     );
   }
@@ -187,7 +187,7 @@ function requireWindows(feature) {
 function cargoTargetRoot() {
   return process.env.CARGO_TARGET_DIR
     ? path.resolve(process.env.CARGO_TARGET_DIR)
-    : path.join(repoRoot, "src-tauri", "target");
+    : path.join(repoRoot, "apps", "gpui", "target");
 }
 
 function printHelp() {

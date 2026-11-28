@@ -14,8 +14,7 @@ const readmeZhCn = readText("README.zh-CN.md");
 const roadmap = readText("docs/ROADMAP.md");
 const publicRelease = readRequiredJson(repoRoot, "docs/public-release.json", failures);
 const packageJson = readRequiredJson(repoRoot, "package.json", failures);
-const tauriConfig = readRequiredJson(repoRoot, "src-tauri/tauri.conf.json", failures);
-const tauriCargo = readText("src-tauri/Cargo.toml");
+const gpuiCargo = readText("apps/gpui/Cargo.toml");
 
 checkReadmeIsCurrent();
 checkReadmeDocumentsReleaseEntrypoints();
@@ -140,15 +139,11 @@ function checkReadmeDocumentsReleaseEntrypoints() {
 
 function checkPackageWiring() {
   const scripts = packageJson.scripts ?? {};
-  if (tauriConfig.version !== packageJson.version) {
-    failures.push(
-      `Tauri config version ${tauriConfig.version ?? "<missing>"} must match package version ${packageJson.version}`,
-    );
-  }
-  const cargoVersion = /^version\s*=\s*"([^"]+)"/m.exec(tauriCargo)?.[1];
+  const workspaceSection = gpuiCargo.match(/\[workspace\.package\]([\s\S]*?)(?:\n\[|$)/)?.[1] ?? "";
+  const cargoVersion = /^\s*version\s*=\s*"([^"]+)"/m.exec(workspaceSection)?.[1];
   if (cargoVersion !== packageJson.version) {
     failures.push(
-      `Tauri Cargo version ${cargoVersion ?? "<missing>"} must match package version ${packageJson.version}`,
+      `GPUI Cargo workspace version ${cargoVersion ?? "<missing>"} must match package version ${packageJson.version}`,
     );
   }
   if (!scripts["docs:check"]?.includes("check-readme-status.mjs")) {

@@ -1,27 +1,28 @@
 dist
 node_modules
 .codex
-src-tauri/target
-src-tauri/fuzz/corpus
-src-tauri/fuzz/target
-src-tauri/fuzz/artifacts
 target
+apps/gpui/target
+fuzz/corpus
+fuzz/target
+fuzz/artifacts
 docs-site/.next
 docs-site/.source
 docs-site/node_modules
+website/
 test-results
 playwright-report
 THIRD_PARTY_LICENSES.md
-public/THIRD_PARTY_LICENSES.md
+apps/gpui/THIRD_PARTY_LICENSES.md
 docs
 packaging/flatpak/*.desktop
 packaging/flatpak/*.xml
 packaging/appimagehub/*.xml
 snap/gui/*.desktop
-src-tauri/about.hbs
-src-tauri/gen
+about.hbs
 Cargo.lock
-src-tauri/Cargo.lock
+apps/gpui/Cargo.lock
+fuzz/Cargo.lock
 pnpm-lock.yaml
 
 # Preserve upstream dependency formatting and full license texts.

@@ -1,9 +1,10 @@
-# 工作区根只纳入可独立测试和发布的 imgconvert-core 纯 Rust 库。
-# Tauri 应用与 fuzz harness 各自维护独立 Cargo workspace/lockfile，避免桌面系统依赖污染核心库检查。
+# 工作区根纳入可独立测试和发布的纯 Rust 核心/平台/后端库。
+# GPUI 桌面壳(apps/gpui)与 fuzz harness(fuzz)各自维护独立 Cargo workspace/lockfile,
+# 避免桌面 GUI 与 libfuzzer 依赖污染核心库检查。
 [workspace]
 resolver = "2"
 members = ["crates/imgconvert-core", "crates/imgconvert-platform", "crates/imgconvert-backend"]
-exclude = ["src-tauri", "fuzz"]
+exclude = ["apps/gpui", "fuzz", "tools/updater-signature-verifier", "tools/gpui-updater-interop"]
 
 [patch.crates-io]
 # Narrow file-list fixes; origin and patch notes are in vendor/arboard/IMGCONVERT_PATCHES.md.

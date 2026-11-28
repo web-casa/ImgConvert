@@ -1,10 +1,6 @@
-<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Generated Tauri fuzz corpus
 
-# Local Fuzz Corpus
-
-Generated seeds and imported real images live here during local fuzzing. This
-directory is ignored on purpose because corpus images may be copyrighted,
-private, large, or platform-specific.
-
-Run `pnpm run fuzz:prepare` to regenerate deterministic seeds and import local
-real corpus images.
+`pnpm run fuzz:prepare` writes deterministic seeds for `external_codec_manifest`,
+`import_scanner`, and `pdf_document` below this directory. Seed payloads and
+local crash artifacts are intentionally ignored; the generator code is the
+reviewable source of truth.

@@ -2,9 +2,9 @@
 
 PNPM ?= pnpm
 CARGO ?= cargo
-RUST_TAURI ?= cargo +1.96.0
+RUST_GPUI ?= cargo +1.96.0
 
-.PHONY: check frontend rust security test e2e tauri-smoke release-linux release-linux-debug release-linux-debug-all verify-linux-bundles linux-checksums smoke-linux-deb smoke-linux-deb-debug smoke-linux-deb-docker smoke-linux-deb-debian smoke-linux-rpm-docker smoke-linux-appimage-docker smoke-linux-docker verify-flatpak format
+.PHONY: check frontend rust security test gpui-test release-linux verify-linux-bundles linux-checksums smoke-linux-deb smoke-linux-deb-docker smoke-linux-deb-debian smoke-linux-rpm-docker smoke-linux-appimage-docker smoke-linux-docker verify-flatpak format
 
 check: frontend rust security
 
@@ -19,23 +19,14 @@ security:
 
 test:
 	$(PNPM) run test
-	$(CARGO) test -p imgconvert-core
-	$(RUST_TAURI) test --manifest-path src-tauri/Cargo.toml
+	$(CARGO) test --workspace
+	$(RUST_GPUI) test --manifest-path apps/gpui/Cargo.toml --workspace -- --test-threads=1
 
-e2e:
-	$(PNPM) run e2e
-
-tauri-smoke:
-	timeout 25s xvfb-run -a $(PNPM) tauri dev
+gpui-test:
+	$(RUST_GPUI) test --manifest-path apps/gpui/Cargo.toml --workspace -- --test-threads=1
 
 release-linux:
 	$(PNPM) run release:linux
-
-release-linux-debug:
-	$(PNPM) run release:linux:debug
-
-release-linux-debug-all:
-	$(PNPM) run release:linux:debug:all
 
 verify-linux-bundles:
 	$(PNPM) run release:linux:verify
@@ -45,9 +36,6 @@ linux-checksums:
 
 smoke-linux-deb:
 	$(PNPM) run release:linux:smoke:deb
-
-smoke-linux-deb-debug:
-	$(PNPM) run release:linux:smoke:deb:debug
 
 smoke-linux-deb-docker:
 	$(PNPM) run release:linux:smoke:deb:docker
@@ -69,5 +57,5 @@ verify-flatpak:
 
 format:
 	$(PNPM) run format
-	$(CARGO) fmt
-	$(RUST_TAURI) fmt --manifest-path src-tauri/Cargo.toml
+	$(CARGO) fmt --all
+	$(RUST_GPUI) fmt --manifest-path apps/gpui/Cargo.toml --all

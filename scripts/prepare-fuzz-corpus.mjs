@@ -18,7 +18,6 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fuzzCorpusRoot = path.join(repoRoot, "fuzz", "corpus");
-const tauriFuzzCorpusRoot = path.join(repoRoot, "src-tauri", "fuzz", "corpus");
 const targetManifestDir = path.join(repoRoot, "target", "fuzz-corpus");
 
 const options = {
@@ -51,13 +50,13 @@ options.realDirs = unique(options.realDirs);
 
 if (!options.skipGenerated) {
   runCargoSeedGenerator();
-  writeTauriFuzzSeeds();
+  writeBackendFuzzSeeds();
 }
 
-function writeTauriFuzzSeeds() {
-  const manifestRoot = path.join(tauriFuzzCorpusRoot, "external_codec_manifest");
-  const scannerRoot = path.join(tauriFuzzCorpusRoot, "import_scanner");
-  const pdfRoot = path.join(tauriFuzzCorpusRoot, "pdf_document");
+function writeBackendFuzzSeeds() {
+  const manifestRoot = path.join(fuzzCorpusRoot, "external_codec_manifest");
+  const scannerRoot = path.join(fuzzCorpusRoot, "import_scanner");
+  const pdfRoot = path.join(fuzzCorpusRoot, "pdf_document");
   for (const directory of [manifestRoot, scannerRoot, pdfRoot]) {
     mkdirSync(directory, { recursive: true });
   }

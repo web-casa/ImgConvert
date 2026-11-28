@@ -678,7 +678,7 @@ function positiveInteger(value, fallback) {
 function cargoTargetRoot() {
   return process.env.CARGO_TARGET_DIR
     ? path.resolve(process.env.CARGO_TARGET_DIR)
-    : path.join(repoRoot, "src-tauri", "target");
+    : path.join(repoRoot, "apps", "gpui", "target");
 }
 
 function printHelp() {

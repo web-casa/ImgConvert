@@ -90,12 +90,9 @@ if (options.artifacts.length > 0 && options.bundles.length !== 1) {
 }
 
 const packageJson = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
-const tauriConfig = JSON.parse(
-  readFileSync(path.join(repoRoot, "src-tauri", "tauri.conf.json"), "utf8"),
-);
-const expectedName = tauriConfig.productName ?? "ImgConvert";
-// The GPUI app is versioned by its own crate; its packaging passes that
-// version here. Tauri bundles keep checking against package.json.
+const expectedName = "ImgConvert";
+// The GPUI app is versioned by its workspace crate; packaging may pass the short
+// numeric bundle version through IMGCONVERT_EXPECTED_BUNDLE_VERSION.
 const expectedBundleVersion = process.env.IMGCONVERT_EXPECTED_BUNDLE_VERSION || packageJson.version;
 const expectedArchitectures = resolveExpectedArchitectures();
 const bundleRoot = path.join(
@@ -178,7 +175,7 @@ function verifyArtifact(bundle, artifact, expectedName, expectedVersion) {
     verifyCodesign(artifact);
   }
   if (options.requireMas && bundle === "app") {
-    verifyMasAppBundle(artifact, tauriConfig.identifier);
+    verifyMasAppBundle(artifact, "com.ivmm.imgconvert");
   }
   if (options.requireNotarized) {
     verifyGatekeeper(artifact);
@@ -683,7 +680,7 @@ function sameArchitectureSet(left, right) {
 function cargoTargetRoot() {
   return process.env.CARGO_TARGET_DIR
     ? path.resolve(process.env.CARGO_TARGET_DIR)
-    : path.join(repoRoot, "src-tauri", "target");
+    : path.join(repoRoot, "apps", "gpui", "target");
 }
 
 function fail(message) {

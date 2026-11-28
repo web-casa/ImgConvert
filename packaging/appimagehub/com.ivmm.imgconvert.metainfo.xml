@@ -30,6 +30,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.4.0-alpha.1" date="2026-11-29">
+      <description>
+        <p>Converges ImgConvert onto the pure-Rust GPUI desktop shell and removes the legacy Tauri/WebView shell.</p>
+      </description>
+    </release>
     <release version="0.3.1" date="2026-09-01">
       <description>
         <p>Adds fixed official website and source repository entry points while keeping Store builds free of external installers and in-app updates.</p>

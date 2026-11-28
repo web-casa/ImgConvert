@@ -5,20 +5,17 @@ runtime: org.gnome.Platform
 runtime-version: "50"
 sdk: org.gnome.Sdk
 sdk-extensions:
-  - org.freedesktop.Sdk.Extension.node20
   - org.freedesktop.Sdk.Extension.rust-stable
 command: imgconvert
 
 build-options:
-  append-path: /run/build/imgconvert/.flatpak-corepack-bin:/usr/lib/sdk/node20/bin:/usr/lib/sdk/rust-stable/bin
+  append-path: /usr/lib/sdk/rust-stable/bin
   env:
     CARGO_NET_OFFLINE: "true"
     CI: "true"
-    COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-    COREPACK_HOME: /run/build/imgconvert/.flatpak-corepack
     IMGCONVERT_ALLOW_FLATPAK_CODEC_EXTENSIONS: "1"
     IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1"
-    PNPM_HOME: /run/build/imgconvert/.pnpm-home
+    IMGCONVERT_DISABLE_UPDATER: "1"
 
 finish-args:
   - --share=ipc
@@ -27,6 +24,7 @@ finish-args:
   - --device=dri
   - --env=IMGCONVERT_ALLOW_FLATPAK_CODEC_EXTENSIONS=1
   - --env=IMGCONVERT_DISABLE_EXTERNAL_CODECS=1
+  - --env=IMGCONVERT_DISABLE_UPDATER=1
 
 add-extensions:
   io.github.yeagoo.imgconvert.Codecs:
@@ -49,21 +47,16 @@ modules:
   - name: imgconvert
     buildsystem: simple
     build-commands:
-      - mkdir -p .flatpak-corepack-bin
-      - corepack enable --install-directory .flatpak-corepack-bin
-      - corepack install -g --cache-only .flatpak-vendor/corepack.tgz
-      - pnpm install --offline --frozen-lockfile --store-dir .flatpak-vendor/pnpm-store
-      - pnpm run build
-      - cargo build --release --locked --offline --manifest-path src-tauri/Cargo.toml
-      - install -Dm755 src-tauri/target/release/imgconvert /app/bin/imgconvert
+      - cargo build --release --locked --offline --no-default-features --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
+      - install -Dm755 apps/gpui/target/release/imgconvert-gpui /app/bin/imgconvert
       - install -Dm644 packaging/flatpak/io.github.yeagoo.imgconvert.desktop /app/share/applications/io.github.yeagoo.imgconvert.desktop
       - install -Dm644 packaging/flatpak/io.github.yeagoo.imgconvert.metainfo.xml /app/share/metainfo/io.github.yeagoo.imgconvert.metainfo.xml
-      - install -Dm644 src-tauri/icons/32x32.png /app/share/icons/hicolor/32x32/apps/io.github.yeagoo.imgconvert.png
-      - install -Dm644 src-tauri/icons/128x128.png /app/share/icons/hicolor/128x128/apps/io.github.yeagoo.imgconvert.png
+      - install -Dm644 assets/brand/icons/32x32.png /app/share/icons/hicolor/32x32/apps/io.github.yeagoo.imgconvert.png
+      - install -Dm644 assets/brand/icons/128x128.png /app/share/icons/hicolor/128x128/apps/io.github.yeagoo.imgconvert.png
       - install -Dm644 LICENSE /app/share/licenses/imgconvert/LICENSE
       - install -Dm644 NOTICE /app/share/doc/imgconvert/NOTICE
-      - install -Dm644 THIRD_PARTY_LICENSES.md /app/share/doc/imgconvert/THIRD_PARTY_LICENSES.md
+      - install -Dm644 apps/gpui/THIRD_PARTY_LICENSES.md /app/share/doc/imgconvert/THIRD_PARTY_LICENSES.md
     sources:
       - type: archive
-        path: ../../target/flatpak/sources/imgconvert-0.3.1-source.tar.gz
-        sha256: cefe26eddd7555d3dd9b3e2a8360482ab65c981d9af2a08c03c0686d6f189160
+        path: ../../target/flatpak/sources/imgconvert-0.4.0-alpha.1-source.tar.gz
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000

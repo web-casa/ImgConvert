@@ -14,9 +14,8 @@ const styles = readRequired("pages/assets/privacy.css");
 const chinesePolicy = readRequired("PRIVACY.md");
 const englishPolicy = readRequired("PRIVACY.en.md");
 const websiteLegal = readRequired("website/src/lib/legal.ts");
-const privacySupportDialog = readRequired("src/lib/components/PrivacySupportDialog.svelte");
-const externalLinks = readRequired("src/lib/external-links.ts");
-const topbar = readRequired("src/lib/components/Topbar.svelte");
+const gpuiLegalDialog = readRequired("apps/gpui/crates/app-settings/src/legal.rs");
+const gpuiWorkspace = readRequired("apps/gpui/crates/shell/src/workspace.rs");
 const workflow = readRequired(".github/workflows/pages.yml");
 const chinesePolicyDate = requiredMatch(
   chinesePolicy,
@@ -79,12 +78,14 @@ for (const [label, text, required] of [
   ["website privacy copy", websiteLegal, "Apple 平台访问与 HEIC 解码"],
   ["website privacy copy", websiteLegal, "Mac App Store and Microsoft Store editions"],
   ["website privacy copy", websiteLegal, "Mac App Store 和 Microsoft Store 版本"],
-  ["in-app privacy", privacySupportDialog, "../../../PRIVACY.en.md?raw"],
-  ["in-app privacy", privacySupportDialog, "../../../PRIVACY.md?raw"],
-  ["external links", externalLinks, 'support: "https://github.com/web-casa/ImgConvert/issues"'],
-  ["in-app privacy", privacySupportDialog, "EXTERNAL_LINKS.support"],
-  ["in-app privacy", privacySupportDialog, "openExternalUrl(EXTERNAL_LINKS.support)"],
-  ["top bar", topbar, "onOpenPrivacySupport"],
+  ["in-app privacy", gpuiLegalDialog, 'include_str!("../../../../../PRIVACY.en.md")'],
+  ["in-app privacy", gpuiLegalDialog, 'include_str!("../../../../../PRIVACY.md")'],
+  [
+    "in-app privacy",
+    gpuiLegalDialog,
+    'const SUPPORT_URL: &str = "https://github.com/web-casa/ImgConvert/issues";',
+  ],
+  ["workspace privacy entry", gpuiWorkspace, "imgconvert_gpui_app_settings::legal::open_privacy("],
   ["Pages workflow", workflow, "workflow_dispatch:"],
   ["Pages workflow", workflow, "runs-on: ubuntu-24.04"],
   ["Pages workflow", workflow, "actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d"],

@@ -3845,7 +3845,7 @@
     },
     {
       "name": "imgconvert-gpui-app-settings",
-      "version": "0.4.0-poc.1",
+      "version": "0.4.0-alpha.1",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3855,7 +3855,7 @@
     },
     {
       "name": "imgconvert-gpui-diagnostics",
-      "version": "0.4.0-poc.1",
+      "version": "0.4.0-alpha.1",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3865,7 +3865,7 @@
     },
     {
       "name": "imgconvert-gpui-impact",
-      "version": "0.4.0-poc.1",
+      "version": "0.4.0-alpha.1",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3875,7 +3875,7 @@
     },
     {
       "name": "imgconvert-gpui-preview",
-      "version": "0.4.0-poc.1",
+      "version": "0.4.0-alpha.1",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3885,7 +3885,7 @@
     },
     {
       "name": "imgconvert-gpui-queue",
-      "version": "0.4.0-poc.1",
+      "version": "0.4.0-alpha.1",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3895,7 +3895,7 @@
     },
     {
       "name": "imgconvert-gpui-shared",
-      "version": "0.4.0-poc.1",
+      "version": "0.4.0-alpha.1",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3905,7 +3905,7 @@
     },
     {
       "name": "imgconvert-gpui-workflow",
-      "version": "0.4.0-poc.1",
+      "version": "0.4.0-alpha.1",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3915,7 +3915,7 @@
     },
     {
       "name": "imgconvert-gpui",
-      "version": "0.4.0-poc.1",
+      "version": "0.4.0-alpha.1",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -11750,5 +11750,5 @@
       "sha256": "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
     }
   ],
-  "documentSha256": "c9883df481552d6d70b5a0a4a7a51dde85ec62623fe43c87f15b55cd320e0c4e"
+  "documentSha256": "17502c9c553f31f6a3b405e66bc08f6d56224136dfa44e80acbf85a1ff95b4b5"
 }

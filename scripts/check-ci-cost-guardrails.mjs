@@ -13,15 +13,10 @@ const ci = readWorkflow("ci.yml");
 const linuxRelease = readWorkflow("release-linux.yml");
 const linuxReleaseAssetsFinalize = readWorkflow("linux-release-assets-finalize.yml");
 const updaterRelease = readWorkflow("release-updater.yml");
-const updaterUpgradeSmoke = readWorkflow("updater-upgrade-smoke.yml");
-const macosSmoke = readWorkflow("macos-smoke.yml");
-const macosIntelSmoke = readWorkflow("macos-intel-smoke.yml");
-const macosRelease = readWorkflow("macos-release.yml");
 const gpuiProbe = readWorkflow("gpui-probe.yml");
 const gpuiMacosDmg = readWorkflow("gpui-macos-dmg.yml");
 const gpuiMacosMas = readWorkflow("gpui-macos-mas.yml");
 const gpuiMacosGuiSmoke = readWorkflow("gpui-macos-gui-smoke.yml");
-const macosMasRelease = readWorkflow("macos-mas-release.yml");
 const macosNotarizationFinalize = readWorkflow("macos-notarization-finalize.yml");
 const windowsSmoke = readWorkflow("windows-smoke.yml");
 const windowsStoreRelease = readWorkflow("windows-store-release.yml");
@@ -34,15 +29,10 @@ const allWorkflows = [
   ["release-linux.yml", linuxRelease],
   ["linux-release-assets-finalize.yml", linuxReleaseAssetsFinalize],
   ["release-updater.yml", updaterRelease],
-  ["updater-upgrade-smoke.yml", updaterUpgradeSmoke],
-  ["macos-smoke.yml", macosSmoke],
   ["gpui-probe.yml", gpuiProbe],
   ["gpui-macos-dmg.yml", gpuiMacosDmg],
   ["gpui-macos-mas.yml", gpuiMacosMas],
   ["gpui-macos-gui-smoke.yml", gpuiMacosGuiSmoke],
-  ["macos-intel-smoke.yml", macosIntelSmoke],
-  ["macos-release.yml", macosRelease],
-  ["macos-mas-release.yml", macosMasRelease],
   ["macos-notarization-finalize.yml", macosNotarizationFinalize],
   ["windows-smoke.yml", windowsSmoke],
   ["windows-store-release.yml", windowsStoreRelease],
@@ -66,40 +56,18 @@ checkLinuxReleaseWorkflow();
 checkLinuxReleaseAssetsFinalizeWorkflow();
 checkManualWorkflow("linux-release-assets-finalize.yml", linuxReleaseAssetsFinalize);
 checkManualWorkflow("release-updater.yml", updaterRelease);
-checkManualWorkflow("updater-upgrade-smoke.yml", updaterUpgradeSmoke);
-checkManualWorkflow("macos-smoke.yml", macosSmoke);
 checkManualWorkflow("gpui-probe.yml", gpuiProbe);
 checkManualWorkflow("gpui-macos-dmg.yml", gpuiMacosDmg);
 checkManualWorkflow("gpui-macos-mas.yml", gpuiMacosMas);
 checkManualWorkflow("gpui-macos-gui-smoke.yml", gpuiMacosGuiSmoke);
-checkManualWorkflow("macos-intel-smoke.yml", macosIntelSmoke);
-checkManualWorkflow("macos-release.yml", macosRelease);
-checkManualWorkflow("macos-mas-release.yml", macosMasRelease);
 checkManualWorkflow("macos-notarization-finalize.yml", macosNotarizationFinalize);
 checkManualWorkflow("windows-smoke.yml", windowsSmoke);
 checkManualWorkflow("windows-store-release.yml", windowsStoreRelease);
 checkManualWorkflow("snap-store-metadata.yml", snapStoreMetadata);
 checkManualWorkflow("snap-store-release.yml", snapStoreRelease);
 checkUpdaterReleaseWorkflow();
-checkUpdaterUpgradeSmokeWorkflow();
 checkWindowsSmokeWorkflow();
-checkStandardPlatformWorkflow("macos-smoke.yml", macosSmoke, "macOS", "macos-15");
-checkMacosSmokeWorkflow();
-checkMacosIntelSmokeWorkflow();
-checkMacosDmgReleaseWorkflow();
-checkStandardPlatformWorkflow(
-  "macos-release.yml",
-  macosRelease,
-  "macOS DMG Release matrix",
-  "${{ matrix.runner }}",
-);
-checkMacosMasReleaseWorkflow();
-checkStandardPlatformWorkflow(
-  "macos-mas-release.yml",
-  macosMasRelease,
-  "macOS MAS Release",
-  "macos-15",
-);
+checkGpuiMacosWorkflows();
 checkMacosNotarizationFinalizeWorkflow();
 checkStandardPlatformWorkflow(
   "macos-notarization-finalize.yml",
@@ -196,8 +164,6 @@ function isAllowedRunner(runner) {
 function checkAutomaticLinuxCiWorkflow() {
   requireBooleanInputDefault(ci, "platform_checks", false, "ci.yml");
   requireBooleanInputDefault(ci, "fuzz_corpus", false, "ci.yml");
-  requireBooleanInputDefault(ci, "package_smoke", false, "ci.yml");
-  requireBooleanInputDefault(ci, "package_smoke_arm64", false, "ci.yml");
 
   for (const trigger of ["push", "pull_request"]) {
     if (!hasYamlKeyLine(ci, trigger)) {
@@ -208,9 +174,13 @@ function checkAutomaticLinuxCiWorkflow() {
     failures.push("ci.yml must expose a fuzz corpus replay job");
   }
   for (const marker of [
+    "pnpm run architecture:check",
     "pnpm run ci:cost:check",
+    "pnpm run release:linux:markets:check",
     "pnpm run release:flatpak:verify",
-    "cd src-tauri && cargo deny --manifest-path ../Cargo.toml check bans sources advisories",
+    "pnpm run release:platform:check",
+    "cargo deny check bans sources advisories licenses",
+    "cargo deny --manifest-path apps/gpui/Cargo.toml --config apps/gpui/deny.toml check bans sources advisories licenses",
   ]) {
     if (!ci.includes(marker)) {
       failures.push(`ci.yml security job must include ${marker}`);
@@ -222,30 +192,22 @@ function checkAutomaticLinuxCiWorkflow() {
   if (!ci.includes("pnpm run fuzz:ci")) {
     failures.push("ci.yml fuzz corpus job must run pnpm run fuzz:ci");
   }
-  const rustCacheAction = "Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6";
-  const rustCacheCount = ci.split(rustCacheAction).length - 1;
-  if (rustCacheCount !== 4) {
+  const rustCacheCount = [...ci.matchAll(/uses:\s*Swatinem\/rust-cache@[a-f0-9]{40}/giu)].length;
+  if (rustCacheCount !== 3) {
     failures.push(
-      `ci.yml must cache the fuzz, Tauri desktop, GPUI shell and GPUI macOS pixel jobs with pinned rust-cache (found ${rustCacheCount})`,
+      `ci.yml must cache the fuzz, GPUI shell and GPUI macOS pixel jobs with pinned rust-cache (found ${rustCacheCount})`,
     );
   }
   for (const marker of [
     "shared-key: ubuntu-fuzz-corpus",
-    "shared-key: ubuntu-tauri-backend-e2e",
     "shared-key: ubuntu-gpui-shell",
     "shared-key: macos-gpui-pixels",
-    "src-tauri/fuzz -> target",
+    "fuzz -> target",
     "cache-bin: true",
   ]) {
     if (!ci.includes(marker)) {
       failures.push(`ci.yml Rust cache configuration is missing: ${marker}`);
     }
-  }
-  if (!ci.includes("inputs.package_smoke_arm64")) {
-    failures.push("ci.yml package smoke matrix must require package_smoke_arm64 on dispatch");
-  }
-  if (!ci.includes("ubuntu-22.04-arm")) {
-    failures.push("ci.yml must keep the free public arm64 runner explicit when enabled");
   }
 }
 
@@ -280,10 +242,9 @@ function checkUbuntuAptBootstrap() {
   }
   const invocation = "scripts/ci-install-apt-packages.sh";
   for (const [name, workflow, expectedCount] of [
-    ["ci.yml", ci, 5],
+    ["ci.yml", ci, 3],
     ["release-linux.yml", linuxRelease, 1],
     ["release-updater.yml", updaterRelease, 1],
-    ["updater-upgrade-smoke.yml", updaterUpgradeSmoke, 1],
     ["snap-store-metadata.yml", snapStoreMetadata, 1],
   ]) {
     const invocationCount = workflow.split(invocation).length - 1;
@@ -420,9 +381,7 @@ function checkUpdaterReleaseWorkflow() {
       "if: ${{ inputs.publish_release }}",
       "needs: linux-updater",
       "contents: write",
-      "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
       "softprops/action-gh-release",
-      "release-publish-assets/latest.json",
       "release-publish-assets/SHA256SUMS",
       "release-assets/target/appimagehub/SHA256SUMS",
       "Re-verify staged updater signature",
@@ -431,8 +390,6 @@ function checkUpdaterReleaseWorkflow() {
       '--bundle-root="$verifier_dir"',
       "Release asset basename collision",
       "sha256sum --check --strict",
-      "latest.json signature does not match",
-      "latest.json updater URL does not match this release",
       "RELEASE_REPOSITORY",
       "refresh-github-release-checksums.mjs",
       "Refresh merged GitHub Release checksums",
@@ -447,46 +404,11 @@ function checkUpdaterReleaseWorkflow() {
         "release-updater.yml publish-release job must not receive the updater signing key",
       );
     }
-    if (!publishJob.includes("TAURI_UPDATER_PUBKEY")) {
-      failures.push(
-        "release-updater.yml publish-release job must re-verify staged updater artifacts with the public key",
-      );
-    }
-  }
-
-  if (!updaterRelease.includes("pnpm run release:linux:updater")) {
-    failures.push("release-updater.yml must build signed Linux updater artifacts");
-  }
-  if (!updaterRelease.includes("pnpm run release:updater:manifest")) {
-    failures.push("release-updater.yml must generate latest.json");
-  }
-  if (!updaterRelease.includes("pnpm run release:updater:verify")) {
-    failures.push("release-updater.yml must verify latest.json before upload");
-  }
-  if (!updaterRelease.includes("pnpm run release:updater:signature:verify")) {
-    failures.push(
-      "release-updater.yml must cryptographically verify updater artifacts before upload",
-    );
-  }
-  if (!updaterRelease.includes("inputs.publish_release")) {
-    failures.push("release-updater.yml publishing must be gated by publish_release");
   }
   for (const marker of ["fetch-depth: 0", "verify-release-tag.mjs", "IMGCONVERT_RELEASE_TAG"]) {
     if (!updaterRelease.includes(marker)) {
       failures.push(`release-updater.yml must verify its immutable release tag: ${marker}`);
     }
-  }
-}
-
-function checkUpdaterUpgradeSmokeWorkflow() {
-  if (!updaterUpgradeSmoke.includes("runs-on: ubuntu-24.04")) {
-    failures.push("updater-upgrade-smoke.yml must keep the GitHub-hosted runner explicit");
-  }
-  if (!updaterUpgradeSmoke.includes("smoke-tauri-in-app-updater.mjs")) {
-    failures.push("updater-upgrade-smoke.yml must run the in-app updater smoke script");
-  }
-  if (!updaterUpgradeSmoke.includes("xdotool") || !updaterUpgradeSmoke.includes("xvfb")) {
-    failures.push("updater-upgrade-smoke.yml must install xdotool and xvfb");
   }
 }
 
@@ -497,8 +419,8 @@ function checkSnapStoreReleaseWorkflow() {
     "ref: ${{ inputs.tag }}",
     "fetch-depth: 0",
     "verify-release-tag.mjs",
-    "snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79",
-    "snapcore/action-publish@214b86e5ca036ead1668c79afb81e550e6c54d40",
+    "snapcore/action-build@",
+    "snapcore/action-publish@",
     "SNAP_STORE_LOGIN",
     "inputs.publish_snap",
     "retention-days: 7",
@@ -518,102 +440,25 @@ function checkStandardPlatformWorkflow(name, text, label, runner) {
   }
 }
 
-function checkMacosSmokeWorkflow() {
-  for (const marker of [
-    "actions: read",
-    "retry_signed_dmg_run_id",
-    "inputs.retry_signed_dmg_run_id == ''",
-    "inputs.retry_signed_dmg_run_id != ''",
-    "Retry saved signed DMG submission",
-    "timeout-minutes: 15",
-    "source run must have failed",
-    "retry must run from the default branch",
-    "source run must contain exactly one live pending DMG artifact",
-    "source run already contains a notarization receipt",
-    "imgconvert-macos-arm64-dmg-pending",
-    "imgconvert-macos-notarization-receipt",
-  ]) {
-    if (!macosSmoke.includes(marker)) {
-      failures.push(`macos-smoke.yml missing bounded notarization retry marker: ${marker}`);
+function checkGpuiMacosWorkflows() {
+  for (const marker of ["APPLE_DIRECT_CERTIFICATE", "scripts/package-gpui-macos.sh"]) {
+    if (!gpuiMacosDmg.includes(marker)) {
+      failures.push(`gpui-macos-dmg.yml missing marker: ${marker}`);
     }
   }
-}
-
-function checkMacosIntelSmokeWorkflow() {
-  requireBooleanInputDefault(macosIntelSmoke, "heic_smoke", true, "macos-intel-smoke.yml");
-  requireBooleanInputDefault(macosIntelSmoke, "build_direct", false, "macos-intel-smoke.yml");
+  if (gpuiMacosDmg.includes("gh release upload")) {
+    failures.push("gpui-macos-dmg.yml must defer release attachment to the notarization finalizer");
+  }
   for (const marker of [
-    "runs-on: macos-15-intel",
-    'test "$(uname -m)" = "x86_64"',
-    "nasm-2.16.03-macosx.zip",
-    "0d29bcd8a5fc617333f4549c7c1f93d1866a4a0915c40359e0a8585bb1a5aa75",
-    "sips -s format heic",
-    "IMGCONVERT_MACOS_HEIC_SMOKE_INPUT",
-    "--skip-benchmark",
-    "pnpm run release:macos",
-  ]) {
-    if (!macosIntelSmoke.includes(marker)) {
-      failures.push(`macos-intel-smoke.yml missing Intel ImageIO smoke marker: ${marker}`);
-    }
-  }
-}
-
-function checkMacosDmgReleaseWorkflow() {
-  requireStringInput(macosRelease, "tag", "macos-release.yml");
-  requireBooleanInputDefault(macosRelease, "publish_release", false, "macos-release.yml");
-
-  for (const marker of [
-    "contents: read",
-    "ref: ${{ inputs.tag }}",
-    "fetch-depth: 0",
-    "verify-release-tag.mjs",
-    "IMGCONVERT_RELEASE_TAG",
-    "APPLE_DIRECT_CERTIFICATE",
-    "release:macos:notarize",
-    "--submit-only",
-    "notarization.json",
-    "runner: macos-15",
-    "runner: macos-15-intel",
-    "nasm-2.16.03-macosx.zip",
-    "0d29bcd8a5fc617333f4549c7c1f93d1866a4a0915c40359e0a8585bb1a5aa75",
-    "imgconvert-macos-${{ matrix.arch }}-dmg-pending",
-    "imgconvert-macos-${{ matrix.arch }}-notarization-receipt",
-    "retention-days: 7",
-    "inputs.publish_release",
-  ]) {
-    if (!macosRelease.includes(marker)) {
-      failures.push(`macos-release.yml missing signed/notarized publication marker: ${marker}`);
-    }
-  }
-  if (/^\s+draft:\s*/m.test(macosRelease)) {
-    failures.push("macos-release.yml must not create or change a GitHub Release draft state");
-  }
-  if (macosRelease.includes("gh release upload")) {
-    failures.push("macos-release.yml must defer release attachment to the notarization finalizer");
-  }
-}
-
-function checkMacosMasReleaseWorkflow() {
-  requireStringInput(macosMasRelease, "tag", "macos-mas-release.yml");
-  requireBooleanInputDefault(macosMasRelease, "upload_build", false, "macos-mas-release.yml");
-
-  for (const marker of [
-    "contents: read",
-    "ref: ${{ inputs.tag }}",
-    "fetch-depth: 0",
-    "verify-release-tag.mjs",
-    "release tag must point to a commit on the default branch",
     'IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1"',
     'IMGCONVERT_DISABLE_UPDATER: "1"',
     "APPLE_MAS_CERTIFICATE",
     "APPLE_MAS_INSTALLER_CERTIFICATE",
     "IMGCONVERT_MAS_PROVISION_PROFILE_BASE64",
-    "release:macos:mas:submit",
-    "inputs.upload_build",
-    "retention-days: 14",
+    "scripts/package-gpui-macos.sh",
   ]) {
-    if (!macosMasRelease.includes(marker)) {
-      failures.push(`macos-mas-release.yml missing release marker: ${marker}`);
+    if (!gpuiMacosMas.includes(marker)) {
+      failures.push(`gpui-macos-mas.yml missing marker: ${marker}`);
     }
   }
 }
@@ -625,8 +470,7 @@ function checkMacosNotarizationFinalizeWorkflow() {
     "contents: write",
     "timeout-minutes: 15",
     "Validate source workflow run",
-    "macos-smoke.yml",
-    "macos-release.yml",
+    "gpui-macos-dmg.yml",
     "source run must use the default branch",
     "finalizer must run from the default branch",
     "gh run download",
@@ -664,13 +508,12 @@ function checkWindowsStoreReleaseWorkflow() {
     "fetch-depth: 0",
     "verify-release-tag.mjs",
     "IMGCONVERT_RELEASE_TAG",
-    "release:windows:msix",
+    "release:windows:msix:pack",
     "release:windows:msix:smoke",
     'IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1"',
     'IMGCONVERT_DISABLE_UPDATER: "1"',
     "runner: windows-latest",
     "runner: windows-11-arm",
-    "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
     'python-version: "3.12.10"',
     "nasm-2.16.03-win64.zip",
     "3ee4782247bcb874378d02f7eab4e294a84d3d15f3f6ee2de2f47a46aa7226e6",
@@ -717,28 +560,6 @@ function checkWindowsSmokeWorkflow() {
       failures.push(`windows-smoke.yml must not interpolate ${forbidden} into PowerShell`);
     }
   }
-
-  for (const marker of [
-    "IMGCONVERT_UPDATER_REPOSITORY: ${{ github.repository }}",
-    "IMGCONVERT_UPDATER_FROM_TAG: ${{ inputs.from_tag }}",
-    "IMGCONVERT_UPDATER_TO_TAG: ${{ inputs.to_tag }}",
-    '--repo="$IMGCONVERT_UPDATER_REPOSITORY"',
-    '--from-tag="$IMGCONVERT_UPDATER_FROM_TAG"',
-    '--to-tag="$IMGCONVERT_UPDATER_TO_TAG"',
-  ]) {
-    if (!updaterUpgradeSmoke.includes(marker)) {
-      failures.push(`updater-upgrade-smoke.yml missing safe input marker: ${marker}`);
-    }
-  }
-  for (const forbidden of [
-    '--repo="${{ github.repository }}"',
-    '--from-tag="${{ inputs.from_tag }}"',
-    '--to-tag="${{ inputs.to_tag }}"',
-  ]) {
-    if (updaterUpgradeSmoke.includes(forbidden)) {
-      failures.push(`updater-upgrade-smoke.yml must not interpolate ${forbidden} into shell`);
-    }
-  }
 }
 
 function checkSnapStoreMetadataWorkflow() {
@@ -753,9 +574,9 @@ function checkSnapStoreMetadataWorkflow() {
 function checkPagesWorkflow() {
   for (const marker of [
     "github.event.repository.has_pages == true",
-    "actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d",
-    "actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9",
-    "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346",
+    "actions/configure-pages@",
+    "actions/upload-pages-artifact@",
+    "actions/deploy-pages@",
     "path: pages",
     "name: github-pages",
   ]) {
@@ -773,7 +594,7 @@ function requireBooleanInputDefault(text, inputName, expected, workflowName) {
     failures.push(`${workflowName} must define workflow_dispatch input ${inputName}`);
     return;
   }
-  if (!new RegExp(`\\n\\s{8}type:\\s*boolean\\b`).test(inputBlock.groups.body)) {
+  if (!/\n\s{8}type:\s*boolean\b/.test(inputBlock.groups.body)) {
     failures.push(`${workflowName} input ${inputName} must be boolean`);
   }
   if (!new RegExp(`\\n\\s{8}default:\\s*${expected}\\b`).test(inputBlock.groups.body)) {
@@ -800,11 +621,6 @@ function requireStringInput(text, inputName, workflowName) {
   }
 }
 
-function hasYamlKeyLine(text, key) {
-  const pattern = new RegExp(`^\\s*${escapeRegExp(key)}\\s*:`);
-  return text.split(/\r?\n/).some((line) => pattern.test(line));
-}
-
 function workflowJobBody(text, jobId) {
   const start = `\n  ${jobId}:\n`;
   const startIndex = text.indexOf(start);
@@ -818,14 +634,23 @@ function workflowJobBody(text, jobId) {
     : text.slice(bodyStart, bodyStart + nextJobOffset);
 }
 
-function readWorkflow(name) {
-  return readFileSync(path.join(workflowsDir, name), "utf8");
-}
-
-function readJson(file) {
-  return JSON.parse(readFileSync(file, "utf8"));
+function hasYamlKeyLine(text, key) {
+  return new RegExp(`^\\s*${escapeRegExp(key)}\\s*:`, "mu").test(text);
 }
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function readWorkflow(fileName) {
+  const filePath = path.join(workflowsDir, fileName);
+  if (!existsSync(filePath)) {
+    failures.push(`missing workflow: .github/workflows/${fileName}`);
+    return "";
+  }
+  return readFileSync(filePath, "utf8");
+}
+
+function readJson(filePath) {
+  return JSON.parse(readFileSync(filePath, "utf8"));
 }

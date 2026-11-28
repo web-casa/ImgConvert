@@ -63,13 +63,8 @@ jobs:
 
           workflow_path="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id" --jq '.path')"
           case "$workflow_path" in
-            .github/workflows/macos-smoke.yml)
-              test "$workflow_name" = "macOS Smoke" || { echo "source workflow name mismatch"; exit 1; }
-              test "$IMGCONVERT_DMG_ARCH" = "arm64" || { echo "macOS Smoke only produces an arm64 notarization artifact"; exit 1; }
-              allow_release=false
-              ;;
-            .github/workflows/macos-release.yml)
-              test "$workflow_name" = "macOS DMG Release" || { echo "source workflow name mismatch"; exit 1; }
+            .github/workflows/gpui-macos-dmg.yml)
+              test "$workflow_name" = "GPUI macOS DMG" || { echo "source workflow name mismatch"; exit 1; }
               allow_release=true
               ;;
             *)
@@ -132,7 +127,7 @@ jobs:
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
           IMGCONVERT_DMG_ARCH: ${{ inputs.architecture }}
         run: |
-          artifact_dir="$GITHUB_WORKSPACE/src-tauri/target/release/bundle/dmg"
+          artifact_dir="$GITHUB_WORKSPACE/apps/gpui/target/release/bundle/dmg"
           mkdir -p "$artifact_dir"
           gh run download "$SOURCE_RUN_ID" \
             --repo "$GITHUB_REPOSITORY" \

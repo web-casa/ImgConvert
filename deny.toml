@@ -1,0 +1,53 @@
+# cargo-deny 配置 —— 根 workspace（imgconvert-core / platform / backend / fuzz / tools）
+# 守住 Apache-2.0 + 商店上架的「纯宽松许可」底线。
+# 运行: cargo deny check licenses bans sources advisories
+#
+# 策略: 项目是 Apache-2.0,且要静态链接 + 上架 MAS / MS Store / Flathub / Snap。
+# 只放行宽松许可;任何 GPL / AGPL / LGPL 都会被拒绝(见 docs/LEGAL.md 红线表)。
+
+[licenses]
+confidence-threshold = 0.9
+unused-allowed-license = "allow"
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "IJG",
+  "NCSA",
+  "ISC",
+  "Zlib",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "CC0-1.0",
+  "CDLA-Permissive-2.0",
+  "Unlicense",
+  "BSL-1.0",
+  "0BSD",
+  "bzip2-1.0.6",
+]
+
+[advisories]
+# 默认拉取 RustSec 公告库,有漏洞则报错。
+# 根 workspace 仅豁免上游构建链中尚无直接替代版本的 unmaintained-only 公告;
+# 绝不在此处豁免任何桌面壳(GPUI)专属或可升级的高危漏洞公告。
+# 这些 ID 必须与 scripts/audit-rust-advisories.mjs 同步;出现可升级上游版本时立即删除。
+ignore = [
+  # paste / proc-macro-error 为 libavif/rav1e 构建链传递的 unmaintained-only 公告。
+  "RUSTSEC-2024-0436",
+  "RUSTSEC-2024-0370",
+  # zbus_names / zvariant / zvariant_derive (ashpd Linux portal 栈) unmaintained-only 公告。
+  "RUSTSEC-2026-0370",
+  "RUSTSEC-2026-0371",
+  "RUSTSEC-2026-0372",
+]
+yanked = "deny"
+
+[bans]
+multiple-versions = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
