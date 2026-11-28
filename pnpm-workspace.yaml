@@ -4,8 +4,9 @@ packages:
   - website
 
 overrides:
-  svelte-i18n>esbuild: ^0.25.0
-  # Advisory floors (2026-10): svelte still resolves devalue 5.8.x and the
-  # docs-site toolchain source-map-js 1.2.1; both patched lines are drop-in.
+  # Single source of truth for workspace security/advisory floors.
   devalue: "^5.9.3"
+  esbuild: ">=0.28.2"
   source-map-js: ">=1.2.2"
+  vite: "^8.4.0"
+  zod: ">=4.6.7"

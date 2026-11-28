@@ -20,6 +20,9 @@ on:
           - macos
           - windows
 
+permissions:
+  contents: read
+
 concurrency:
   group: gpui-probe-${{ github.ref }}
   cancel-in-progress: true
@@ -79,7 +82,7 @@ jobs:
           echo "$nasm_root/nasm-$nasm_version" >> "$GITHUB_PATH"
 
       # libdav1d-sys 0.7.1 passes --prefix=/, which Python 3.13 no longer treats as absolute on Windows.
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.os == 'windows'
         with:
           python-version: "3.12.10"
@@ -245,7 +248,7 @@ jobs:
           Set-Item -Path Env:CXX -Value $cxx
           Write-Host "Native codec compiler: CC=$cc CXX=$cxx"
 
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: gpui-probe-${{ matrix.target }}
           workspaces: apps/gpui -> ${{ matrix.cache_target }}
@@ -361,9 +364,9 @@ jobs:
           scripts/ci-install-apt-packages.sh \
             build-essential cmake meson nasm ninja-build \
             squashfs-tools patchelf libfuse2 file
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10.34.4
+          version: 10.34.9
           run_install: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -371,7 +374,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: updater-sdk-${{ matrix.arch }}
           workspaces: tools/gpui-updater-interop -> target

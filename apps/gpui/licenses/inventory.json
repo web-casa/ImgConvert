@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generator": "cargo-about 0.9.0 --all-features --offline --locked --fail",
+  "generator": "cargo-about 0.9.3 --all-features --offline --locked --fail",
   "packages": [
     {
       "name": "accesskit",
@@ -389,7 +389,7 @@
     },
     {
       "name": "async-executor",
-      "version": "1.14.0",
+      "version": "1.14.1",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Stjepan Glavina <stjepang@gmail.com>",
@@ -1132,6 +1132,7 @@
       ],
       "repository": "https://github.com/katharostech/cfg_aliases",
       "licenseTextHashes": [
+        "1e2b7ade3fb228130408b9990cae6a7618eb314c75aa0b164bfe485d9d9756ee",
         "31b94860253d8ec7b4529f51901044d3b459d6292d996504a36b1bae3a36a812"
       ]
     },
@@ -1971,6 +1972,7 @@
       ],
       "repository": "https://github.com/hsivonen/encoding_rs",
       "licenseTextHashes": [
+        "3c2e06492c5e00fcd39515e4af4c560d8cee5c31e7a7e388db682bc9ee33ee32",
         "838118388fe5c2e7f1dbbaeed13e1c7f3ebf88be91319c7c1d77c18e987d1a50",
         "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
       ]
@@ -2512,7 +2514,7 @@
     },
     {
       "name": "form_urlencoded",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "license": "MIT OR Apache-2.0",
       "authors": [
         "The rust-url developers"
@@ -2531,7 +2533,16 @@
       ],
       "repository": "https://github.com/PistonDevelopers/freetype-sys.git",
       "licenseTextHashes": [
-        "4582cad13849700d4c7e5e6cf7208988bf2f922d99eff0d0833cd86c31a2756d"
+        "04b2f2b47cb2f8e4bb9fdcd0d0e40ae48db2ad3444ec353ebec8d6bc62c0b579",
+        "053783d11562d291cd477a5f6d2e01008bb9546a994c12fd857874b637be6544",
+        "327d08399668ad14c131e8d9c9dd640e0aa20e8684ef38a0f068d218923c4735",
+        "3a94e79259ae348289e8f747beb5d2363dff5242c2c7496b0658b2e7bf168c9e",
+        "4582cad13849700d4c7e5e6cf7208988bf2f922d99eff0d0833cd86c31a2756d",
+        "4700f30d4da8b290c09cc3e9c8c2623710c758536966d384d538d62f3d25a423",
+        "4c3f523d097a8afeb46d9c5653a92ff0ed996fc192ee333e2b96701a7ed53d36",
+        "b51ad3b562a4063474f5de11292e7446e0832bf9380c3e39e9fc66e0cae87b5e",
+        "b82b46a913b45dbb82fe7997d26d9c60c6d2f8bad295df20528ff39c6352ea82",
+        "cd36704be8cbf71b7025d6d0269d78fc2245d2f2d4b29035bf861e562afdea30"
       ]
     },
     {
@@ -2827,6 +2838,7 @@
       ],
       "repository": "https://github.com/gilnaa/globwalk",
       "licenseTextHashes": [
+        "9d8fde1e89e4e19430a11e877ec413bd4d9f6b50bf438e4900d8200de015453b",
         "eb69eece7d469c69466506e5819153646d8fb57b0350dadb62ac693f8a765c6b"
       ]
     },
@@ -3415,7 +3427,7 @@
     },
     {
       "name": "heapless",
-      "version": "0.9.3",
+      "version": "0.9.4",
       "license": "MIT OR Apache-2.0",
       "authors": [
         "Jorge Aparicio <jorge@japaric.io>",
@@ -4271,7 +4283,7 @@
     },
     {
       "name": "lcms2-sys",
-      "version": "4.0.7",
+      "version": "4.2.0",
       "license": "MIT",
       "authors": [
         "Kornel Lesiński <kornel@geekhood.net>"
@@ -4283,7 +4295,7 @@
     },
     {
       "name": "lcms2",
-      "version": "6.2.0",
+      "version": "6.3.0",
       "license": "MIT",
       "authors": [
         "Kornel Lesiński <kornel@geekhood.net>"
@@ -4387,7 +4399,58 @@
       ],
       "repository": "https://github.com/njaard/libavif-rs",
       "licenseTextHashes": [
-        "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9"
+        "012624794ad06447cc9dfcdf2923d8a7fb407e247dd538811726ce2e9658c7be",
+        "04400efcd770c1ce3175ba3ff1ae5cb06a91b6b2a58683497b43034179651858",
+        "08296f50e94a5c73bfeacd50289225165736c89eaf8cb4b459bc4972a9740016",
+        "092cc7ce1da0f1b887fa17a2c5243e78d5ae2a682defb80ad93f4f3c7d52d9c3",
+        "0b9e45f82edf202c72d8379ee2268569feca5580099ab3640580fed3ec3c92f4",
+        "102a7e5fcb45d1e6bc40ff78482b3a7183da6003b1333b767091f0468cfe663a",
+        "148ff5e997f7e304aa05cc2dce640316b0b34671f76f86c47e3fbb8141d8f370",
+        "1843f8a12a3bd3ae07384998dd112d06f590c960a3cdb8e43e43e80c7dcd4a67",
+        "1ec41d7c5be1c4f390002c1d5ab5ad5eae26ec8b6642b7be7298fdd76c4ab954",
+        "241522ae021ae7d7bbcea26c7a12b705cfadf00e16a6eb43027fe8d0389d336d",
+        "378ef5be51b04f6953d3344e0be490f983519b3af0a667ba46e468276d1a0a3f",
+        "461d23e10764033bac5bc5513cdfcef78264da039e5ad27e3d26172c0828f26d",
+        "46a6dd29b16e9b73f112df5f63a2dae1dd904f9822e47f0bb261c54fd55c6375",
+        "4c8a6cf8203e0af77f5444a5b2194aab3362e9c058843d18f659e0a5feee7ddc",
+        "506f4e6c7409cba63894546ef196595e0f67e4a586e3d06a151e5829f24549c8",
+        "547189247539716536b5614202cbc61d6f0ec48dd796173b35b8a5c55be36da6",
+        "5fd418f79f1f97208cca0b25d5231570e5f46732474a48970249710fce90143b",
+        "6231c6abae99d68a230f8767da49dfd0e56df73b65fa5ebc6529c125bddb1487",
+        "672afc531846468fb73a6a76b10294b1835c4ef576186c4c0922c9f8c3e94983",
+        "67383163f4cb7061ebbb1a8687245243ebb594d1c3e826aec7b55b22259962ab",
+        "6ea103ec16cb901eaea578f0ea8674d2422bc440cea0d496886307667098e44d",
+        "72fe6e0cdb8d112d4c8c9875ab55f8f598a383f725e6c835ab8bf4c95fe97e67",
+        "747e98bf8eb8d6de1cd1550cca1c4ed0c511385cdfc6d7710b4f4c1e7b8c363d",
+        "787e90abf4472e8d375c9695182265555e4ec2d2a6097c6c5d39aa47ce3b7833",
+        "7c465f1edbbd5dd0e1c02e5c4248f95f912f78a8c2a66eb1618048fd6296201e",
+        "80c92870d6f7bc0ff05a7f423632dab24dcf3c11321143286ac8061597c46ca9",
+        "80d4ab1713c887b84f123070d215bac712701e81197f44eee837f69ca9f1ac80",
+        "8356f7ef81a707df67f561201069fe1590f132a5d1df41d99e970ef571332c5c",
+        "91c46bce60c952c381ebcee51f9a5fa6bbf3e69fa2a5b51909bdf57410d701b2",
+        "98784e39ddad76b3f71c31204ed41fa403ee178ffccb9c79dba88d6082e73c94",
+        "9c9c97b42953337f8a35b4dd55dda5565c6118625ae332ff2ec1497ed6ebe3c5",
+        "a607f28e852b2554a91b215302ec3ee2c42ab904e56a87d0c640074baaafc64d",
+        "a627556807fd5fe2cd4a893cafaf73cb92d97b7bb807ef8d862f871431fae481",
+        "a68b53a4441437c83eb2ace6672f8ffe1fe4c42220ec25f302a4c98cfdfccdde",
+        "b066e96c0be427365394da1a2d3f5f4d886ac0cb8741ea65384215c6d8bc54d1",
+        "b1a10c2dfd3e3a414e3b942af60698ed0f15af10bc4911ca86c1e307bef011a6",
+        "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9",
+        "bc63e4e46e095fe29fbdf18a12d243c2245bde8ef95eb40cb10a72b8507c8e08",
+        "bda01315ab2e6e80ae00849a1ebbef2f8b1ba7b0a0b00ee727e9c834f8e305f9",
+        "bf87680eab37ca6d4527b44d2cc45046891c1f31279e92a8ed36b28038cb892e",
+        "bfd13f22c832ef2463e2fd8d71c5b20d106c84ede86bcc987b83715ded4691b1",
+        "c108b79d705e2238df9e67847d69e8828bfbb2927a058cbafc90362785650de4",
+        "c40154cc0d82c7d5ccdc812d1eaac927dfd13b4bf6e844427367653be54dba68",
+        "ce6f216af396f3b41fb22057ab605a21ed5a5498ee359cad095d3f4a313480c8",
+        "d30bd5ba55917254eeb8bf725dd1bbc2787585ecad42aaadd126567f1df3bcdc",
+        "d6ca6dd6826cd6c0c4b058616e2767aebb40ecdaac4531cf38ac5157e7713236",
+        "df3fcc3b8b8b4597333c6dbcc6c7a3a6f9a42319bd5536e1a37c3bb0b78b979f",
+        "e7f7162f6a788134bd2ee244e89f5d6df2853c67c0e140c7ec3bfb98456e7bde",
+        "edf1a3201a810334debaeca7f5f888eedc68f71ecbd3470f8b921c8291941ce4",
+        "ee15ab9780d4c715c0b48975b5f19489c476f86f80605d06331e59e6b54d31b2",
+        "ee65510a5547b1479fca59aa44699e6c7d46191440648155108db83caca2da81",
+        "f3a5a9c6bc82feffdcb620b5b6135b6d52b0e3a9e7748fb023c9b59ea5a0d7ea"
       ]
     },
     {
@@ -4522,7 +4585,8 @@
       ],
       "repository": "https://github.com/sunfishcode/linux-raw-sys",
       "licenseTextHashes": [
-        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "a6c48161a09acc75a0e25503bab66a731eb5fba5392ed4bb4743e4ba5085327a"
       ]
     },
     {
@@ -4913,7 +4977,9 @@
       ],
       "repository": "https://github.com/kornelski/mozjpeg-sys.git",
       "licenseTextHashes": [
+        "615be66d5cdad36135d6b435916d135e9312ea8f09e4f645b296f7f8cc54b0a7",
         "7658542977bfdced9e1059a6c934ce4281de76d103b831007b825917dc62511a",
+        "98f6f75beaa03bac49abba9e77e9980da07358bf211e492e9e038acbe505130d",
         "df760898fb8bb625c7cef562fe2ecd68de7bc4a445ebee9f3c20ca0646e1465d",
         "f39db7119f81b298ec393afa1128dd9c70f4688912c78e1e8a1cddc18442c566"
       ]
@@ -6467,7 +6533,8 @@
       ],
       "repository": "https://github.com/xiph/rav1e/",
       "licenseTextHashes": [
-        "2dd0a109751e939dec3f80ddcfbc1ba91553f18c574399e85c159632182a2c0a"
+        "2dd0a109751e939dec3f80ddcfbc1ba91553f18c574399e85c159632182a2c0a",
+        "46a6dd29b16e9b73f112df5f63a2dae1dd904f9822e47f0bb261c54fd55c6375"
       ]
     },
     {
@@ -6741,8 +6808,29 @@
       "authors": [],
       "repository": "https://github.com/briansmith/ring",
       "licenseTextHashes": [
+        "005fc765ddc5115da796cca915baa9557abae13ff35e0a47c47affc56f6c414d",
+        "01b7f21eb84b2bf3e21f20f0dca2a5def2e28bf8cd13b995630fa6667c53694b",
+        "0caed62cd744cf1a33ddd3ea42f601e95379426cdb2de31efedf3fa7cac37cf1",
+        "11e186cc07b445d008b539216235e29e433e2a319b228c772c7d2fb19c67c488",
+        "16d0723b8fbbb70da312ec9471649de09892892300c428448da90ee8c15c2fd3",
+        "1b4c9fda2a6f4d3e195e5617b9a2505fccb503b39ed61e47abaf2023ce3b6a98",
+        "209b3cb860fcf5ee59ce3bd9796e0c1efd05b46fda5dab4930ccf892d5234472",
+        "2613bdbadb258d99633a16a66218d42ec4527e0ed98c58e3f16b91dfb3e9e1c0",
+        "2c1631c98c8ff5a32973327f5ab1122ee5692088c529bc893de281113a088adb",
+        "2c5791daa813a98bf2aa54bef5263738356784a8db0923550bf29e7b07e71ca1",
+        "440c891a53710f32659e05bf9b68fb81674aca8fabed6cd590a7a03782161255",
+        "658081fd2d7cf6f6d3b6a75c61fd56b0d61508d1b26ce403f7b10e1ac68cdcbe",
+        "7283a6f5f6a7a69f3a3e3e862ab81b9da49a9a03c3607a167500f3f9ab698a14",
+        "7aeb84e1d64b1018d8e0c89b97ae1e603f31f9cd4786104ce5932f4d425bb1d7",
+        "834affb61a8d930b5d05924330239bf783ab65170b8158f88c8fe30e680f712b",
+        "a00f81158f7fcb1c5e46503512eaecc32f9c67b6a6f60235c0a906756d1d0fd8",
         "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-        "f025ccfb7dfb6bdfedc75ca0f67acc69e6fb4998143d834f7c2f38a29989680f"
+        "b1b5060b07ca97130a752d3fb7e4a3fb7231bec3526e656c87fe8c028190ffd4",
+        "cd2fe976858de450b255afb63e95620d023828b60d1d57619be3c58e188551bc",
+        "d371541e71a20753361ddafc0c52efe955ddccd2b726d6e3462887a31e7d9ccd",
+        "ee91dae6c2c1a8af1165d4e9ec429bc59b5d1688d0473f12c1bbe89d72a6880d",
+        "f025ccfb7dfb6bdfedc75ca0f67acc69e6fb4998143d834f7c2f38a29989680f",
+        "f968c293be424b923cba2b82a8ad415d441a732fcef177a0114e3d2a949df52d"
       ]
     },
     {
@@ -6897,7 +6985,7 @@
     },
     {
       "name": "rustix",
-      "version": "1.1.5",
+      "version": "1.1.6",
       "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
       "authors": [
         "Dan Gohman <dev@sunfishcode.online>",
@@ -6905,7 +6993,8 @@
       ],
       "repository": "https://github.com/bytecodealliance/rustix",
       "licenseTextHashes": [
-        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "a6c48161a09acc75a0e25503bab66a731eb5fba5392ed4bb4743e4ba5085327a"
       ]
     },
     {
@@ -6994,6 +7083,7 @@
       ],
       "repository": "https://github.com/harfbuzz/rustybuzz",
       "licenseTextHashes": [
+        "3a7c3f0b887abb7c638faf022d29257418458614c6724b120ceeffb279f9c7d2",
         "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
       ]
     },
@@ -7055,7 +7145,8 @@
       ],
       "repository": "https://github.com/GREsau/schemars",
       "licenseTextHashes": [
-        "1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30"
+        "1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30",
+        "ecbcab1829c3cd5a850ed508ddefc90002fd325e62e38f084d873635dbfe7562"
       ]
     },
     {
@@ -8349,6 +8440,7 @@
       ],
       "repository": "https://github.com/tokio-rs/tracing",
       "licenseTextHashes": [
+        "58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79",
         "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1"
       ]
     },
@@ -8681,7 +8773,7 @@
     },
     {
       "name": "url",
-      "version": "2.5.8",
+      "version": "2.5.9",
       "license": "MIT OR Apache-2.0",
       "authors": [
         "The rust-url developers"
@@ -8921,7 +9013,8 @@
       ],
       "repository": "https://github.com/bytecodealliance/wasi",
       "licenseTextHashes": [
-        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "a6c48161a09acc75a0e25503bab66a731eb5fba5392ed4bb4743e4ba5085327a"
       ]
     },
     {
@@ -8931,7 +9024,8 @@
       "authors": [],
       "repository": "https://github.com/bytecodealliance/wasi-rs",
       "licenseTextHashes": [
-        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "a6c48161a09acc75a0e25503bab66a731eb5fba5392ed4bb4743e4ba5085327a"
       ]
     },
     {
@@ -9063,7 +9157,8 @@
       ],
       "repository": "https://github.com/smithay/wayland-rs",
       "licenseTextHashes": [
-        "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+        "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161",
+        "8f25018489d6fe0dec34a352314c38dc146247b7de65735790f4398a92afa84b"
       ]
     },
     {
@@ -9087,7 +9182,8 @@
       ],
       "repository": "https://github.com/smithay/wayland-rs",
       "licenseTextHashes": [
-        "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161"
+        "1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161",
+        "f1a2b233e8a9a71c40f4aa885be08a0842ac85bb8588703c1dd7e6e6502e3124"
       ]
     },
     {
@@ -10049,7 +10145,8 @@
       ],
       "repository": "https://github.com/bytecodealliance/wit-bindgen",
       "licenseTextHashes": [
-        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "a6c48161a09acc75a0e25503bab66a731eb5fba5392ed4bb4743e4ba5085327a"
       ]
     },
     {
@@ -10954,7 +11051,7 @@
       "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
     },
     {
-      "source": "lcms2-sys@4.0.7/vendor/LICENSE",
+      "source": "lcms2-sys@4.2.0/vendor/LICENSE",
       "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31"
     },
     {
@@ -11750,5 +11847,5 @@
       "sha256": "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
     }
   ],
-  "documentSha256": "17502c9c553f31f6a3b405e66bc08f6d56224136dfa44e80acbf85a1ff95b4b5"
+  "documentSha256": "9d6003b4810bd803d62dc5b87ea978f529da48553e570fab86092e0f92f5a107"
 }

@@ -16,13 +16,18 @@ on:
         options:
           - arm64
           - x64
+      release_tag:
+        description: Immutable release tag to serialize GitHub Release asset updates against (required when attaching to a GitHub Release).
+        required: false
+        default: ""
+        type: string
 
 permissions:
   actions: read
   contents: write
 
 concurrency:
-  group: macos-notarization-finalize-${{ inputs.source_run_id }}-${{ inputs.architecture }}
+  group: ${{ inputs.release_tag != '' && format('github-release-assets-{0}', inputs.release_tag) || format('github-release-assets-macos-{0}', inputs.source_run_id) }}
   cancel-in-progress: false
 
 env:
@@ -203,9 +208,12 @@ jobs:
         if: ${{ success() && steps.notarization.outputs.notarization_status == 'Accepted' && steps.notarization.outputs.publish_release == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
           IMGCONVERT_RELEASE_TAG: ${{ steps.notarization.outputs.release_tag }}
           IMGCONVERT_SOURCE_SHA: ${{ steps.notarization.outputs.source_sha }}
         run: |
+          test -n "$INPUT_RELEASE_TAG" || { echo "release_tag input is required when publishing to a GitHub Release so asset uploads serialize safely"; exit 1; }
+          test "$INPUT_RELEASE_TAG" = "$IMGCONVERT_RELEASE_TAG" || { echo "release_tag input ($INPUT_RELEASE_TAG) does not match notarization receipt release_tag ($IMGCONVERT_RELEASE_TAG)"; exit 1; }
           tag_sha="$(git rev-parse "$IMGCONVERT_RELEASE_TAG^{commit}")"
           test "$tag_sha" = "$IMGCONVERT_SOURCE_SHA" || { echo "release tag does not match receipt source SHA"; exit 1; }
           gh release view "$IMGCONVERT_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json id >/dev/null

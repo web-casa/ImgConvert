@@ -10,6 +10,7 @@ const notarizationModule = await import("../scripts/notarize-macos-dmg.mjs");
 const {
   createNotarizationReceipt,
   normalizeNotarizationStatus,
+  notaryCredentials,
   parseOptions,
   validateNotarizationReceipt,
   withRetries,
@@ -114,6 +115,24 @@ describe("macOS notarization receipt", () => {
     expect(normalizeNotarizationStatus("Accepted")).toBe("Accepted");
     expect(normalizeNotarizationStatus("In Progress")).toBe("In Progress");
     expect(() => normalizeNotarizationStatus("Unknown")).toThrow(/unexpected/);
+  });
+
+  it("never places plaintext APPLE_PASSWORD into notarytool argv and rejects --password=", () => {
+    const args = notaryCredentials({
+      appleId: "publisher@example.com",
+      password: "super-secret-password",
+      teamId: "TEAM123456",
+    });
+    expect(args).toEqual([
+      "--apple-id",
+      "publisher@example.com",
+      "--password",
+      "@env:APPLE_PASSWORD",
+      "--team-id",
+      "TEAM123456",
+    ]);
+    expect(args.join(" ")).not.toContain("super-secret-password");
+    expect(() => parseOptions(["--password=secret"], {})).toThrow(/unknown argument/);
   });
 });
 

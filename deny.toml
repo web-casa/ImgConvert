@@ -35,13 +35,8 @@ allow = [
 # 绝不在此处豁免任何桌面壳(GPUI)专属或可升级的高危漏洞公告。
 # 这些 ID 必须与 scripts/audit-rust-advisories.mjs 同步;出现可升级上游版本时立即删除。
 ignore = [
-  # paste / proc-macro-error 为 libavif/rav1e 构建链传递的 unmaintained-only 公告。
+  # paste 为 libavif/rav1e 构建链传递的 unmaintained-only 公告。
   "RUSTSEC-2024-0436",
-  "RUSTSEC-2024-0370",
-  # zbus_names / zvariant / zvariant_derive (ashpd Linux portal 栈) unmaintained-only 公告。
-  "RUSTSEC-2026-0370",
-  "RUSTSEC-2026-0371",
-  "RUSTSEC-2026-0372",
 ]
 yanked = "deny"
 

@@ -13,8 +13,10 @@ describe("npm license policy", () => {
     expect(requiresForbiddenLicense("MIT AND LGPL-3.0-only")).toBe(true);
   });
 
-  it("rejects expressions with no permissive choice and legacy GPL labels", () => {
+  it("rejects expressions with no permissive choice, legacy GPL labels, and Unknown licenses", () => {
     expect(requiresForbiddenLicense("GPL-2.0-only OR AGPL-3.0-only")).toBe(true);
     expect(requiresForbiddenLicense("GNU General Public License v3")).toBe(true);
+    expect(requiresForbiddenLicense("Unknown")).toBe(true);
+    expect(requiresForbiddenLicense("")).toBe(true);
   });
 });

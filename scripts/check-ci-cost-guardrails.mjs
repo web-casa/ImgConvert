@@ -179,11 +179,14 @@ function checkAutomaticLinuxCiWorkflow() {
     "pnpm run release:linux:markets:check",
     "pnpm run release:flatpak:verify",
     "pnpm run release:platform:check",
+    "cargo install cargo-deny --version ",
+    "cargo install cargo-audit --version ",
     "cargo deny check bans sources advisories licenses",
     "cargo deny --manifest-path apps/gpui/Cargo.toml --config apps/gpui/deny.toml check bans sources advisories licenses",
+    "needs.changes.outputs.run_macos_pixels == 'true'",
   ]) {
     if (!ci.includes(marker)) {
-      failures.push(`ci.yml security job must include ${marker}`);
+      failures.push(`ci.yml security/path-filter guardrail missing: ${marker}`);
     }
   }
   if (!ci.includes("github.event_name != 'workflow_dispatch' || inputs.fuzz_corpus")) {
@@ -441,13 +444,25 @@ function checkStandardPlatformWorkflow(name, text, label, runner) {
 }
 
 function checkGpuiMacosWorkflows() {
-  for (const marker of ["APPLE_DIRECT_CERTIFICATE", "scripts/package-gpui-macos.sh"]) {
+  if (!/^permissions:\s*\n\s+contents:\s*read\s*$/mu.test(gpuiProbe)) {
+    failures.push("gpui-probe.yml must declare top-level read-only contents permissions");
+  }
+  for (const marker of [
+    "APPLE_DIRECT_CERTIFICATE",
+    "scripts/package-gpui-macos.sh",
+    "Verify trusted workflow ref",
+    "git merge-base --is-ancestor",
+    "APPLE_API_KEY_PATH: ${{ steps.api_key.outputs.path }}",
+  ]) {
     if (!gpuiMacosDmg.includes(marker)) {
       failures.push(`gpui-macos-dmg.yml missing marker: ${marker}`);
     }
   }
   if (gpuiMacosDmg.includes("gh release upload")) {
     failures.push("gpui-macos-dmg.yml must defer release attachment to the notarization finalizer");
+  }
+  if (gpuiMacosDmg.includes("APPLE_API_KEY_PATH=$key_path")) {
+    failures.push("gpui-macos-dmg.yml must not persist APPLE_API_KEY_PATH job-wide in GITHUB_ENV");
   }
   for (const marker of [
     'IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1"',
@@ -456,9 +471,27 @@ function checkGpuiMacosWorkflows() {
     "APPLE_MAS_INSTALLER_CERTIFICATE",
     "IMGCONVERT_MAS_PROVISION_PROFILE_BASE64",
     "scripts/package-gpui-macos.sh",
+    "Verify trusted workflow ref",
+    "git merge-base --is-ancestor",
+    "GPUI_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}",
   ]) {
     if (!gpuiMacosMas.includes(marker)) {
       failures.push(`gpui-macos-mas.yml missing marker: ${marker}`);
+    }
+  }
+  if (gpuiMacosMas.includes('GPUI_BUILD_NUMBER="${{ inputs.build_number')) {
+    failures.push("gpui-macos-mas.yml must not interpolate inputs.build_number into shell run:");
+  }
+  if (gpuiMacosMas.includes("APPLE_API_KEY_PATH=$key_path")) {
+    failures.push("gpui-macos-mas.yml must not persist APPLE_API_KEY_PATH job-wide in GITHUB_ENV");
+  }
+  for (const [name, workflow] of [
+    ["linux-release-assets-finalize.yml", linuxReleaseAssetsFinalize],
+    ["macos-notarization-finalize.yml", macosNotarizationFinalize],
+    ["release-updater.yml", updaterRelease],
+  ]) {
+    if (!workflow.includes("github-release-assets-")) {
+      failures.push(`${name} must share the per-tag github-release-assets-* concurrency group`);
     }
   }
 }

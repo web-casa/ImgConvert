@@ -4,7 +4,7 @@
   "version": "0.4.0-alpha.1",
   "license": "Apache-2.0",
   "type": "module",
-  "packageManager": "pnpm@10.34.4",
+  "packageManager": "pnpm@10.34.9",
   "scripts": {
     "docs:web:dev": "pnpm --dir docs-site dev",
     "docs:web:build": "pnpm --dir docs-site build",
@@ -119,12 +119,5 @@
     "prettier": "^3.9.4",
     "typescript": "^6.0.3",
     "vitest": "^4.1.9"
-  },
-  "pnpm": {
-    "overrides": {
-      "vite": "8.3.4",
-      "esbuild": "0.28.2",
-      "zod": ">=4.6.6"
-    }
   }
 }

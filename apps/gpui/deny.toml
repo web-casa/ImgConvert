@@ -28,12 +28,12 @@ allow = [
 
 [advisories]
 # 仅限 apps/gpui workspace 局部豁免(须与 scripts/audit-rust-advisories.mjs 同步):
-# - paste / proc-macro-error: 上游 libavif/rav1e/GPUI 宏链 unmaintained-only。
-# - instant / rustls-pemfile / rustybuzz / ttf-parser: gpui-pre 0.3.8 (gpui-kit 0.7.1)
-#   传递依赖的 unmaintained-only 公告,随 Batch 5A gpui-kit 升级复查。
+# - paste: 上游 libavif/rav1e/GPUI 宏链 unmaintained-only。
+# - instant / rustls-pemfile / rustybuzz / ttf-parser / chrono: gpui-pre 0.3.8
+#   (gpui-kit 0.7.1) 传递依赖的 unmaintained-only 公告,随 Batch 5A gpui-kit 升级复查
+#   并在上游 gpui-pre 移除 chrono 后删除 RUSTSEC-2026-0543。
 # - zbus_names / zvariant / zvariant_derive: Linux D-Bus/ashpd 门户栈 unmaintained-only。
 ignore = [
-  "RUSTSEC-2024-0370",
   "RUSTSEC-2024-0436",
   "RUSTSEC-2024-0384",
   "RUSTSEC-2025-0134",
@@ -42,6 +42,7 @@ ignore = [
   "RUSTSEC-2026-0370",
   "RUSTSEC-2026-0371",
   "RUSTSEC-2026-0372",
+  "RUSTSEC-2026-0543",
 ]
 yanked = "deny"
 
