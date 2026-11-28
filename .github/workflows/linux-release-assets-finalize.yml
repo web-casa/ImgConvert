@@ -18,7 +18,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: linux-release-assets-finalize-${{ inputs.release_tag }}
+  group: github-release-assets-${{ inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:

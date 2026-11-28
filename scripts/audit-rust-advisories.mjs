@@ -10,22 +10,22 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 //
 // Core/root exceptions cover only unmaintained-only upstream transitive crates
 // with no direct replacement on the current toolchain line.
-const rootIgnoredAdvisories = [
-  "RUSTSEC-2024-0370",
-  "RUSTSEC-2024-0436",
-  "RUSTSEC-2026-0370",
-  "RUSTSEC-2026-0371",
-  "RUSTSEC-2026-0372",
-];
+const rootIgnoredAdvisories = ["RUSTSEC-2024-0436"];
 
 // GPUI 0.3.8 (gpui-kit 0.7.1) additionally carries unmaintained-only advisories
-// for instant, rustls-pemfile, rustybuzz, and ttf-parser; revisit on Batch 5A.
+// for instant, rustls-pemfile, rustybuzz, ttf-parser, chrono (RUSTSEC-2026-0543),
+// and the Linux ashpd/zbus stack (zbus_names / zvariant / zvariant_derive);
+// revisit on Batch 5A and remove RUSTSEC-2026-0543 once gpui-pre drops chrono.
 const gpuiIgnoredAdvisories = [
   ...rootIgnoredAdvisories,
   "RUSTSEC-2024-0384",
   "RUSTSEC-2025-0134",
   "RUSTSEC-2026-0192",
   "RUSTSEC-2026-0206",
+  "RUSTSEC-2026-0370",
+  "RUSTSEC-2026-0371",
+  "RUSTSEC-2026-0372",
+  "RUSTSEC-2026-0543",
 ];
 
 const auditTargets = [

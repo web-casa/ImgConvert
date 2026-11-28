@@ -392,7 +392,7 @@ function writeGithubOutputs(receipt, status) {
   }
 }
 
-function notaryCredentials(options) {
+export function notaryCredentials(options) {
   if (options.keychainProfile) {
     return ["--keychain-profile", options.keychainProfile];
   }
@@ -401,11 +401,13 @@ function notaryCredentials(options) {
     return ["--key", options.apiKeyPath, "--key-id", options.apiKey, "--issuer", options.apiIssuer];
   }
   if (options.appleId && options.password && options.teamId) {
+    // Pass the password indirectly via environment variable reference so
+    // notarytool never exposes the secret in process argv / ps output.
     return [
       "--apple-id",
       options.appleId,
       "--password",
-      options.password,
+      "@env:APPLE_PASSWORD",
       "--team-id",
       options.teamId,
     ];
@@ -458,8 +460,6 @@ function parseArgument(arg, options) {
     ["--dmg=", "dmg"],
     ["--receipt=", "receipt"],
     ["--keychain-profile=", "keychainProfile"],
-    ["--apple-id=", "appleId"],
-    ["--password=", "password"],
     ["--team-id=", "teamId"],
     ["--api-key=", "apiKey"],
     ["--api-issuer=", "apiIssuer"],
@@ -695,14 +695,16 @@ Options:
   --receipt=<path>                Receipt output for submit or input for finalize.
   --expected-architectures=<list> Expected DMG app architecture(s), e.g. arm64 or x86_64.
   --keychain-profile=<name>       notarytool keychain profile.
-  --apple-id=<id>                 Apple ID for notarytool.
-  --password=<password>           App-specific password for notarytool.
-  --team-id=<TEAMID>              Apple team ID for notarytool.
+  --team-id=<TEAMID>              Apple team ID for notarytool (or APPLE_TEAM_ID env).
   --api-key=<KEYID>               App Store Connect API key ID.
   --api-issuer=<ISSUERID>         App Store Connect issuer ID.
   --api-key-path=<path>           App Store Connect private key path.
   --timeout-minutes=<minutes>     Maximum synchronous wait, defaults to 60.
   --poll-seconds=<seconds>        Synchronous poll interval, defaults to 20.
+
+Environment variables (never passed via CLI flags):
+  APPLE_ID                        Apple ID for notarytool when not using API key / profile.
+  APPLE_PASSWORD                  App-specific password (passed via @env:APPLE_PASSWORD).
 `);
 }
 

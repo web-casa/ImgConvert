@@ -2,9 +2,11 @@
 
 import {
   existsSync,
+  lstatSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  readlinkSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -14,10 +16,19 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const scriptPath = fileURLToPath(import.meta.url);
+const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const macosPrivacyManifest = "PrivacyInfo.xcprivacy";
 const macosMediaLibraryUsageDescription =
   "ImgConvert scans the contents of folders you explicitly select, including a selected folder in your media library, to find image files for the local conversion queue. For example, it can convert album-art images in that folder locally; it does not read Apple Music playback or listening activity.";
+const ALLOWED_DMG_METADATA_ENTRIES = new Set([
+  ".DS_Store",
+  ".VolumeIcon.icns",
+  ".background",
+  ".fseventsd",
+  ".Trashes",
+  ".TemporaryItems",
+]);
 
 const options = {
   profile: "release",
@@ -30,121 +41,131 @@ const options = {
   artifacts: [],
 };
 
-for (const arg of process.argv.slice(2)) {
-  if (arg === "--") {
-    continue;
-  } else if (arg.startsWith("--profile=")) {
-    options.profile = arg.slice("--profile=".length);
-  } else if (arg.startsWith("--target=")) {
-    options.target = arg.slice("--target=".length).trim();
-  } else if (arg.startsWith("--bundles=")) {
-    options.bundles = arg
-      .slice("--bundles=".length)
-      .split(",")
-      .map((bundle) => bundle.trim().toLowerCase())
-      .filter(Boolean);
-  } else if (arg === "--require-signed") {
-    options.requireSigned = true;
-  } else if (arg === "--require-notarized") {
-    options.requireNotarized = true;
-  } else if (arg === "--require-mas") {
-    options.requireMas = true;
-  } else if (arg.startsWith("--expected-architectures=")) {
-    const value = arg.slice("--expected-architectures=".length);
-    if (!value.trim()) {
-      fail("--expected-architectures requires at least one architecture");
-    }
-    options.expectedArchitectures = value
-      .split(",")
-      .map((architecture) => normalizeMacArchitecture(architecture))
-      .filter(Boolean);
-  } else if (arg.startsWith("--artifact=")) {
-    options.artifacts.push(path.resolve(arg.slice("--artifact=".length)));
-  } else {
-    fail(`unknown argument: ${arg}`);
-  }
-}
-
-if (!["debug", "release"].includes(options.profile)) {
-  fail(`unsupported profile: ${options.profile}`);
-}
-if (
-  options.target &&
-  !["aarch64-apple-darwin", "x86_64-apple-darwin", "universal-apple-darwin"].includes(
-    options.target,
-  )
-) {
-  fail(`unsupported macOS target: ${options.target}`);
-}
-if (new Set(options.expectedArchitectures).size !== options.expectedArchitectures.length) {
-  fail("--expected-architectures must not contain duplicate architectures");
-}
-
-for (const bundle of options.bundles) {
-  if (!["app", "dmg"].includes(bundle)) {
-    fail(`unsupported macOS bundle: ${bundle}`);
-  }
-}
-if (options.artifacts.length > 0 && options.bundles.length !== 1) {
-  fail("--artifact requires exactly one --bundles value");
-}
-
-const packageJson = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
-const expectedName = "ImgConvert";
-// The GPUI app is versioned by its workspace crate; packaging may pass the short
-// numeric bundle version through IMGCONVERT_EXPECTED_BUNDLE_VERSION.
-const expectedBundleVersion = process.env.IMGCONVERT_EXPECTED_BUNDLE_VERSION || packageJson.version;
-const expectedArchitectures = resolveExpectedArchitectures();
-const bundleRoot = path.join(
-  cargoTargetRoot(),
-  ...(options.target ? [options.target] : []),
-  options.profile,
-  "bundle",
-);
+let packageJson = null;
+let expectedArchitectures = [];
 const failures = [];
 const verified = [];
 
-for (const bundle of options.bundles) {
-  const bundleDir = path.join(bundleRoot, bundle === "app" ? "macos" : bundle);
-  const artifacts =
-    options.artifacts.length > 0
-      ? options.artifacts
-      : collectFiles(bundleDir).filter((file) => {
-          if (bundle === "dmg") return file.toLowerCase().endsWith(".dmg");
-          return file.toLowerCase().endsWith(".app");
-        });
-  if (artifacts.length === 0) {
-    failures.push(`missing ${bundle} artifact under ${path.relative(repoRoot, bundleDir)}`);
-    continue;
+if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+  main();
+}
+
+function main() {
+  for (const arg of process.argv.slice(2)) {
+    if (arg === "--") {
+      continue;
+    } else if (arg.startsWith("--profile=")) {
+      options.profile = arg.slice("--profile=".length);
+    } else if (arg.startsWith("--target=")) {
+      options.target = arg.slice("--target=".length).trim();
+    } else if (arg.startsWith("--bundles=")) {
+      options.bundles = arg
+        .slice("--bundles=".length)
+        .split(",")
+        .map((bundle) => bundle.trim().toLowerCase())
+        .filter(Boolean);
+    } else if (arg === "--require-signed") {
+      options.requireSigned = true;
+    } else if (arg === "--require-notarized") {
+      options.requireNotarized = true;
+    } else if (arg === "--require-mas") {
+      options.requireMas = true;
+    } else if (arg.startsWith("--expected-architectures=")) {
+      const value = arg.slice("--expected-architectures=".length);
+      if (!value.trim()) {
+        fail("--expected-architectures requires at least one architecture");
+      }
+      options.expectedArchitectures = value
+        .split(",")
+        .map((architecture) => normalizeMacArchitecture(architecture))
+        .filter(Boolean);
+    } else if (arg.startsWith("--artifact=")) {
+      options.artifacts.push(path.resolve(arg.slice("--artifact=".length)));
+    } else {
+      fail(`unknown argument: ${arg}`);
+    }
   }
 
-  for (const artifact of artifacts) {
-    const expectedExtension = bundle === "dmg" ? ".dmg" : ".app";
-    if (!artifact.toLowerCase().endsWith(expectedExtension)) {
-      failures.push(`explicit artifact does not match ${bundle}: ${artifact}`);
+  if (!["debug", "release"].includes(options.profile)) {
+    fail(`unsupported profile: ${options.profile}`);
+  }
+  if (
+    options.target &&
+    !["aarch64-apple-darwin", "x86_64-apple-darwin", "universal-apple-darwin"].includes(
+      options.target,
+    )
+  ) {
+    fail(`unsupported macOS target: ${options.target}`);
+  }
+  if (new Set(options.expectedArchitectures).size !== options.expectedArchitectures.length) {
+    fail("--expected-architectures must not contain duplicate architectures");
+  }
+
+  for (const bundle of options.bundles) {
+    if (!["app", "dmg"].includes(bundle)) {
+      fail(`unsupported macOS bundle: ${bundle}`);
+    }
+  }
+  if (options.artifacts.length > 0 && options.bundles.length !== 1) {
+    fail("--artifact requires exactly one --bundles value");
+  }
+
+  packageJson = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+  const expectedName = "ImgConvert";
+  // The GPUI app is versioned by its workspace crate; packaging may pass the short
+  // numeric bundle version through IMGCONVERT_EXPECTED_BUNDLE_VERSION.
+  const expectedBundleVersion =
+    process.env.IMGCONVERT_EXPECTED_BUNDLE_VERSION || packageJson.version;
+  expectedArchitectures = resolveExpectedArchitectures();
+  const bundleRoot = path.join(
+    cargoTargetRoot(),
+    ...(options.target ? [options.target] : []),
+    options.profile,
+    "bundle",
+  );
+
+  for (const bundle of options.bundles) {
+    const bundleDir = path.join(bundleRoot, bundle === "app" ? "macos" : bundle);
+    const artifacts =
+      options.artifacts.length > 0
+        ? options.artifacts
+        : collectFiles(bundleDir).filter((file) => {
+            if (bundle === "dmg") return file.toLowerCase().endsWith(".dmg");
+            return file.toLowerCase().endsWith(".app");
+          });
+    if (artifacts.length === 0) {
+      failures.push(`missing ${bundle} artifact under ${path.relative(repoRoot, bundleDir)}`);
       continue;
     }
-    if (!existsSync(artifact)) {
-      failures.push(`explicit artifact does not exist: ${artifact}`);
-      continue;
+
+    for (const artifact of artifacts) {
+      const expectedExtension = bundle === "dmg" ? ".dmg" : ".app";
+      if (!artifact.toLowerCase().endsWith(expectedExtension)) {
+        failures.push(`explicit artifact does not match ${bundle}: ${artifact}`);
+        continue;
+      }
+      if (!existsSync(artifact)) {
+        failures.push(`explicit artifact does not exist: ${artifact}`);
+        continue;
+      }
+      verifyArtifact(bundle, artifact, expectedName, expectedBundleVersion);
     }
-    verifyArtifact(bundle, artifact, expectedName, expectedBundleVersion);
   }
-}
 
-for (const item of verified) {
-  console.log(`ok ${path.relative(repoRoot, item.artifact)} (${item.size} bytes)`);
-}
-
-if (failures.length > 0) {
-  console.error("macOS bundle artifact check failed:");
-  for (const failure of failures) {
-    console.error(`- ${failure}`);
+  for (const item of verified) {
+    console.log(`ok ${path.relative(repoRoot, item.artifact)} (${item.size} bytes)`);
   }
-  process.exit(1);
-}
 
-console.log(`macOS bundle artifact check passed (${verified.length} artifact(s)).`);
+  if (failures.length > 0) {
+    console.error("macOS bundle artifact check failed:");
+    for (const failure of failures) {
+      console.error(`- ${failure}`);
+    }
+    process.exit(1);
+  }
+
+  console.log(`macOS bundle artifact check passed (${verified.length} artifact(s)).`);
+}
 
 function verifyArtifact(bundle, artifact, expectedName, expectedVersion) {
   const basename = path.basename(artifact);
@@ -168,8 +189,11 @@ function verifyArtifact(bundle, artifact, expectedName, expectedVersion) {
   if (bundle === "app") {
     verifyAppBundle(artifact, expectedName, expectedVersion);
   }
-  if (bundle === "dmg" && process.platform === "darwin") {
-    verifyAppsInsideMountedDmg(artifact, expectedName, expectedVersion);
+  if (bundle === "dmg") {
+    verifyDmgEnvelope(artifact);
+    if (process.platform === "darwin") {
+      verifyAppsInsideMountedDmg(artifact, expectedName, expectedVersion);
+    }
   }
   if (options.requireSigned && bundle !== "dmg") {
     verifyCodesign(artifact);
@@ -238,6 +262,75 @@ function verifyCodesign(artifact) {
   }
 }
 
+function verifyDmgEnvelope(dmgPath) {
+  if (options.requireSigned) {
+    if (process.platform !== "darwin") {
+      failures.push("--require-signed can only be verified on macOS");
+      return;
+    }
+    const result = spawnSync("codesign", ["--verify", "--strict", "--verbose=2", dmgPath], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    });
+    if (result.status !== 0) {
+      failures.push(
+        `codesign verification failed for DMG envelope ${path.relative(repoRoot, dmgPath)}: ${result.stderr.trim()}`,
+      );
+    }
+    verifyDirectSigningAuthority(dmgPath);
+  }
+  if (options.requireNotarized) {
+    if (process.platform !== "darwin") {
+      failures.push("--require-notarized can only be verified on macOS");
+      return;
+    }
+    const stapler = spawnSync("xcrun", ["stapler", "validate", dmgPath], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    });
+    if (stapler.status !== 0) {
+      const details = `${stapler.stdout ?? ""}\n${stapler.stderr ?? ""}`.trim();
+      failures.push(
+        `stapler ticket validation failed for DMG envelope ${path.relative(repoRoot, dmgPath)}: ${details || "unknown error"}`,
+      );
+    }
+  }
+}
+
+export function validateMountedDmgEntries(entries, expectedName = "ImgConvert") {
+  const expectedApp = `${expectedName}.app`;
+  const errors = [];
+  let appCount = 0;
+
+  for (const entry of entries) {
+    if (entry.name === expectedApp) {
+      if (!entry.isDirectory || entry.isSymbolicLink) {
+        errors.push(`mounted DMG root ${expectedApp} must be a real bundle directory`);
+      } else {
+        appCount += 1;
+      }
+      continue;
+    }
+    if (entry.name === "Applications") {
+      if (!entry.isSymbolicLink || entry.linkTarget !== "/Applications") {
+        errors.push(
+          `mounted DMG Applications entry must symlink to /Applications (got ${entry.linkTarget ?? "non-symlink"})`,
+        );
+      }
+      continue;
+    }
+    if (ALLOWED_DMG_METADATA_ENTRIES.has(entry.name)) {
+      continue;
+    }
+    errors.push(`unexpected payload inside mounted DMG root: ${entry.name}`);
+  }
+
+  if (appCount !== 1) {
+    errors.push(`mounted DMG root must contain exactly one ${expectedApp} (found ${appCount})`);
+  }
+  return errors;
+}
+
 function verifyAppsInsideMountedDmg(dmgPath, expectedName, expectedVersion) {
   const mountPoint = mkdtempSync(path.join(os.tmpdir(), "imgconvert-dmg-mount-"));
   const attach = spawnSync(
@@ -256,10 +349,23 @@ function verifyAppsInsideMountedDmg(dmgPath, expectedName, expectedVersion) {
     return [];
   }
   try {
+    const rootEntries = readdirSync(mountPoint).map((name) => {
+      const fullPath = path.join(mountPoint, name);
+      const stats = lstatSync(fullPath);
+      return {
+        name,
+        isDirectory: stats.isDirectory(),
+        isSymbolicLink: stats.isSymbolicLink(),
+        linkTarget: stats.isSymbolicLink() ? readlinkSync(fullPath) : null,
+      };
+    });
+    for (const error of validateMountedDmgEntries(rootEntries, expectedName)) {
+      failures.push(`${error} (${path.relative(repoRoot, dmgPath)})`);
+    }
     const apps = collectFiles(mountPoint).filter((file) => file.toLowerCase().endsWith(".app"));
-    if (apps.length === 0) {
+    if (apps.length !== 1) {
       failures.push(
-        `mounted DMG does not contain an .app bundle: ${path.relative(repoRoot, dmgPath)}`,
+        `mounted DMG must contain exactly one .app bundle (found ${apps.length}): ${path.relative(repoRoot, dmgPath)}`,
       );
     }
     for (const app of apps) {
@@ -476,13 +582,8 @@ function verifyMasPlists(appPath, profile, identifier, temporaryRoot) {
   const teamId = readPlistValue(profilePath, "TeamIdentifier:0");
   const expectedApplicationId = teamId ? `${teamId}.${identifier}` : null;
   requirePlistValue(entitlementsPath, "com.apple.security.app-sandbox", "true");
-  // Tauri's WKWebView IPC needs outgoing network access in the sandbox; the
-  // GPUI app has no web view and must not ask for it.
-  if (process.env.IMGCONVERT_MAS_NETWORK_CLIENT === "forbidden") {
-    requirePlistKeyAbsent(entitlementsPath, "com.apple.security.network.client");
-  } else {
-    requirePlistValue(entitlementsPath, "com.apple.security.network.client", "true");
-  }
+  // The GPUI MAS app has no web view and must not request outgoing network access.
+  requirePlistKeyAbsent(entitlementsPath, "com.apple.security.network.client");
   requirePlistValue(entitlementsPath, "com.apple.security.files.user-selected.read-write", "true");
   requirePlistKeyAbsent(entitlementsPath, "com.apple.security.files.bookmarks.app-scope");
   requirePlistValue(entitlementsPath, "com.apple.developer.team-identifier", teamId);

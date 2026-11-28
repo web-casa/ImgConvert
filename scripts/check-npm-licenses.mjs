@@ -18,11 +18,11 @@ for (const [license, packages] of Object.entries(licenses)) {
 }
 
 if (violations.length > 0) {
-  console.error("Forbidden npm licenses detected:");
+  console.error("Unapproved or unknown npm licenses detected:");
   for (const violation of violations) {
     console.error(`- ${violation}`);
   }
   process.exit(1);
 }
 
-console.log("npm license check passed: every package has a non-GPL/AGPL/LGPL license path.");
+console.log("npm license check passed: every package satisfies the permissive SPDX allowlist.");

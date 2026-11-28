@@ -38,13 +38,14 @@ describe("Mac App Store submission CLI", () => {
     ).toThrow(/unsupported characters/);
   });
 
-  it("builds documented altool validation arguments", () => {
+  it("builds documented altool validation arguments without exposing plaintext password in argv", () => {
     const credentials = {
       appleId: "publisher@example.com",
       password: "app-password",
       provider: "EXAMPLE",
     };
-    expect(buildAltoolArgs("validate", "/tmp/ImgConvert.pkg", credentials)).toEqual([
+    const args = buildAltoolArgs("validate", "/tmp/ImgConvert.pkg", credentials);
+    expect(args).toEqual([
       "altool",
       "--validate-app",
       "-f",
@@ -54,15 +55,16 @@ describe("Mac App Store submission CLI", () => {
       "-u",
       "publisher@example.com",
       "-p",
-      "app-password",
+      "@env:APPLE_PASSWORD",
       "--output-format",
       "xml",
       "--asc-provider",
       "EXAMPLE",
     ]);
+    expect(args.join(" ")).not.toContain("app-password");
   });
 
-  it("builds upload arguments without an optional provider", () => {
+  it("builds upload arguments without an optional provider and supports API keys", () => {
     expect(
       buildAltoolArgs("upload", "/tmp/ImgConvert.pkg", {
         appleId: "publisher@example.com",
@@ -79,7 +81,28 @@ describe("Mac App Store submission CLI", () => {
       "-u",
       "publisher@example.com",
       "-p",
-      "app-password",
+      "@env:APPLE_PASSWORD",
+      "--output-format",
+      "xml",
+    ]);
+    expect(
+      buildAltoolArgs("upload", "/tmp/ImgConvert.pkg", {
+        mode: "api-key",
+        apiKey: "KEY1234567",
+        apiIssuer: "issuer-uuid",
+        provider: null,
+      }),
+    ).toEqual([
+      "altool",
+      "--upload-app",
+      "-f",
+      "/tmp/ImgConvert.pkg",
+      "-t",
+      "macos",
+      "--apiKey",
+      "KEY1234567",
+      "--apiIssuer",
+      "issuer-uuid",
       "--output-format",
       "xml",
     ]);

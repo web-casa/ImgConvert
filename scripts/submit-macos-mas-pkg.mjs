@@ -60,7 +60,18 @@ function parseOptions(args) {
 }
 
 function appStoreCredentials(env) {
+  const apiKey = optionalText(env.APPLE_API_KEY, "APPLE_API_KEY");
+  const apiIssuer = optionalText(env.APPLE_API_ISSUER, "APPLE_API_ISSUER");
+  if (apiKey || apiIssuer) {
+    return {
+      mode: "api-key",
+      apiKey: requiredText(apiKey, "APPLE_API_KEY"),
+      apiIssuer: requiredText(apiIssuer, "APPLE_API_ISSUER"),
+      provider: null,
+    };
+  }
   return {
+    mode: "apple-id",
     appleId: requiredText(env.APPLE_ID, "APPLE_ID"),
     password: requiredText(env.APPLE_PASSWORD, "APPLE_PASSWORD"),
     provider: optionalText(env.APPLE_PROVIDER_SHORT_NAME, "APPLE_PROVIDER_SHORT_NAME"),
@@ -72,6 +83,22 @@ function buildAltoolArgs(mode, pkg, credentials) {
     throw new Error(`unsupported App Store operation: ${mode}`);
   }
   const operation = mode === "validate" ? "--validate-app" : "--upload-app";
+  if (credentials.mode === "api-key" || (credentials.apiKey && credentials.apiIssuer)) {
+    return [
+      "altool",
+      operation,
+      "-f",
+      pkg,
+      "-t",
+      "macos",
+      "--apiKey",
+      credentials.apiKey,
+      "--apiIssuer",
+      credentials.apiIssuer,
+      "--output-format",
+      "xml",
+    ];
+  }
   const args = [
     "altool",
     operation,
@@ -82,7 +109,7 @@ function buildAltoolArgs(mode, pkg, credentials) {
     "-u",
     credentials.appleId,
     "-p",
-    credentials.password,
+    "@env:APPLE_PASSWORD",
     "--output-format",
     "xml",
   ];

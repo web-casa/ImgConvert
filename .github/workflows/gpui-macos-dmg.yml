@@ -50,9 +50,44 @@ jobs:
             runner: macos-15-intel
             uname_arch: x86_64
     steps:
+      - name: Verify trusted workflow ref
+        env:
+          IMGCONVERT_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          IMGCONVERT_TARGET_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          expected_ref="refs/heads/$IMGCONVERT_DEFAULT_BRANCH"
+          test "$GITHUB_REF" = "$expected_ref" || {
+            echo "GPUI macOS DMG workflow must be dispatched from $expected_ref, got $GITHUB_REF"
+            exit 1
+          }
+          if [ -n "$IMGCONVERT_TARGET_REF" ]; then
+            [[ "$IMGCONVERT_TARGET_REF" =~ ^[0-9A-Za-z._/-]+$ ]] || {
+              echo "inputs.ref contains unsupported characters"
+              exit 1
+            }
+            case "$IMGCONVERT_TARGET_REF" in
+              -*|*..*|*//*) echo "inputs.ref has unsafe ref syntax"; exit 1 ;;
+            esac
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify target commit is on default branch
+        env:
+          IMGCONVERT_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          resolved_sha="$(git rev-parse HEAD)"
+          git fetch --no-tags origin "+refs/heads/$IMGCONVERT_DEFAULT_BRANCH:refs/remotes/origin/$IMGCONVERT_DEFAULT_BRANCH"
+          git merge-base --is-ancestor "$resolved_sha" "origin/$IMGCONVERT_DEFAULT_BRANCH" || {
+            echo "target commit $resolved_sha is not an ancestor of origin/$IMGCONVERT_DEFAULT_BRANCH"
+            exit 1
+          }
 
       - name: Verify macOS runner architecture
         run: |
@@ -161,6 +196,7 @@ jobs:
           grep -q "flags=.*runtime" <<< "$details" || { echo "hardened runtime missing"; exit 1; }
 
       - name: Prepare App Store Connect API key
+        id: api_key
         if: ${{ inputs.notarize }}
         env:
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
@@ -172,7 +208,7 @@ jobs:
               printf '%s' "$APPLE_API_KEY_BASE64" | base64 -D > "$key_path"
             fi
             test -s "$key_path" || { echo "decoded API key is empty"; exit 1; }
-            echo "APPLE_API_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+            echo "path=$key_path" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Notarize, staple and verify the DMG
@@ -180,6 +216,7 @@ jobs:
         env:
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_PATH: ${{ steps.api_key.outputs.path }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

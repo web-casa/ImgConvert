@@ -29,18 +29,52 @@ env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: "1"
   NODE_VERSION: "24"
-  CARGO_ABOUT_VERSION: "0.9.0"
+  CARGO_ABOUT_VERSION: "0.9.3"
 
 jobs:
+  changes:
+    name: Detect Path Scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run_macos_pixels: ${{ steps.scope.outputs.run_macos_pixels }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ github.event_name == 'pull_request' }}
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine whether macOS GPUI pixel tests are needed
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run_macos_pixels=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ] || ! changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" 2>/dev/null)"; then
+            echo "run_macos_pixels=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s\n' "$changed" | grep -Eq '^(apps/gpui/|crates/|patches/gpui-ime-focus/|vendor/|rust-toolchain\.toml$|Cargo\.toml$|Cargo\.lock$|\.github/workflows/ci\.yml$)'; then
+            echo "run_macos_pixels=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_macos_pixels=false" >> "$GITHUB_OUTPUT"
+          fi
+
   frontend:
     name: Tooling And Web Sites
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10.34.4
+          version: 10.34.9
           run_install: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -103,7 +137,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
         with:
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: ubuntu-gpui-shell
           workspaces: apps/gpui -> target
@@ -128,6 +162,8 @@ jobs:
 
   gpui-pixels-macos:
     name: GPUI Pixels (macOS arm64)
+    needs: changes
+    if: ${{ needs.changes.outputs.run_macos_pixels == 'true' }}
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -135,7 +171,7 @@ jobs:
       - name: Install native build tools
         run: brew install cmake meson ninja
       - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: macos-gpui-pixels
           workspaces: apps/gpui -> target
@@ -155,9 +191,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10.34.4
+          version: 10.34.9
           run_install: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -172,7 +208,7 @@ jobs:
             nasm \
             ninja-build
       - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-bin: true
           shared-key: ubuntu-fuzz-corpus
@@ -207,9 +243,9 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10.34.4
+          version: 10.34.9
           run_install: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -224,8 +260,8 @@ jobs:
       - run: pnpm run release:linux:markets:check
       - run: pnpm run release:flatpak:verify
       - run: pnpm run release:platform:check
-      - run: cargo install cargo-deny --version 0.19.9 --locked
-      - run: cargo install cargo-audit --locked
+      - run: cargo install cargo-deny --version 0.22.2 --locked
+      - run: cargo install cargo-audit --version 0.23.0 --locked
       - run: cargo install cargo-about --version ${{ env.CARGO_ABOUT_VERSION }} --locked --features cli
       - run: pnpm run license:check
       - run: cargo deny check bans sources advisories licenses
