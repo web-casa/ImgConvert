@@ -67,6 +67,7 @@ pub struct ImpactView {
     subject: ImpactSubject,
     queue: Entity<QueueModel>,
     locale: Locale,
+    locale_sync_pending: bool,
     cloud: bool,
     replacement: ReplacementStatus,
     days_text: String,
@@ -95,6 +96,9 @@ impl ImpactView {
         });
         let subscriptions = vec![
             cx.observe(models.queue(), |_, _, cx| cx.notify()),
+            cx.observe_in(models.settings(), window, |this, _, window, cx| {
+                this.sync_locale(window, cx);
+            }),
             cx.subscribe(
                 storage.state(),
                 |this, _, event: &SelectEvent<Vec<ChoiceItem>>, cx| {
@@ -136,6 +140,7 @@ impl ImpactView {
             subject,
             queue: models.queue().clone(),
             locale: Locale::current(),
+            locale_sync_pending: false,
             cloud: false,
             replacement: ReplacementStatus::Hypothetical,
             days_text: DEFAULT_RETENTION_DAYS.to_string(),
@@ -291,6 +296,7 @@ impl ImpactView {
             .sync(originals_items(), self.replacement.as_str(), window, cx);
         self.copies_choice
             .sync(copies_items(), &self.copies.to_string(), window, cx);
+        cx.notify();
     }
 
     // ---- rendering ----
@@ -489,7 +495,13 @@ impl ImpactView {
 
 impl Render for ImpactView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.sync_locale(window, cx);
+        if self.locale != Locale::current() && !self.locale_sync_pending {
+            self.locale_sync_pending = true;
+            cx.defer_in(window, |this, window, cx| {
+                this.locale_sync_pending = false;
+                this.sync_locale(window, cx);
+            });
+        }
         let measured = self.measured(cx);
         // The dialog's own height bound; the body scrolls beyond it.
         let max_height = window.viewport_size().height * 0.7;

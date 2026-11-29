@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use gpui_kit::{
-    AnyWindowHandle, App, Bounds, DisplayId, Global, Pixels, Size, Window, point, px, size,
+    AnyWindowHandle, App, Bounds, DisplayId, Global, Pixels, PlatformDisplay, Size, Task, Window,
+    point, px, size,
 };
 use serde::{Deserialize, Serialize};
 
@@ -90,8 +91,13 @@ pub fn load(path: &Path) -> Option<Saved> {
 }
 
 /// Writes the state through a temporary file, so a crash never leaves half
-/// of it.
+/// of it. Creates the parent directory on first launch if needed.
 pub fn store(path: &Path, saved: &Saved) -> io::Result<()> {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)?;
+    }
     let bytes = serde_json::to_vec_pretty(saved).map_err(io::Error::other)?;
     let tmp = path.with_extension("json.tmp");
     std::fs::write(&tmp, bytes)?;
@@ -147,6 +153,13 @@ struct Tracker {
     /// Bumped on every bounds change; a pending commit only lands if no
     /// change came after it.
     moves: u64,
+    /// Single active settle timer; assigning a new one cancels the previous
+    /// timer instead of piling up detached timers during a drag.
+    settle_task: Option<Task<()>>,
+    /// Most recent windowed frame observed during a drag/resize before
+    /// [`SETTLE`] elapsed; committed on quit only if the window is still
+    /// windowed and cannot be re-borrowed.
+    pending_windowed: Option<(Rect, Option<String>)>,
     /// Full screen and maximized as of the last bounds change. Quitting from
     /// a menu or the close button happens inside the window's own update,
     /// where the window cannot be read again.
@@ -168,9 +181,19 @@ pub fn install(path: PathBuf, cx: &mut App) {
         saved,
         window: None,
         moves: 0,
+        settle_task: None,
+        pending_windowed: None,
         mode: None,
     });
     imgconvert_gpui_shared::lifecycle::on_before_quit(save, cx);
+}
+
+fn stable_display_uuid(display: &dyn PlatformDisplay) -> Option<String> {
+    display
+        .uuid()
+        .ok()
+        .filter(|uuid| !uuid.is_nil())
+        .map(|uuid| uuid.to_string())
 }
 
 /// Where to open the main window: the saved place when [`install`] ran and
@@ -180,20 +203,20 @@ pub fn open_options(cx: &App) -> Placement {
     let saved = cx.try_global::<Tracker>().and_then(|t| t.saved.clone());
     let displays = cx.displays();
     let primary = cx.primary_display();
-    let resolved = saved.as_ref().and_then(|saved| {
+    let resolved = saved.and_then(|saved| {
         let infos: Vec<DisplayInfo> = displays
             .iter()
             .map(|d| DisplayInfo {
-                uuid: d.uuid().ok().map(|u| u.to_string()),
+                uuid: stable_display_uuid(d.as_ref()),
                 visible: Rect::from_bounds(d.visible_bounds()),
             })
             .collect();
         let primary = primary
             .as_ref()
             .and_then(|p| displays.iter().position(|d| d.id() == p.id()));
-        resolve(saved, &infos, primary)
+        resolve(&saved, &infos, primary).map(|resolved| (saved, resolved))
     });
-    let Some((index, rect)) = resolved else {
+    let Some((saved, (index, rect))) = resolved else {
         return Placement {
             bounds: Bounds::centered(None, default_size, cx),
             display: None,
@@ -202,7 +225,6 @@ pub fn open_options(cx: &App) -> Placement {
         };
     };
     let display = displays[index].id();
-    let saved = saved.unwrap_or_else(|| unreachable!("resolved implies saved"));
     Placement {
         bounds: rect.map_or_else(
             || Bounds::centered(Some(display), default_size, cx),
@@ -249,14 +271,23 @@ pub fn attach(window: AnyWindowHandle, placement: &Placement, cx: &mut App) {
 /// [`SETTLE`], its windowed frame becomes the place to restore.
 pub fn track(window: &Window, cx: &mut App) {
     note_mode(window, cx);
-    let Some(state) = tracker(cx) else {
-        return;
-    };
-    state.moves += 1;
-    let moves = state.moves;
+    let pending = (!window.is_fullscreen() && !window.is_maximized()).then(|| {
+        (
+            windowed_rect(window.bounds(), window.viewport_size()),
+            display_uuid(window, cx),
+        )
+    });
     let handle = window.window_handle();
+    let moves = {
+        let Some(state) = tracker(cx) else {
+            return;
+        };
+        state.moves += 1;
+        state.pending_windowed = pending;
+        state.moves
+    };
     let timer = cx.background_executor().timer(SETTLE);
-    cx.spawn(async move |cx| {
+    let task = cx.spawn(async move |cx| {
         timer.await;
         cx.update(|cx| {
             if tracker(cx).is_some_and(|state| state.moves == moves) {
@@ -266,8 +297,10 @@ pub fn track(window: &Window, cx: &mut App) {
                 });
             }
         });
-    })
-    .detach();
+    });
+    if let Some(state) = tracker(cx) {
+        state.settle_task = Some(task);
+    }
 }
 
 /// Notes whether `window` is full screen or maximized. AppKit resizes a
@@ -277,7 +310,18 @@ pub fn note_mode(window: &Window, cx: &mut App) {
     let mode = (window.is_fullscreen(), window.is_maximized());
     if let Some(state) = tracker(cx) {
         state.mode = Some(mode);
+        if mode.0 || mode.1 {
+            state.pending_windowed = None;
+        }
     }
+}
+
+/// Snapshots the window's mode and (when windowed) its latest bounds right
+/// before a close or quit initiated from inside the window's own update, where
+/// `save()` will not be able to re-borrow the window handle.
+pub fn note_window(window: &Window, cx: &mut App) {
+    note_mode(window, cx);
+    commit(window, cx);
 }
 
 /// Records the window's windowed place; full-screen and maximized frames
@@ -289,6 +333,7 @@ fn commit(window: &Window, cx: &mut App) {
     let restore = windowed_rect(window.bounds(), window.viewport_size());
     let display_uuid = display_uuid(window, cx);
     if let Some(tracker) = tracker(cx) {
+        tracker.pending_windowed = None;
         let saved = tracker.saved.get_or_insert(Saved {
             kind: Kind::Windowed,
             maximized: false,
@@ -312,8 +357,7 @@ fn windowed_rect(frame: Bounds<Pixels>, content: Size<Pixels>) -> Rect {
 fn display_uuid(window: &Window, cx: &App) -> Option<String> {
     window
         .display(cx)
-        .and_then(|display| display.uuid().ok())
-        .map(|uuid| uuid.to_string())
+        .and_then(|display| stable_display_uuid(display.as_ref()))
 }
 
 fn tracker(cx: &mut App) -> Option<&mut Tracker> {
@@ -334,7 +378,22 @@ fn save(cx: &mut App) {
     let Some(tracker) = tracker(cx) else {
         return;
     };
+    tracker.settle_task = None;
     let mode = mode.or(tracker.mode);
+    // If the window was borrowed while quitting within SETTLE of a windowed
+    // move/resize, promote the recorded windowed frame instead of dropping it.
+    if mode == Some((false, false))
+        && let Some((restore, display_uuid)) = tracker.pending_windowed.take()
+    {
+        let saved = tracker.saved.get_or_insert(Saved {
+            kind: Kind::Windowed,
+            maximized: false,
+            restore,
+            display_uuid: None,
+        });
+        saved.restore = restore;
+        saved.display_uuid = display_uuid;
+    }
     let Some(saved) = tracker.saved.as_mut() else {
         return;
     };

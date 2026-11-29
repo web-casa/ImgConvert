@@ -69,8 +69,10 @@ pub struct QueueView {
     scroll: VirtualListScrollHandle,
     item_sizes: Rc<Vec<Size<Pixels>>>,
     sizes_key: (u64, Pixels),
-    /// Last `(queue revision, visible range)` a thumbnail pass was scheduled for.
-    scheduled_for: Option<(u64, Range<usize>)>,
+    /// Latest `(queue revision, visible range)` reported by the virtual list.
+    latest_range: Option<(u64, Range<usize>)>,
+    /// Last `(queue revision, visible range)` a thumbnail pass ran for.
+    requested_for: Option<(u64, Range<usize>)>,
     schedule_pending: bool,
     inflight: usize,
     _subscriptions: Vec<Subscription>,
@@ -110,7 +112,8 @@ impl QueueView {
             scroll: VirtualListScrollHandle::new(),
             item_sizes: Rc::new(Vec::new()),
             sizes_key: (u64::MAX, px(0.)),
-            scheduled_for: None,
+            latest_range: None,
+            requested_for: None,
             schedule_pending: false,
             inflight: 0,
             _subscriptions: subscriptions,
@@ -201,18 +204,21 @@ impl QueueView {
     }
 
     /// Called from the virtual list's range callback. Kit calls that callback
-    /// for a measurement range and for the visible range; only a new
-    /// `(revision, range)` pair schedules one deferred thumbnail pass.
+    /// for a measurement range (`0..1`) and then for the visible range in the
+    /// same frame; always record the latest range so a measurement pass can
+    /// never drop or hijack the actual viewport range.
     fn on_visible_range(&mut self, range: Range<usize>, window: &Window, cx: &mut Context<Self>) {
         let key = (self.queue.read(cx).revision(), range);
-        if self.scheduled_for.as_ref() == Some(&key) || self.schedule_pending {
+        self.latest_range = Some(key.clone());
+        if self.schedule_pending || self.requested_for.as_ref() == Some(&key) {
             return;
         }
-        self.scheduled_for = Some(key);
         self.schedule_pending = true;
         cx.defer_in(window, |this, window, cx| {
             this.schedule_pending = false;
-            this.request_thumbnails(window, cx);
+            if this.latest_range.as_ref() != this.requested_for.as_ref() {
+                this.request_thumbnails(window, cx);
+            }
         });
     }
 
@@ -220,10 +226,17 @@ impl QueueView {
     /// applied to the application-level model even if this view is gone, so
     /// no item stays `Loading` after a window closes.
     fn request_thumbnails(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let visible = self
-            .scheduled_for
-            .as_ref()
-            .map_or(0..0, |(_, range)| range.clone());
+        let visible = match &self.latest_range {
+            Some((revision, range)) => {
+                if *revision == self.queue.read(cx).revision() {
+                    self.requested_for = Some((*revision, range.clone()));
+                } else {
+                    self.requested_for = None;
+                }
+                range.clone()
+            }
+            None => 0..0,
+        };
         let (keys, candidates) = {
             let queue = self.queue.read(cx);
             let end = (visible.end + THUMBNAIL_LOOKAHEAD).min(queue.len());
@@ -1146,7 +1159,7 @@ fn render_status(item: &QueueItem, cx: &App) -> impl IntoElement {
         ItemStatus::Running { percent } => lane
             .child(
                 div().w_20().child(
-                    Progress::new("row-progress")
+                    Progress::new(SharedString::from(format!("row-progress:{}", item.key)))
                         .accessibility_label(tr_with(
                             "queue.progress_item",
                             &[("name", &item.name)],
@@ -1310,6 +1323,79 @@ mod tests {
             assert_eq!(queue.thumbnail_bytes(), 200);
             drop(first);
             drop(third);
+        });
+    }
+
+    #[gpui_kit::test]
+    fn measurement_range_does_not_drop_real_viewport_range(cx: &mut TestAppContext) {
+        use super::QueueView;
+        use imgconvert_gpui_shared::AppModels;
+
+        let (handle, view) = cx.update(|cx| {
+            imgconvert_gpui_shared::services::init_with_settings(cx, || {
+                imgconvert_gpui_shared::SettingsModel::in_memory(
+                    imgconvert_backend::settings::Settings::default(),
+                )
+            });
+            gpui_kit::init(cx);
+            imgconvert_gpui_shared::theme::install(cx);
+            let files: Vec<ImportScanFile> =
+                (0..60).map(|ix| scan_file(&format!("item-{ix}"))).collect();
+            AppModels::global(cx)
+                .queue()
+                .clone()
+                .update(cx, |queue, cx| {
+                    queue.add_files(files);
+                    cx.notify();
+                });
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, |_, cx| {
+                cx.new(QueueView::new)
+            })
+            .unwrap()
+        });
+        // Settle the initial frame at scroll offset 0 (which covers rows 0..16
+        // plus lookahead 12 = 0..28, leaving rows 40..50 untouched).
+        cx.run_until_parked();
+        cx.update(|cx| {
+            let queue = AppModels::global(cx).queue().read(cx);
+            assert!(matches!(
+                queue.item(&"item-40".into()).unwrap().thumbnail,
+                ThumbnailState::NotRequested
+            ));
+        });
+        // Direct callback ordering check: 0..1 measurement followed by 30..42
+        // real range in the same frame must keep 30..42 as latest_range.
+        cx.update_window(handle, |_, window, cx| {
+            view.update(cx, |this, cx| {
+                this.on_visible_range(0..1, window, cx);
+                this.on_visible_range(30..42, window, cx);
+                assert_eq!(
+                    this.latest_range.as_ref().map(|(_, r)| r.clone()),
+                    Some(30..42)
+                );
+            });
+            // Now scroll the real VirtualList to row 40 and render: VirtualList
+            // calls measure_item(0..1) and then the scrolled viewport in the
+            // same frame; thumbnails for rows 40..46 must all be scheduled.
+            view.read(cx)
+                .scroll_handle()
+                .scroll_to_item(40, gpui_kit::ScrollStrategy::Top);
+            window.refresh();
+        })
+        .unwrap();
+        cx.run_until_parked();
+        cx.update(|cx| {
+            let queue = AppModels::global(cx).queue().read(cx);
+            for ix in 40..46 {
+                let key = SharedString::from(format!("item-{ix}"));
+                assert!(
+                    !matches!(
+                        queue.item(&key).unwrap().thumbnail,
+                        ThumbnailState::NotRequested
+                    ),
+                    "row {ix} in scrolled viewport must be requested despite 0..1 measure pass"
+                );
+            }
         });
     }
 }

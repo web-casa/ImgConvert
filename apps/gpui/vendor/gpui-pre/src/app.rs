@@ -2616,22 +2616,39 @@ impl App {
     /// handler always decides.
     pub fn on_should_terminate(
         &self,
-        mut handler: impl FnMut(TerminateReason, &mut App) -> TerminateReply + 'static,
+        handler: impl FnMut(TerminateReason, &mut App) -> TerminateReply + 'static,
     ) {
         let this = self.this.clone();
         let foreground = self.foreground_executor.clone();
+        let handler: Rc<RefCell<Box<dyn FnMut(TerminateReason, &mut App) -> TerminateReply>>> =
+            Rc::new(RefCell::new(Box::new(handler)));
         self.platform.on_should_terminate(Box::new(move |reason| {
             let Some(app) = this.upgrade() else {
                 return TerminateReply::Now;
             };
             match app.try_borrow_mut() {
-                Ok(mut cx) => handler(reason, &mut cx),
+                Ok(mut cx) => {
+                    let Ok(mut callback) = handler.try_borrow_mut() else {
+                        return TerminateReply::Cancel;
+                    };
+                    callback(reason, &mut cx)
+                }
                 Err(_) => {
                     let this = this.clone();
+                    let handler = Rc::clone(&handler);
                     foreground
                         .spawn(async move {
                             if let Some(app) = this.upgrade() {
-                                app.borrow_mut().quit();
+                                let reply = {
+                                    let mut cx = app.borrow_mut();
+                                    let Ok(mut callback) = handler.try_borrow_mut() else {
+                                        return;
+                                    };
+                                    callback(reason, &mut cx)
+                                };
+                                if reply == TerminateReply::Now {
+                                    app.borrow_mut().quit();
+                                }
                             }
                         })
                         .detach();

@@ -19,9 +19,9 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, AppContext as _, Context, Div, Entity, FocusHandle, FontWeight, ImageSource,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ObjectFit, ParentElement as _, Render,
-    RenderImage, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    AccessibleAction, App, AppContext as _, Context, Div, Entity, FocusHandle, FontWeight,
+    ImageSource, InteractiveElement as _, IntoElement, KeyDownEvent, ObjectFit, ParentElement as _,
+    Render, RenderImage, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
     StyledImage as _, Subscription, TestSupportExt as _, Window, div, img, px, relative,
     transparent_black,
 };
@@ -32,6 +32,7 @@ use imgconvert_gpui_shared::a11y::{DisabledForAll as _, dialog_title};
 use imgconvert_gpui_shared::conversion::{options_for_item, warning_texts};
 use imgconvert_gpui_shared::i18n::{tr, tr_with};
 use imgconvert_gpui_shared::images::{decode_png, format_bytes};
+use imgconvert_gpui_shared::progress_bridge;
 use imgconvert_gpui_shared::tasks;
 use imgconvert_gpui_shared::theme::{ActiveGlass as _, GlassStyled as _};
 use imgconvert_gpui_shared::{AppModels, BatchModel, QueueModel, Services, SettingsModel};
@@ -244,7 +245,9 @@ impl ComparisonPreview {
     }
 
     fn is_busy(&self, cx: &App) -> bool {
-        self.batch.read(cx).is_active() || self.queue.read(cx).is_importing()
+        self.batch.read(cx).is_active()
+            || progress_bridge::is_busy(cx)
+            || self.queue.read(cx).is_importing()
     }
 
     pub fn set_reveal(&mut self, value: f32, cx: &mut Context<Self>) {
@@ -253,6 +256,16 @@ impl ComparisonPreview {
             self.reveal = value;
             cx.notify();
         }
+    }
+
+    fn step_reveal(&mut self, delta: f32, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.reveal_enabled() {
+            return;
+        }
+        self.set_reveal(self.reveal + delta, cx);
+        let value = self.reveal;
+        self.reveal_slider
+            .update(cx, |state, cx| state.set_value(value, window, cx));
     }
 
     fn reveal_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -771,19 +784,51 @@ impl Render for ComparisonPreview {
                                     .text_color(muted)
                                     .child(reveal_label.clone()),
                             )
-                            .child(
+                            .child({
+                                let reveal_value =
+                                    SharedString::from(format!("{:.0}%", self.reveal));
+                                let reveal_numeric = f64::from(self.reveal);
+                                let increment = cx.entity().downgrade();
+                                let decrement = increment.clone();
                                 // Kit's slider has no accessible-name builder in 0.7.1;
-                                // the focusable wrapper carries the name and is only a
-                                // Tab stop while the slider itself is enabled.
+                                // the focusable wrapper owns the Slider role, value,
+                                // and native Increment/Decrement actions.
                                 div()
                                     .id("preview-reveal")
                                     .test_support()
+                                    .role(Role::Slider)
                                     .aria_label(reveal_label)
+                                    .aria_value(reveal_value)
+                                    .aria_numeric_value(reveal_numeric)
+                                    .aria_min_numeric_value(0.)
+                                    .aria_max_numeric_value(100.)
+                                    .aria_numeric_value_step(1.)
+                                    .a11y_synthetic_children(move |builder| {
+                                        if !reveal_enabled {
+                                            builder.parent_node().set_disabled();
+                                        }
+                                    })
                                     .rounded_md()
                                     .border_1()
                                     .border_color(transparent_black())
                                     .when(reveal_enabled, |this| {
                                         this.track_focus(&self.reveal_focus)
+                                            .on_a11y_action(
+                                                AccessibleAction::Increment,
+                                                move |_, window, cx| {
+                                                    let _ = increment.update(cx, |this, cx| {
+                                                        this.step_reveal(1., window, cx);
+                                                    });
+                                                },
+                                            )
+                                            .on_a11y_action(
+                                                AccessibleAction::Decrement,
+                                                move |_, window, cx| {
+                                                    let _ = decrement.update(cx, |this, cx| {
+                                                        this.step_reveal(-1., window, cx);
+                                                    });
+                                                },
+                                            )
                                             .focus_visible(move |style| style.border_color(ring))
                                             .on_key_down(cx.listener(
                                                 |this, event: &KeyDownEvent, window, cx| {
@@ -792,9 +837,18 @@ impl Render for ComparisonPreview {
                                             ))
                                     })
                                     .child(
-                                        Slider::new(&self.reveal_slider).disabled(!reveal_enabled),
-                                    ),
-                            ),
+                                        div()
+                                            .id("preview-reveal-presentation")
+                                            .role(Role::Group)
+                                            .a11y_synthetic_children(|builder| {
+                                                builder.parent_node().set_hidden();
+                                            })
+                                            .child(
+                                                Slider::new(&self.reveal_slider)
+                                                    .disabled(!reveal_enabled),
+                                            ),
+                                    )
+                            }),
                     )
                     .children(
                         self.summary

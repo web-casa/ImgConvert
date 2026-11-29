@@ -132,3 +132,48 @@ fn leaving_full_screen_then_closing_reopens_windowed(cx: &mut TestAppContext) {
     assert_eq!(window_state::load(&path).unwrap().kind, Kind::Windowed);
     std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }
+
+#[test]
+fn store_creates_missing_parent_directories() {
+    let root = std::env::temp_dir().join(format!("imgconvert-ws-nested-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let path = root
+        .join("nested")
+        .join("profile")
+        .join(window_state::FILE_NAME);
+    let state = Saved {
+        kind: Kind::Windowed,
+        maximized: false,
+        restore: Rect {
+            x: 100.,
+            y: 80.,
+            w: 960.,
+            h: 640.,
+        },
+        display_uuid: None,
+    };
+    window_state::store(&path, &state).expect("must create missing parent directories");
+    assert_eq!(window_state::load(&path), Some(state));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[gpui_kit::test]
+fn closing_immediately_after_resize_keeps_recent_windowed_bounds(cx: &mut TestAppContext) {
+    let path = state_file("immediate-close");
+    let handle = open(cx, &path);
+    cx.run_until_parked();
+    cx.simulate_window_resize(
+        handle,
+        gpui_kit::size(gpui_kit::px(940.), gpui_kit::px(580.)),
+    );
+    // Close inside the window's own update before the 500ms settle timer fires.
+    cx.update_window(handle, |_, window, cx| {
+        window.dispatch_action(Box::new(imgconvert_gpui::CloseWindow), cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let saved = window_state::load(&path).expect("saved on immediate close");
+    assert_eq!(saved.kind, Kind::Windowed);
+    assert_eq!((saved.restore.w, saved.restore.h), (940., 580.));
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}

@@ -49,6 +49,7 @@ pub enum Phase {
 #[derive(Default)]
 struct Coordinator {
     phase: Phase,
+    finished: bool,
     main_window: Option<AnyWindowHandle>,
 }
 
@@ -58,6 +59,13 @@ impl Global for Coordinator {}
 pub fn install(cx: &mut App) {
     cx.set_global(Coordinator::default());
     cx.on_should_terminate(should_terminate);
+    // Platforms without `on_should_terminate` (Linux/Windows) still invoke
+    // `on_app_quit` when exiting via the event loop or OS signals.
+    cx.on_app_quit(|cx| {
+        on_platform_quit(cx);
+        std::future::ready(())
+    })
+    .detach();
 }
 
 /// The window that hosts the confirmation.
@@ -68,6 +76,11 @@ pub fn set_main_window(window: AnyWindowHandle, cx: &mut App) {
 pub fn phase(cx: &App) -> Phase {
     cx.try_global::<Coordinator>()
         .map_or(Phase::Running, |coordinator| coordinator.phase)
+}
+
+/// Whether the coordinator is waiting for in-flight writes before quitting.
+pub fn is_stopping(cx: &App) -> bool {
+    phase(cx) == Phase::Stopping
 }
 
 fn set_phase(phase: Phase, cx: &mut App) {
@@ -89,11 +102,37 @@ fn begin_quit(cx: &mut App) {
 }
 
 /// The quit is final: commit drafts, then flush. Drafts are committed only
-/// here so "Keep Converting" leaves them untouched.
+/// here so "Keep Converting" leaves them untouched. Idempotent so overlapping
+/// termination callbacks never flush or run hooks twice.
 fn finish(cx: &mut App) {
-    set_phase(Phase::Exiting, cx);
+    if cx
+        .try_global::<Coordinator>()
+        .is_some_and(|coordinator| coordinator.finished)
+    {
+        return;
+    }
+    let coordinator = cx.default_global::<Coordinator>();
+    coordinator.phase = Phase::Exiting;
+    coordinator.finished = true;
     lifecycle::run_before_quit_hooks(cx);
     settings_model::flush(cx);
+}
+
+/// Fallback when the platform quits without passing through `should_terminate`
+/// or `exit` (for example Linux/Windows session/event-loop shutdown).
+fn on_platform_quit(cx: &mut App) {
+    if cx
+        .try_global::<Coordinator>()
+        .is_some_and(|coordinator| coordinator.finished)
+    {
+        return;
+    }
+    begin_quit(cx);
+    if batch_active(cx) {
+        progress_bridge::cancel_batch(cx);
+        let _ = Services::shutdown(cx, SESSION_END_TIMEOUT);
+    }
+    finish(cx);
 }
 
 /// Quit requested by the user (⌘Q, the menu, closing the main window).
@@ -136,8 +175,15 @@ pub fn window_should_close(cx: &mut App) -> bool {
 }
 
 /// Flushes the settings and quits. The platform then asks
-/// [`should_terminate`] once more, which answers "now".
+/// [`should_terminate`] once more, which answers "now". Idempotent if a
+/// concurrent shutdown path already entered `Phase::Exiting`.
 fn exit(cx: &mut App) {
+    if cx
+        .try_global::<Coordinator>()
+        .is_some_and(|coordinator| coordinator.finished)
+    {
+        return;
+    }
     finish(cx);
     cx.quit();
 }
@@ -154,6 +200,7 @@ fn resume(cx: &mut App) {
 /// have finished or [`SHUTDOWN_TIMEOUT`] has passed.
 fn stop_and_exit(cx: &mut App) {
     set_phase(Phase::Stopping, cx);
+    cx.refresh_windows();
     progress_bridge::cancel_batch(cx);
     let Some(service) = cx
         .try_global::<Services>()

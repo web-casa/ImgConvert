@@ -11,7 +11,7 @@ use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    Anchor, App, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent,
+    Anchor, App, FocusHandle, FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent,
     ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
     TestSupportExt as _, Window, div, transparent_black,
 };
@@ -24,12 +24,28 @@ use crate::set_language;
 pub const TRIGGER_ID: &str = "language-menu";
 
 /// The language command and its popover.
-/// Below the compact width the trigger shows only its globe icon.
-pub fn language_popover(compact: bool, cx: &App) -> Popover {
+/// Below the compact width the trigger shows only its globe icon with a tooltip.
+pub fn language_popover(compact: bool, window: &mut Window, cx: &mut App) -> Popover {
     let pill = ButtonRounded::Size(cx.theme().radius_full());
     let current = Locale::current();
+    let label = tr_with("app.language", &[("language", &current.native_name())]);
+    let group_focus = window
+        .use_keyed_state("language-group-focus", cx, |_, cx| {
+            cx.focus_handle().tab_stop(true)
+        })
+        .read(cx)
+        .clone();
+    let open_focus = group_focus.clone();
     Popover::new("language-popover")
         .anchor(Anchor::TopRight)
+        // Focus the radio group once when the popover opens rather than on
+        // every render pass, so arrow keys work immediately without stealing
+        // focus during rendering.
+        .on_open_change(move |open, window, cx| {
+            if *open {
+                window.focus(&open_focus, cx);
+            }
+        })
         .trigger(
             Button::new(TRIGGER_ID)
                 .ghost()
@@ -37,16 +53,14 @@ pub fn language_popover(compact: bool, cx: &App) -> Popover {
                 .rounded(pill)
                 .icon(IconName::Globe)
                 .when(!compact, |button| button.label(current.native_name()))
-                .accessibility_label(tr_with(
-                    "app.language",
-                    &[("language", &current.native_name())],
-                ))
+                .when(compact, |button| button.tooltip(label.clone()))
+                .accessibility_label(label)
                 // As for Appearance: the popover opens on mouse-down, and a
                 // click listener makes the button pressable by assistive
                 // technology.
                 .on_click(|_, _, _| {}),
         )
-        .content(|_, window, cx| render_languages(window, cx))
+        .content(move |_, _window, cx| render_languages(group_focus.clone(), cx))
 }
 
 /// Arrow, Home and End keys move the selection, as in the theme group.
@@ -65,18 +79,7 @@ fn language_key(current: Locale, event: &KeyDownEvent, cx: &mut App) {
     set_language(all[next], cx);
 }
 
-fn render_languages(window: &mut Window, cx: &mut App) -> impl IntoElement + use<> {
-    let group_focus = window
-        .use_keyed_state("language-group-focus", cx, |_, cx| {
-            cx.focus_handle().tab_stop(true)
-        })
-        .read(cx)
-        .clone();
-    // The group is the panel's only Tab stop: hold focus on it while the
-    // panel is open, so the arrow keys work as soon as it appears.
-    if !group_focus.is_focused(window) {
-        window.focus(&group_focus, cx);
-    }
+fn render_languages(group_focus: FocusHandle, cx: &mut App) -> impl IntoElement + use<> {
     let current = Locale::current();
     let glass = cx.glass();
     let pill = ButtonRounded::Size(cx.theme().radius_full());

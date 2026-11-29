@@ -54,7 +54,9 @@ use imgconvert_gpui_shared::a11y::{DisabledForAll as _, dialog_title};
 use imgconvert_gpui_shared::choice::{Choice, ChoiceItem};
 use imgconvert_gpui_shared::i18n::{Locale, tr, tr_with};
 use imgconvert_gpui_shared::theme::{ActiveGlass as _, GlassStyled as _};
-use imgconvert_gpui_shared::{AppModels, BatchModel, QueueModel, SettingsModel, lifecycle};
+use imgconvert_gpui_shared::{
+    AppModels, BatchModel, QueueModel, SettingsModel, lifecycle, progress_bridge,
+};
 
 /// Sentinel id of the preset select when no preset matches.
 const CUSTOM_PRESET_VALUE: &str = "__custom";
@@ -340,6 +342,7 @@ pub struct SettingsForm {
     batch: Entity<BatchModel>,
     capabilities: FormatCapabilities,
     locale: Locale,
+    locale_sync_pending: bool,
     syncing: bool,
     tab: SettingsTab,
     suffix_feedback: Option<SuffixFeedback>,
@@ -613,6 +616,7 @@ impl SettingsForm {
             batch: models.batch().clone(),
             capabilities,
             locale,
+            locale_sync_pending: false,
             syncing: false,
             tab: SettingsTab::Format,
             suffix_feedback: None,
@@ -663,7 +667,9 @@ impl SettingsForm {
     }
 
     pub fn is_busy(&self, cx: &App) -> bool {
-        self.batch.read(cx).is_active() || self.queue.read(cx).is_importing()
+        self.batch.read(cx).is_active()
+            || progress_bridge::is_busy(cx)
+            || self.queue.read(cx).is_importing()
     }
 
     fn supports_lossless(&self, format: &str) -> bool {
@@ -2313,9 +2319,16 @@ impl SettingsForm {
 
 impl Render for SettingsForm {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // Locale is global and can change without a settings notification.
-        if self.locale != Locale::current() {
-            self.sync_controls(window, cx);
+        // Locale is global and tests may change it without mutating settings.
+        // Defer the control sync out of `render()` to avoid mutating child
+        // entities mid-render.
+        if self.locale != Locale::current() && !self.locale_sync_pending {
+            self.locale_sync_pending = true;
+            cx.defer_in(window, |this, window, cx| {
+                this.locale_sync_pending = false;
+                this.sync_controls(window, cx);
+                cx.notify();
+            });
         }
         let settings = self.snapshot(cx);
         let busy = self.is_busy(cx);
