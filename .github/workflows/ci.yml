@@ -142,8 +142,40 @@ jobs:
           shared-key: ubuntu-gpui-shell
           workspaces: apps/gpui -> target
       - run: cargo fmt --manifest-path apps/gpui/Cargo.toml --all --check
+      - name: Verify updater feature is fail-closed in cargo metadata
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          meta = json.loads(
+              subprocess.check_output(
+                  [
+                      "cargo",
+                      "metadata",
+                      "--manifest-path",
+                      "apps/gpui/Cargo.toml",
+                      "--no-deps",
+                      "--format-version",
+                      "1",
+                      "--locked",
+                  ],
+                  text=True,
+              )
+          )
+          pkgs = {pkg["name"]: pkg["features"] for pkg in meta["packages"]}
+          for name in ("imgconvert-gpui", "imgconvert-gpui-app-settings"):
+              default = pkgs[name].get("default")
+              if default != []:
+                  raise SystemExit(f"{name} default features must be empty, got {default!r}")
+              if "updater" not in pkgs[name]:
+                  raise SystemExit(f"{name} must expose opt-in updater feature")
+          PY
       - run: cargo clippy --manifest-path apps/gpui/Cargo.toml --workspace --all-targets --locked -- -D warnings
       - run: cargo test --manifest-path apps/gpui/Cargo.toml --workspace --locked -- --test-threads=1
+      - run: cargo clippy --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui-app-settings -p imgconvert-gpui --all-targets --features imgconvert-gpui/updater --locked -- -D warnings
+      - run: cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui-app-settings --features updater --locked -- --test-threads=1
+      - run: cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --features updater --test ui --test quit --locked -- --test-threads=1
+      - run: cargo clippy --manifest-path tools/updater-signature-verifier/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --manifest-path tools/updater-signature-verifier/Cargo.toml --locked
       - name: Run GPUI headless package conversion smoke
         env:
           IMGCONVERT_PACKAGE_CONVERT_SMOKE: "1"

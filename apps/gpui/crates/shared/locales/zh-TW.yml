@@ -151,6 +151,8 @@ workflow.failed:
   zh-TW: "批次轉換失敗：%{detail}"
 workflow.already_running:
   zh-TW: 已有批次工作正在執行
+workflow.updating:
+  zh-TW: 正在安裝更新，請等待安裝完成後再開始批次轉換。
 workflow.output_not_folder:
   zh-TW: 請為輸出選擇資料夾，而不是檔案
 workflow.nothing_to_convert:
@@ -775,6 +777,24 @@ update.close:
   zh-TW: 關閉
 update.batch_active:
   zh-TW: 請等待目前批次結束後再安裝。
+update.error_network:
+  zh-TW: 無法連線至更新伺服器或連線逾時。
+update.error_invalid_url:
+  zh-TW: 更新下載位址不在允許的 HTTPS 發佈主機白名單內。
+update.error_manifest:
+  zh-TW: 更新清單無效或與目前系統不相容。
+update.error_too_large:
+  zh-TW: 更新套件超過允許的下載大小上限。
+update.error_signature:
+  zh-TW: 無法驗證更新簽章或使用了不受支援的簽章格式。
+update.error_metadata:
+  zh-TW: 已簽署的更新中繼資料與宣告的版本、架構或套件格式不一致。
+update.error_package_format:
+  zh-TW: 下載的更新套件不是適用於目前系統架構的有效 AppImage。
+update.error_install_target:
+  zh-TW: 目前的 AppImage 路徑無法安全替換。
+update.error_install_io:
+  zh-TW: 無法在磁碟上寫入或替換更新套件。
 queue.import_partial:
   zh-TW: "已加入 %{added} 個檔案。%{detail}"
 queue.import_partial_one:

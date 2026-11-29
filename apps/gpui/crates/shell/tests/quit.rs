@@ -317,3 +317,32 @@ fn quit_during_active_batch_closes_existing_dialog_and_clears_overlay(cx: &mut T
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
 }
+
+#[gpui_kit::test]
+fn installing_update_defers_user_quit_and_refuses_new_batches(cx: &mut TestAppContext) {
+    open_workspace(cx);
+    cx.update(|cx| {
+        imgconvert_gpui_shared::lifecycle::set_updating(true, cx);
+        assert_eq!(lifecycle::phase(cx), Phase::Running);
+        assert!(
+            !lifecycle::window_should_close(cx),
+            "closing window during update install must be deferred"
+        );
+        lifecycle::request_quit(cx);
+        assert_eq!(lifecycle::phase(cx), Phase::Running);
+        assert!(!imgconvert_gpui_shared::lifecycle::is_quitting(cx));
+        assert_eq!(
+            lifecycle::should_terminate(TerminateReason::UserQuit, cx),
+            TerminateReply::Cancel
+        );
+        assert_eq!(
+            progress_bridge::start_batch(vec!["during-update".into()], Vec::new(), None, cx),
+            Err(StartError::Updating)
+        );
+
+        // Once installation finishes, quitting proceeds normally.
+        imgconvert_gpui_shared::lifecycle::set_updating(false, cx);
+        assert!(lifecycle::window_should_close(cx));
+        assert_eq!(lifecycle::phase(cx), Phase::Exiting);
+    });
+}

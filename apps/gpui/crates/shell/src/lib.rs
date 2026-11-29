@@ -94,13 +94,17 @@ pub fn init_app(cx: &mut App) {
 
     cx.on_action(|_: &Quit, cx| lifecycle::request_quit(cx));
     cx.on_action(|_: &OpenFiles, cx| {
-        if imgconvert_gpui_shared::lifecycle::is_quitting(cx) {
+        if imgconvert_gpui_shared::lifecycle::is_quitting(cx)
+            || imgconvert_gpui_shared::lifecycle::is_updating(cx)
+        {
             return;
         }
         imgconvert_gpui_queue::import::pick_and_import(cx);
     });
     cx.on_action(|_: &About, cx| {
-        if imgconvert_gpui_shared::lifecycle::is_quitting(cx) {
+        if imgconvert_gpui_shared::lifecycle::is_quitting(cx)
+            || imgconvert_gpui_shared::lifecycle::is_updating(cx)
+        {
             return;
         }
         in_active_window(cx, |window, cx| {

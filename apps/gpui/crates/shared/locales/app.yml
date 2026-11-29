@@ -227,6 +227,9 @@ workflow.failed:
 workflow.already_running:
   en: A batch is already running
   zh-CN: 已有批量任务正在运行
+workflow.updating:
+  en: An update is being installed. Wait until it finishes before starting a batch.
+  zh-CN: 正在安装更新，请等待安装完成后再开始批量转换。
 workflow.output_not_folder:
   en: Choose a folder for the output, not a file
   zh-CN: 请为输出选择文件夹，而不是文件
@@ -1182,6 +1185,42 @@ update.close:
 update.batch_active:
   en: "Wait for the current batch to finish before installing."
   zh-CN: "请等待当前批次结束后再安装。"
+
+update.error_network:
+  en: "Couldn’t reach the update server or the connection timed out."
+  zh-CN: "无法连接更新服务器或连接已超时。"
+
+update.error_invalid_url:
+  en: "The update download address is not an allowed HTTPS release host."
+  zh-CN: "更新下载地址不在允许的 HTTPS 发布主机白名单内。"
+
+update.error_manifest:
+  en: "The update manifest is invalid or incompatible with this system."
+  zh-CN: "更新清单无效或与当前系统不兼容。"
+
+update.error_too_large:
+  en: "The update package exceeds the allowed download size limit."
+  zh-CN: "更新包超过允许的下载体积上限。"
+
+update.error_signature:
+  en: "The update signature could not be verified or uses an unsupported format."
+  zh-CN: "更新签名验证失败或使用了不受支持的签名格式。"
+
+update.error_metadata:
+  en: "The signed update metadata does not match the advertised version, architecture, or package format."
+  zh-CN: "已签名的更新元数据与声明的版本、架构或包格式不一致。"
+
+update.error_package_format:
+  en: "The downloaded package is not a valid AppImage for this system architecture."
+  zh-CN: "下载的更新包不是适用于当前系统架构的有效 AppImage。"
+
+update.error_install_target:
+  en: "The current AppImage path cannot be safely replaced."
+  zh-CN: "当前 AppImage 路径无法安全替换。"
+
+update.error_install_io:
+  en: "Couldn’t write or replace the update package on disk."
+  zh-CN: "无法在磁盘上写入或替换更新包。"
 
 queue.import_partial:
   en: "Added %{added} files. %{detail}"

@@ -1793,7 +1793,7 @@ fn adler32(bytes: &[u8]) -> u32 {
     (b << 16) | a
 }
 
-#[cfg(feature = "updater")]
+#[cfg(all(feature = "updater", target_os = "linux"))]
 #[gpui_kit::test]
 fn updates_dialog_explains_manual_preview_updates_and_escape_closes_it(cx: &mut TestAppContext) {
     let _locale = locale_guard();
@@ -5066,7 +5066,7 @@ fn dialogs_are_named_after_their_titles_for_assistive_technology(cx: &mut TestAp
         ("privacy-open", "Privacy and support"),
         ("licenses-open", "About and licenses"),
     ];
-    if cfg!(feature = "updater") {
+    if imgconvert_gpui_app_settings::is_visible() {
         dialogs.push(("updates-open", "Updates"));
     }
     for (trigger, title) in dialogs {

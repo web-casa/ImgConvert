@@ -151,6 +151,8 @@ workflow.failed:
   ja: "一括変換に失敗しました: %{detail}"
 workflow.already_running:
   ja: 一括変換はすでに実行中です
+workflow.updating:
+  ja: アップデートをインストール中です。完了してから一括変換を開始してください。
 workflow.output_not_folder:
   ja: 出力先にはファイルではなくフォルダを選んでください
 workflow.nothing_to_convert:
@@ -775,6 +777,24 @@ update.close:
   ja: 閉じる
 update.batch_active:
   ja: インストールする前に、現在の一括処理が終わるまでお待ちください。
+update.error_network:
+  ja: アップデートサーバーに接続できなかったか、タイムアウトしました。
+update.error_invalid_url:
+  ja: アップデートのダウンロード先が許可された HTTPS リリースホストではありません。
+update.error_manifest:
+  ja: アップデートマニフェストが無効か、このシステムと互換性がありません。
+update.error_too_large:
+  ja: アップデートパッケージが許可されたダウンロードサイズ上限を超えています。
+update.error_signature:
+  ja: アップデート署名を検証できないか、未対応の署名形式です。
+update.error_metadata:
+  ja: 署名済みメタデータがバージョン、アーキテクチャ、またはパッケージ形式と一致しません。
+update.error_package_format:
+  ja: ダウンロードしたパッケージは、このシステムアーキテクチャ向けの有効な AppImage ではありません。
+update.error_install_target:
+  ja: 現在の AppImage パスを安全に置き換えることができません。
+update.error_install_io:
+  ja: アップデートパッケージをディスクに書き込むか置き換えることができませんでした。
 queue.import_partial:
   ja: "%{added} 個のファイルを追加しました。%{detail}"
 queue.import_partial_one:

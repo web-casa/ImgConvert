@@ -29,6 +29,23 @@ pub fn set_quitting(quitting: bool, cx: &mut App) {
     cx.set_global(QuitLatch(quitting));
 }
 
+#[derive(Default)]
+struct UpdateLatch(bool);
+
+impl Global for UpdateLatch {}
+
+/// Whether an in-app update is actively replacing the application executable;
+/// no new batch may start and user-initiated quit requests are deferred until
+/// installation completes.
+pub fn is_updating(cx: &App) -> bool {
+    cx.try_global::<UpdateLatch>().is_some_and(|latch| latch.0)
+}
+
+/// Sets or clears the in-app update installation latch.
+pub fn set_updating(updating: bool, cx: &mut App) {
+    cx.set_global(UpdateLatch(updating));
+}
+
 type Hook = Rc<dyn Fn(&mut App)>;
 
 #[derive(Default)]

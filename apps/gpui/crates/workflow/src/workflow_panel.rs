@@ -47,6 +47,7 @@ enum Notice {
     /// The output picker returned a file.
     OutputNotFolder,
     AlreadyRunning,
+    Updating,
     InvalidConfiguration,
     Planning,
     PlanFailed(String),
@@ -61,6 +62,7 @@ impl Notice {
             Self::NothingToConvert => tr("workflow.nothing_to_convert"),
             Self::OutputNotFolder => tr("workflow.output_not_folder"),
             Self::AlreadyRunning => tr("workflow.already_running"),
+            Self::Updating => tr("workflow.updating"),
             Self::InvalidConfiguration => tr("workflow.invalid_configuration"),
             Self::Planning => tr("safety.planning"),
             Self::PlanFailed(_detail) => tr("errors.outputSafetyCheckFailedGeneric"),
@@ -278,7 +280,11 @@ impl WorkflowPanel {
     /// worker thread so UI clicks never block on filesystem I/O. Deduplicated
     /// and skipped while a batch is busy so retries never race output writes.
     fn schedule_retry_interrupted_writes(&mut self, cx: &mut Context<Self>) {
-        if self.retry_in_flight || progress_bridge::is_busy(cx) || lifecycle::is_quitting(cx) {
+        if self.retry_in_flight
+            || progress_bridge::is_busy(cx)
+            || lifecycle::is_quitting(cx)
+            || lifecycle::is_updating(cx)
+        {
             return;
         }
         let gate = Services::global(cx).batch().execution_gate().handle();
@@ -318,6 +324,7 @@ impl WorkflowPanel {
         if self.picking_output_dir
             || self.settings_form.read(cx).is_busy(cx)
             || lifecycle::is_quitting(cx)
+            || lifecycle::is_updating(cx)
         {
             return;
         }
@@ -328,7 +335,10 @@ impl WorkflowPanel {
             let selection = picker.await;
             let _ = this.update(cx, |this, cx| {
                 this.picking_output_dir = false;
-                if lifecycle::is_quitting(cx) || this.settings_form.read(cx).is_busy(cx) {
+                if lifecycle::is_quitting(cx)
+                    || lifecycle::is_updating(cx)
+                    || this.settings_form.read(cx).is_busy(cx)
+                {
                     return;
                 }
                 if let Some(paths) = selection {
@@ -348,6 +358,11 @@ impl WorkflowPanel {
     /// Starts the batch, asking for an output folder first when none is set.
     pub fn start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if lifecycle::is_quitting(cx) || self.picking_output_dir {
+            return;
+        }
+        if lifecycle::is_updating(cx) {
+            self.notice = Some(Notice::Updating);
+            cx.notify();
             return;
         }
         if self.queue.read(cx).is_empty() {
@@ -388,7 +403,11 @@ impl WorkflowPanel {
             let _ = cx.update(|window, cx| {
                 this.update(cx, |this, cx| {
                     this.picking_output_dir = false;
-                    if lifecycle::is_quitting(cx) || progress_bridge::is_busy(cx) || this.planning {
+                    if lifecycle::is_quitting(cx)
+                        || lifecycle::is_updating(cx)
+                        || progress_bridge::is_busy(cx)
+                        || this.planning
+                    {
                         return;
                     }
                     let Some(paths) = selection else {
@@ -420,7 +439,7 @@ impl WorkflowPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if lifecycle::is_quitting(cx) {
+        if lifecycle::is_quitting(cx) || lifecycle::is_updating(cx) {
             return;
         }
         let (keys, options, concurrency) = self.prepare_jobs(&dir, &format, cx);
@@ -496,7 +515,7 @@ impl WorkflowPanel {
         if !Rc::ptr_eq(request, &handle.state) {
             return None;
         }
-        if lifecycle::is_quitting(cx) {
+        if lifecycle::is_quitting(cx) || lifecycle::is_updating(cx) {
             self.planning = false;
             self.pending_start = None;
             return None;
@@ -597,6 +616,7 @@ impl WorkflowPanel {
         ) {
             // The quit coordinator owns the status line once quitting.
             Ok(_) | Err(StartError::Quitting) => None,
+            Err(StartError::Updating) => Some(Notice::Updating),
             Err(StartError::Empty) => Some(Notice::NothingToConvert),
             Err(StartError::Settling) => Some(Notice::AlreadyRunning),
             Err(StartError::Batch(error)) => Some(Notice::Failed(error.to_string())),
@@ -642,6 +662,7 @@ impl WorkflowPanel {
         self.notice = match progress_bridge::start_batch(keys, options, concurrency, cx) {
             // The quit coordinator owns the status line once quitting.
             Ok(_) | Err(StartError::Quitting) => None,
+            Err(StartError::Updating) => Some(Notice::Updating),
             Err(StartError::Empty) => Some(Notice::NothingToConvert),
             Err(StartError::Settling) => Some(Notice::AlreadyRunning),
             Err(StartError::Batch(error)) => Some(Notice::Failed(error.to_string())),

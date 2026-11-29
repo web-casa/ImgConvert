@@ -136,9 +136,10 @@ fn on_platform_quit(cx: &mut App) {
 }
 
 /// Quit requested by the user (⌘Q, the menu, closing the main window).
-/// Repeated requests while one is in progress are absorbed.
+/// Repeated requests while one is in progress are absorbed, and user-initiated
+/// quit is deferred while an in-app update is replacing the executable.
 pub fn request_quit(cx: &mut App) {
-    if phase(cx) != Phase::Running {
+    if phase(cx) != Phase::Running || lifecycle::is_updating(cx) {
         return;
     }
     begin_quit(cx);
@@ -157,11 +158,13 @@ pub fn request_quit(cx: &mut App) {
 }
 
 /// Answers the main or blocked window's close button: closing quits the
-/// application. With a batch running the window stays open and asks.
+/// application. With a batch running the window stays open and asks; while an
+/// update is installing, the window stays open until replacement finishes.
 pub fn window_should_close(cx: &mut App) -> bool {
     match phase(cx) {
         Phase::Exiting => true,
         Phase::Confirming | Phase::Stopping => false,
+        Phase::Running if lifecycle::is_updating(cx) => false,
         Phase::Running if !batch_active(cx) => {
             begin_quit(cx);
             exit(cx);
@@ -283,10 +286,16 @@ enum Termination {
     Defer,
 }
 
-fn termination(phase: Phase, reason: TerminateReason, batch_active: bool) -> Termination {
+fn termination(
+    phase: Phase,
+    reason: TerminateReason,
+    batch_active: bool,
+    updating: bool,
+) -> Termination {
     match (phase, reason) {
         (Phase::Exiting, _) => Termination::Now,
         (_, TerminateReason::SessionEnd) => Termination::StopBriefly,
+        (Phase::Running, TerminateReason::UserQuit) if updating => Termination::Defer,
         (Phase::Running, TerminateReason::UserQuit) if batch_active => Termination::Confirm,
         (Phase::Running, TerminateReason::UserQuit) => Termination::Finish,
         (Phase::Confirming | Phase::Stopping, TerminateReason::UserQuit) => Termination::Defer,
@@ -296,7 +305,12 @@ fn termination(phase: Phase, reason: TerminateReason, batch_active: bool) -> Ter
 /// The platform asks before it terminates: after [`App::quit`], and on its
 /// own for the Dock's Quit and when the session ends.
 pub fn should_terminate(reason: TerminateReason, cx: &mut App) -> TerminateReply {
-    match termination(phase(cx), reason, batch_active(cx)) {
+    match termination(
+        phase(cx),
+        reason,
+        batch_active(cx),
+        lifecycle::is_updating(cx),
+    ) {
         Termination::Now => TerminateReply::Now,
         Termination::Finish => {
             begin_quit(cx);
@@ -328,23 +342,26 @@ mod tests {
         use TerminateReason::*;
         use Termination as T;
         let cases = [
-            (Running, UserQuit, false, T::Finish),
-            (Running, UserQuit, true, T::Confirm),
-            (Confirming, UserQuit, true, T::Defer),
-            (Stopping, UserQuit, true, T::Defer),
+            (Running, UserQuit, false, false, T::Finish),
+            (Running, UserQuit, true, false, T::Confirm),
+            (Running, UserQuit, false, true, T::Defer),
+            (Running, UserQuit, true, true, T::Defer),
+            (Confirming, UserQuit, true, false, T::Defer),
+            (Stopping, UserQuit, true, false, T::Defer),
             // `App::quit` after the stop timed out: the batch may still run.
-            (Exiting, UserQuit, true, T::Now),
-            (Exiting, SessionEnd, true, T::Now),
-            (Running, SessionEnd, false, T::StopBriefly),
-            (Running, SessionEnd, true, T::StopBriefly),
-            (Confirming, SessionEnd, true, T::StopBriefly),
-            (Stopping, SessionEnd, true, T::StopBriefly),
+            (Exiting, UserQuit, true, false, T::Now),
+            (Exiting, SessionEnd, true, false, T::Now),
+            (Running, SessionEnd, false, false, T::StopBriefly),
+            (Running, SessionEnd, false, true, T::StopBriefly),
+            (Running, SessionEnd, true, false, T::StopBriefly),
+            (Confirming, SessionEnd, true, false, T::StopBriefly),
+            (Stopping, SessionEnd, true, false, T::StopBriefly),
         ];
-        for (phase, reason, active, expected) in cases {
+        for (phase, reason, active, updating, expected) in cases {
             assert_eq!(
-                termination(phase, reason, active),
+                termination(phase, reason, active, updating),
                 expected,
-                "{phase:?} {reason:?} active={active}"
+                "{phase:?} {reason:?} active={active} updating={updating}"
             );
         }
     }

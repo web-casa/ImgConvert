@@ -669,6 +669,7 @@ impl SettingsForm {
     pub fn is_busy(&self, cx: &App) -> bool {
         self.batch.read(cx).is_active()
             || progress_bridge::is_busy(cx)
+            || lifecycle::is_updating(cx)
             || self.queue.read(cx).is_importing()
     }
 

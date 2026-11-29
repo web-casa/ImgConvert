@@ -189,6 +189,7 @@ function checkFuzzCorpusGuardrails() {
 }
 
 function checkGpuiUpdaterGuardrails() {
+  const shellCargo = readText(path.join(repoRoot, "apps", "gpui", "crates", "shell", "Cargo.toml"));
   const appSettingsCargo = readText(
     path.join(repoRoot, "apps", "gpui", "crates", "app-settings", "Cargo.toml"),
   );
@@ -198,9 +199,18 @@ function checkGpuiUpdaterGuardrails() {
   const appSettingsService = readText(
     path.join(repoRoot, "apps", "gpui", "crates", "app-settings", "src", "service.rs"),
   );
-  if (!appSettingsCargo.includes("updater = [")) {
+  if (
+    !shellCargo.includes("default = []") ||
+    shellCargo.includes('default = ["updater"]') ||
+    !shellCargo.includes('updater = ["imgconvert-gpui-app-settings/updater"]')
+  ) {
     failures.push(
-      "apps/gpui/crates/app-settings/Cargo.toml must gate updater behind optional feature",
+      "apps/gpui/crates/shell/Cargo.toml must fail closed with default = [] and opt-in updater feature",
+    );
+  }
+  if (!appSettingsCargo.includes("default = []") || !appSettingsCargo.includes("updater = [")) {
+    failures.push(
+      "apps/gpui/crates/app-settings/Cargo.toml must fail closed with default = [] and optional updater feature",
     );
   }
   if (

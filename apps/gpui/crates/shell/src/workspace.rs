@@ -291,7 +291,9 @@ impl Render for Workspace {
                 lifecycle::window_should_close(cx);
             })
             .on_action(|_: &gpui_kit::component::input::Paste, window, cx| {
-                if imgconvert_gpui_shared::lifecycle::is_quitting(cx) {
+                if imgconvert_gpui_shared::lifecycle::is_quitting(cx)
+                    || imgconvert_gpui_shared::lifecycle::is_updating(cx)
+                {
                     return;
                 }
                 // A read-only or disabled text field has no paste handler of
@@ -306,7 +308,9 @@ impl Render for Workspace {
                 imgconvert_gpui_queue::clipboard::paste(cx);
             })
             .on_action(cx.listener(|this, _: &OpenSettings, window, cx| {
-                if imgconvert_gpui_shared::lifecycle::is_quitting(cx) {
+                if imgconvert_gpui_shared::lifecycle::is_quitting(cx)
+                    || imgconvert_gpui_shared::lifecycle::is_updating(cx)
+                {
                     return;
                 }
                 this.workflow.update(cx, |workflow, cx| {
