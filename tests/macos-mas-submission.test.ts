@@ -1,10 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it } from "vitest";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 
 // @ts-expect-error -- The production CLI intentionally remains a plain ESM script.
 const submissionModule = await import("../scripts/submit-macos-mas-pkg.mjs");
-const { appStoreCredentials, buildAltoolArgs, parseOptions } = submissionModule;
+const { appStoreCredentials, buildAltoolArgs, findMasPkg, parseOptions, prepareAltoolAuth } =
+  submissionModule;
+
+const temporaryDirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of temporaryDirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 describe("Mac App Store submission CLI", () => {
   it("validates by default and requires an explicit upload flag", () => {
@@ -116,5 +128,62 @@ describe("Mac App Store submission CLI", () => {
         provider: null,
       }),
     ).toThrow(/unsupported App Store operation/);
+  });
+
+  it("validates API key IDs and resolves AuthKey_<id>.p8 via API_PRIVATE_KEYS_DIR or APPLE_API_KEY_PATH", () => {
+    expect(() =>
+      appStoreCredentials({ APPLE_API_KEY: "../bad", APPLE_API_ISSUER: "issuer-uuid" }),
+    ).toThrow(/uppercase alphanumeric/);
+
+    const keyDir = mkdtempSync(path.join(tmpdir(), "imgconvert-mas-keys-"));
+    temporaryDirs.push(keyDir);
+    writeFileSync(path.join(keyDir, "AuthKey_KEY1234567.p8"), "PRIVATE KEY");
+
+    const fromDirCreds = appStoreCredentials({
+      APPLE_API_KEY: "KEY1234567",
+      APPLE_API_ISSUER: "issuer-uuid",
+      API_PRIVATE_KEYS_DIR: keyDir,
+    });
+    const dirAuth = prepareAltoolAuth(fromDirCreds, {});
+    expect(dirAuth.env.API_PRIVATE_KEYS_DIR).toBe(keyDir);
+    dirAuth.cleanup();
+
+    const singleKeyFile = path.join(keyDir, "custom.p8");
+    writeFileSync(singleKeyFile, "PRIVATE KEY");
+    const fromPathCreds = appStoreCredentials({
+      APPLE_API_KEY: "KEY7654321",
+      APPLE_API_ISSUER: "issuer-uuid",
+      APPLE_API_KEY_PATH: singleKeyFile,
+    });
+    const stagedAuth = prepareAltoolAuth(fromPathCreds, {});
+    const stagedDir = stagedAuth.env.API_PRIVATE_KEYS_DIR;
+    expect(existsSync(path.join(stagedDir, "AuthKey_KEY7654321.p8"))).toBe(true);
+    stagedAuth.cleanup();
+    expect(existsSync(stagedDir)).toBe(false);
+
+    expect(() =>
+      prepareAltoolAuth(
+        appStoreCredentials({
+          APPLE_API_KEY: "MISSING123",
+          APPLE_API_ISSUER: "issuer-uuid",
+          API_PRIVATE_KEYS_DIR: keyDir,
+        }),
+        {},
+      ),
+    ).toThrow(/missing App Store Connect private key AuthKey_MISSING123\.p8/);
+  });
+
+  it("locates GPUI packager MAS output under dist/ when --pkg is omitted", () => {
+    const fakeRoot = mkdtempSync(path.join(tmpdir(), "imgconvert-mas-root-"));
+    temporaryDirs.push(fakeRoot);
+    writeFileSync(
+      path.join(fakeRoot, "package.json"),
+      JSON.stringify({ version: "0.4.0-alpha.1" }),
+    );
+    mkdirSync(path.join(fakeRoot, "dist"), { recursive: true });
+    const pkgPath = path.join(fakeRoot, "dist", "ImgConvert_0.4.0-alpha.1_mas.pkg");
+    writeFileSync(pkgPath, "pkg");
+
+    expect(findMasPkg("", fakeRoot, path.join(fakeRoot, "apps", "gpui", "target"))).toBe(pkgPath);
   });
 });

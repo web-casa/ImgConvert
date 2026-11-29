@@ -99,7 +99,7 @@ if [ "$mas" = 1 ]; then
   codesign --force --sign "$identity" --options runtime --timestamp --entitlements "$entitlements" "$app"
   rm -f "$entitlements"
   codesign --verify --deep --strict --verbose=2 "$app"
-  pkg="$out/ImgConvert_${short_version}_mas.pkg"
+  pkg="$out/ImgConvert_${version}_mas.pkg"
   rm -f "$pkg"
   xcrun productbuild --sign "$GPUI_MAS_INSTALLER_IDENTITY" --component "$app" /Applications "$pkg"
   echo "$short_version" > "$out/VERSION"
@@ -116,7 +116,7 @@ codesign "${sign_args[@]}" "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 
 arch=$(lipo -archs "$app/Contents/MacOS/imgconvert" | tr ' ' '-')
-dmg="$out/ImgConvert_${short_version}_${arch}.dmg"
+dmg="$out/ImgConvert_${version}_${arch}.dmg"
 staging=$(mktemp -d)
 cp -R "$app" "$staging/"
 ln -s /Applications "$staging/Applications"

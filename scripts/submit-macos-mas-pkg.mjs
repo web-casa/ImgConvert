@@ -1,12 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const scriptPath = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(scriptPath), "..");
+const API_KEY_ID_PATTERN = /^[A-Z0-9]{8,20}$/;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
   try {
@@ -29,13 +40,18 @@ function main() {
   const pkg = options.pkg ? path.resolve(options.pkg) : findMasPkg(options.target);
   requirePkg(pkg);
   const credentials = appStoreCredentials(process.env);
+  const auth = prepareAltoolAuth(credentials, process.env);
 
-  runAltool("validate", pkg, credentials);
-  console.log(`ok ${path.relative(repoRoot, pkg)} validated by App Store Connect`);
+  try {
+    runAltool("validate", pkg, credentials, auth.env);
+    console.log(`ok ${path.relative(repoRoot, pkg)} validated by App Store Connect`);
 
-  if (options.upload) {
-    runAltool("upload", pkg, credentials);
-    console.log(`ok ${path.relative(repoRoot, pkg)} uploaded to App Store Connect`);
+    if (options.upload) {
+      runAltool("upload", pkg, credentials, auth.env);
+      console.log(`ok ${path.relative(repoRoot, pkg)} uploaded to App Store Connect`);
+    }
+  } finally {
+    auth.cleanup();
   }
 }
 
@@ -63,10 +79,16 @@ function appStoreCredentials(env) {
   const apiKey = optionalText(env.APPLE_API_KEY, "APPLE_API_KEY");
   const apiIssuer = optionalText(env.APPLE_API_ISSUER, "APPLE_API_ISSUER");
   if (apiKey || apiIssuer) {
+    const validatedKey = requiredText(apiKey, "APPLE_API_KEY");
+    if (!API_KEY_ID_PATTERN.test(validatedKey)) {
+      throw new Error("APPLE_API_KEY must contain only uppercase alphanumeric key ID characters");
+    }
     return {
       mode: "api-key",
-      apiKey: requiredText(apiKey, "APPLE_API_KEY"),
+      apiKey: validatedKey,
       apiIssuer: requiredText(apiIssuer, "APPLE_API_ISSUER"),
+      apiKeysDir: optionalText(env.API_PRIVATE_KEYS_DIR, "API_PRIVATE_KEYS_DIR"),
+      apiKeyPath: optionalText(env.APPLE_API_KEY_PATH, "APPLE_API_KEY_PATH"),
       provider: null,
     };
   }
@@ -76,6 +98,56 @@ function appStoreCredentials(env) {
     password: requiredText(env.APPLE_PASSWORD, "APPLE_PASSWORD"),
     provider: optionalText(env.APPLE_PROVIDER_SHORT_NAME, "APPLE_PROVIDER_SHORT_NAME"),
   };
+}
+
+// Apple TN3147: altool resolves App Store Connect API keys by locating
+// AuthKey_<key-id>.p8 under API_PRIVATE_KEYS_DIR or its standard search paths.
+function prepareAltoolAuth(credentials, env = process.env) {
+  if (credentials.mode !== "api-key") {
+    return { env: { ...env }, cleanup: () => {} };
+  }
+  const keyFilename = `AuthKey_${credentials.apiKey}.p8`;
+  if (credentials.apiKeysDir) {
+    const keyFile = path.join(path.resolve(credentials.apiKeysDir), keyFilename);
+    if (!isNonEmptyFile(keyFile)) {
+      throw new Error(
+        `missing App Store Connect private key ${keyFilename} in API_PRIVATE_KEYS_DIR`,
+      );
+    }
+    return {
+      env: { ...env, API_PRIVATE_KEYS_DIR: path.resolve(credentials.apiKeysDir) },
+      cleanup: () => {},
+    };
+  }
+  if (credentials.apiKeyPath) {
+    const sourceKey = path.resolve(credentials.apiKeyPath);
+    if (!isNonEmptyFile(sourceKey)) {
+      throw new Error(`APPLE_API_KEY_PATH does not exist or is empty: ${sourceKey}`);
+    }
+    const stagingDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-altool-keys-"));
+    chmodSync(stagingDir, 0o700);
+    const stagedKey = path.join(stagingDir, keyFilename);
+    copyFileSync(sourceKey, stagedKey);
+    chmodSync(stagedKey, 0o600);
+    return {
+      env: { ...env, API_PRIVATE_KEYS_DIR: stagingDir },
+      cleanup: () => rmSync(stagingDir, { recursive: true, force: true }),
+    };
+  }
+  const home = env.HOME || os.homedir();
+  const defaultSearchDirs = [
+    path.join(repoRoot, "private_keys"),
+    path.join(home, "private_keys"),
+    path.join(home, ".private_keys"),
+    path.join(home, ".appstoreconnect", "private_keys"),
+  ];
+  const found = defaultSearchDirs.find((dir) => isNonEmptyFile(path.join(dir, keyFilename)));
+  if (!found) {
+    throw new Error(
+      `missing App Store Connect private key ${keyFilename}; set API_PRIVATE_KEYS_DIR or APPLE_API_KEY_PATH`,
+    );
+  }
+  return { env: { ...env }, cleanup: () => {} };
 }
 
 function buildAltoolArgs(mode, pkg, credentials) {
@@ -117,10 +189,11 @@ function buildAltoolArgs(mode, pkg, credentials) {
   return args;
 }
 
-function runAltool(mode, pkg, credentials) {
+function runAltool(mode, pkg, credentials, env) {
   console.log(`> xcrun altool ${mode} (credentials redacted)`);
   const result = spawnSync("xcrun", buildAltoolArgs(mode, pkg, credentials), {
     cwd: repoRoot,
+    env,
     stdio: "inherit",
     timeout: 30 * 60 * 1000,
   });
@@ -132,26 +205,27 @@ function runAltool(mode, pkg, credentials) {
   }
 }
 
-function findMasPkg(target) {
+function findMasPkg(target, rootDir = repoRoot, targetRoot = cargoTargetRoot()) {
   const packageVersion = JSON.parse(
-    readFileSync(path.join(repoRoot, "package.json"), "utf8"),
+    readFileSync(path.join(rootDir, "package.json"), "utf8"),
   ).version;
-  const pkgDir = path.join(
-    cargoTargetRoot(),
-    ...(target ? [target] : []),
-    "release",
-    "bundle",
-    "pkg",
-  );
   const expectedName = `ImgConvert_${packageVersion}_mas.pkg`;
-  const candidates = existsSync(pkgDir)
-    ? readdirSync(pkgDir)
-        .filter((entry) => entry === expectedName)
-        .map((entry) => path.join(pkgDir, entry))
-    : [];
+  const searchDirs = target
+    ? [path.join(targetRoot, target, "release", "bundle", "pkg")]
+    : [path.join(targetRoot, "release", "bundle", "pkg"), path.join(rootDir, "dist")];
+  const candidates = [];
+  for (const dir of searchDirs) {
+    if (!existsSync(dir)) continue;
+    for (const entry of readdirSync(dir)) {
+      if (entry === expectedName) {
+        candidates.push(path.join(dir, entry));
+      }
+    }
+  }
   if (candidates.length !== 1) {
+    const locations = searchDirs.map((dir) => path.relative(rootDir, dir)).join(" or ");
     throw new Error(
-      `expected exactly one ${expectedName} under ${path.relative(repoRoot, pkgDir)}`,
+      `expected exactly one ${expectedName} under ${locations} (found ${candidates.length}); pass --pkg=<path> explicitly`,
     );
   }
   return candidates[0];
@@ -161,13 +235,15 @@ function requirePkg(pkg) {
   if (path.extname(pkg).toLowerCase() !== ".pkg") {
     throw new Error(`App Store artifact must be a .pkg: ${pkg}`);
   }
-  if (!existsSync(pkg)) {
+  if (!isNonEmptyFile(pkg)) {
     throw new Error(`missing or empty App Store .pkg: ${pkg}`);
   }
-  const details = statSync(pkg);
-  if (!details.isFile() || details.size === 0) {
-    throw new Error(`missing or empty App Store .pkg: ${pkg}`);
-  }
+}
+
+function isNonEmptyFile(filePath) {
+  if (!existsSync(filePath)) return false;
+  const details = statSync(filePath);
+  return details.isFile() && details.size > 0;
 }
 
 function requiredText(value, label) {
@@ -205,14 +281,20 @@ Validates a signed Mac Installer Distribution .pkg with App Store Connect.
 Validation is the default and never uploads a build.
 
 Options:
-  --pkg=<path>  Exact MAS .pkg. Defaults to the current release-version package.
-  --target=<target>  Tauri target directory used when locating the default package.
-  --upload      Upload only after validation succeeds.
-  --help        Show this help.
+  --pkg=<path>       Exact MAS .pkg emitted by scripts/package-gpui-macos.sh.
+  --target=<target>  Optional macOS target subdirectory for default package lookup.
+  --upload           Upload only after validation succeeds.
+  --help             Show this help.
 
-Environment:
+Environment (App Store Connect API key — preferred):
+  APPLE_API_KEY                  App Store Connect API Key ID.
+  APPLE_API_ISSUER               App Store Connect API Issuer UUID.
+  API_PRIVATE_KEYS_DIR           Directory containing AuthKey_<APPLE_API_KEY>.p8.
+  APPLE_API_KEY_PATH             Alternative single .p8 path (staged automatically).
+
+Environment (Apple ID fallback):
   APPLE_ID                       App Store Connect Apple ID.
-  APPLE_PASSWORD                 App-specific password.
+  APPLE_PASSWORD                 App-specific password (passed via @env:APPLE_PASSWORD).
   APPLE_PROVIDER_SHORT_NAME      Optional provider short name.
 `);
 }
@@ -222,4 +304,4 @@ function fail(message) {
   process.exit(1);
 }
 
-export { appStoreCredentials, buildAltoolArgs, parseOptions };
+export { appStoreCredentials, buildAltoolArgs, findMasPkg, parseOptions, prepareAltoolAuth };

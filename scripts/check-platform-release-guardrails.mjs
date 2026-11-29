@@ -458,12 +458,11 @@ function checkWindowsStoreDocs() {
   for (const expected of [
     "Verify trusted workflow ref",
     "refs/heads/$env:IMGCONVERT_DEFAULT_BRANCH",
-    "Restore reviewed Store packaging tooling for a legacy release tag",
-    "git restore --source=$toolingCommit -- scripts/pack-windows-msix.mjs",
-    "Legacy tooling compatibility may only replace scripts/pack-windows-msix.mjs",
+    "Verify GPUI Store release tag",
+    'Test-Path "apps/gpui/Cargo.toml"',
   ]) {
     if (!windowsStoreWorkflow.includes(expected)) {
-      failures.push(`Windows Store MSIX workflow must preserve legacy tooling safety: ${expected}`);
+      failures.push(`Windows Store MSIX workflow must enforce GPUI tag safety: ${expected}`);
     }
   }
   const windowsWorkflow = readText(

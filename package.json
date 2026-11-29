@@ -93,7 +93,7 @@
     "release:macos:smoke": "node scripts/smoke-macos-runtime.mjs",
     "release:macos:verify": "node scripts/check-macos-bundle-artifacts.mjs --profile=release --bundles=dmg",
     "release:macos:notarize": "node scripts/notarize-macos-dmg.mjs --profile=release",
-    "release:macos:mas:submit": "node scripts/submit-macos-mas-pkg.mjs --target=universal-apple-darwin",
+    "release:macos:mas:submit": "node scripts/submit-macos-mas-pkg.mjs",
     "release:windows:check": "node scripts/check-platform-release-guardrails.mjs --platform=windows --channel=direct,store",
     "release:windows:direct:check": "node scripts/check-platform-release-guardrails.mjs --platform=windows --channel=direct",
     "release:windows:store:check": "node scripts/check-platform-release-guardrails.mjs --platform=windows --channel=store --require-store-env",
