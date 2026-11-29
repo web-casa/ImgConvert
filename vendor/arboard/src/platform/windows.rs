@@ -225,6 +225,9 @@ mod image_data {
 			.map_err(|_| Error::ConversionFailure)?;
 		let (width, height) = decoder.dimensions();
 		crate::common::validate_clipboard_dimensions(width, height)?;
+		if decoder.total_bytes() > crate::common::MAX_CLIPBOARD_DECODE_ALLOC_BYTES {
+			return Err(Error::ConversionFailure);
+		}
 		let bytes = DynamicImage::from_decoder(decoder)
 			.map_err(|_| Error::ConversionFailure)?
 			.into_rgba8()
@@ -244,6 +247,9 @@ mod image_data {
 		.map_err(|_| Error::ConversionFailure)?;
 		let (width, height) = decoder.dimensions();
 		crate::common::validate_clipboard_dimensions(width, height)?;
+		if decoder.total_bytes() > crate::common::MAX_CLIPBOARD_DECODE_ALLOC_BYTES {
+			return Err(Error::ConversionFailure);
+		}
 
 		let bytes = DynamicImage::from_decoder(decoder)
 			.map_err(|_| Error::ConversionFailure)?

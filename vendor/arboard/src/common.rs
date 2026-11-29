@@ -100,6 +100,9 @@ pub(crate) fn decode_limited_image(
 	let decoder = reader.into_decoder().map_err(|_| Error::ConversionFailure)?;
 	let (width, height) = decoder.dimensions();
 	validate_clipboard_dimensions(width, height)?;
+	if decoder.total_bytes() > MAX_CLIPBOARD_DECODE_ALLOC_BYTES {
+		return Err(Error::ConversionFailure);
+	}
 	let rgba = image::DynamicImage::from_decoder(decoder)
 		.map_err(|_| Error::ConversionFailure)?
 		.into_rgba8();

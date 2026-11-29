@@ -91,7 +91,10 @@ pub fn open_regular_nofollow(path: &Path) -> io::Result<fs::File> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW);
+        // O_NOFOLLOW rejects symlinks atomically; O_NONBLOCK prevents open()
+        // from blocking on a FIFO (named pipe) with no writer before the
+        // regular-file check below runs.
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     #[cfg(windows)]
     {
@@ -797,5 +800,20 @@ mod tests {
         let with_nul = OsString::from("C:\\images\\bad\0name.webp");
         let error = verbatim_wide(Path::new(&with_nul)).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn open_regular_nofollow_rejects_fifo_without_blocking() {
+        let dir = temp_dir("fifo-nofollow");
+        let fifo = dir.join("pipe.txt");
+        let c_fifo = c_path(&fifo).unwrap();
+        let rc = unsafe { libc::mkfifo(c_fifo.as_ptr(), 0o600) };
+        assert_eq!(rc, 0, "mkfifo failed: {}", io::Error::last_os_error());
+
+        let err = open_regular_nofollow(&fifo)
+            .expect_err("FIFO must be rejected immediately without blocking");
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+        fs::remove_dir_all(dir).unwrap();
     }
 }

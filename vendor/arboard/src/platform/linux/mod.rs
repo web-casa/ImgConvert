@@ -552,6 +552,30 @@ mod imgconvert_uri_regressions {
 	}
 
 	#[cfg(feature = "image-data")]
+	#[test]
+	fn clipboard_image_decoder_rejects_high_bit_depth_total_bytes_before_allocating() {
+		// 6_000 x 6_500 = 39 MP (below 64 MP cap), but 16-bit RGBA requires
+		// 39_000_000 * 8 = 312_000_000 bytes > 288 MiB decode allocation cap.
+		let mut png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+		png.extend_from_slice(&13u32.to_be_bytes());
+		let mut ihdr = Vec::with_capacity(17);
+		ihdr.extend_from_slice(b"IHDR");
+		ihdr.extend_from_slice(&6_000u32.to_be_bytes());
+		ihdr.extend_from_slice(&6_500u32.to_be_bytes());
+		ihdr.extend_from_slice(&[16, 6, 0, 0, 0]); // 16-bit RGBA
+		let crc = png_crc32(&ihdr);
+		png.extend_from_slice(&ihdr);
+		png.extend_from_slice(&crc.to_be_bytes());
+		png.extend_from_slice(&0u32.to_be_bytes());
+		png.extend_from_slice(b"IEND");
+		png.extend_from_slice(&0xAE42_6082u32.to_be_bytes());
+
+		let err = crate::common::decode_limited_image(&png, Some(image::ImageFormat::Png))
+			.expect_err("16-bit RGBA PNG exceeding total_bytes budget must be rejected before allocation");
+		assert!(matches!(err, Error::ConversionFailure));
+	}
+
+	#[cfg(feature = "image-data")]
 	fn png_crc32(bytes: &[u8]) -> u32 {
 		let mut crc = 0xFFFF_FFFFu32;
 		for &b in bytes {

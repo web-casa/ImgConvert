@@ -515,10 +515,12 @@ impl Inner {
 			log::warn!("Received a SelectionNotify while already expecting INCR segments.");
 			return Ok(ReadSelNotifyResult::EventNotRecognized);
 		}
-		// request the selection
+		// Request at most the configured raw clipboard budget in 32-bit words so
+		// the X11 reply itself cannot allocate unbounded memory before validation.
+		let max_words = (crate::common::MAX_CLIPBOARD_RAW_BYTES / 4) as u32;
 		let mut reply = reader
 			.conn
-			.get_property(true, event.requestor, event.property, event.target, 0, u32::MAX / 4)
+			.get_property(true, event.requestor, event.property, event.target, 0, max_words)
 			.map_err(into_unknown)?
 			.reply()
 			.map_err(into_unknown)?;
@@ -527,7 +529,9 @@ impl Inner {
 
 		// we found something
 		if reply.type_ == target_format {
-			if reply.value.len() > crate::common::MAX_CLIPBOARD_RAW_BYTES {
+			if reply.bytes_after > 0 || reply.value.len() > crate::common::MAX_CLIPBOARD_RAW_BYTES {
+				let _ = reader.conn.delete_property(event.requestor, event.property);
+				let _ = reader.conn.flush();
 				return Err(Error::ConversionFailure);
 			}
 			Ok(ReadSelNotifyResult::GotData(reply.value))
@@ -538,17 +542,15 @@ impl Inner {
 			// property type. But the type didn't match in the previous call.
 			reply = reader
 				.conn
-				.get_property(
-					true,
-					event.requestor,
-					event.property,
-					self.atoms.INCR,
-					0,
-					u32::MAX / 4,
-				)
+				.get_property(true, event.requestor, event.property, self.atoms.INCR, 0, 1)
 				.map_err(into_unknown)?
 				.reply()
 				.map_err(into_unknown)?;
+			if reply.bytes_after > 0 {
+				let _ = reader.conn.delete_property(event.requestor, event.property);
+				let _ = reader.conn.flush();
+				return Err(Error::ConversionFailure);
+			}
 			log::trace!("Receiving INCR segments");
 			*using_incr = true;
 			if reply.value_len == 4 {
@@ -583,21 +585,28 @@ impl Inner {
 			// now preparing the data
 			return Ok(false);
 		}
+		let remaining = crate::common::MAX_CLIPBOARD_RAW_BYTES.saturating_sub(incr_data.len());
+		// Always request at least 1 word so a valid 0-length EOF chunk is still observed
+		// when the accumulated payload lands exactly on MAX_CLIPBOARD_RAW_BYTES.
+		let max_words = remaining.div_ceil(4).max(1) as u32;
 		let reply = reader
 			.conn
-			.get_property(true, event.window, event.atom, target_format, 0, u32::MAX / 4)
+			.get_property(true, event.window, event.atom, target_format, 0, max_words)
 			.map_err(into_unknown)?
 			.reply()
 			.map_err(into_unknown)?;
 
 		// log::trace!("Received segment. value_len {}", reply.value_len,);
-		if reply.value_len == 0 {
+		if reply.value_len == 0 && reply.bytes_after == 0 {
 			// This indicates that all the data has been sent.
 			return Ok(true);
 		}
-		if incr_data.len().saturating_add(reply.value.len())
-			> crate::common::MAX_CLIPBOARD_RAW_BYTES
+		if reply.bytes_after > 0
+			|| incr_data.len().saturating_add(reply.value.len())
+				> crate::common::MAX_CLIPBOARD_RAW_BYTES
 		{
+			let _ = reader.conn.delete_property(event.window, event.atom);
+			let _ = reader.conn.flush();
 			return Err(Error::ConversionFailure);
 		}
 		incr_data.extend(reply.value);

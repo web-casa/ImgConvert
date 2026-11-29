@@ -73,6 +73,9 @@ enum Record {
         out: PathBuf,
         path: PathBuf,
     },
+    /// The replacement output has been committed to `out`; any remaining
+    /// `backup` must only be removed and never restored over `out`.
+    Committed { op: String },
     /// The write is over; nothing of it needs recovery.
     End { op: String },
 }
@@ -80,7 +83,10 @@ enum Record {
 impl Record {
     fn op(&self) -> &str {
         match self {
-            Record::Tmp { op, .. } | Record::Backup { op, .. } | Record::End { op } => op,
+            Record::Tmp { op, .. }
+            | Record::Backup { op, .. }
+            | Record::Committed { op }
+            | Record::End { op } => op,
         }
     }
 }
@@ -198,6 +204,16 @@ pub(crate) fn note_backup(out: &Path, backup: &Path) -> io::Result<()> {
     )?;
     STAGED.with(|staged| staged.set(true));
     Ok(())
+}
+
+/// Records that the replacement output has been placed at `out`, so any
+/// leftover staged backup is strictly stale cleanup and must never be restored
+/// even if the user later moves or deletes `out`.
+pub(crate) fn note_committed() -> io::Result<()> {
+    let Some(op) = current() else {
+        return Ok(());
+    };
+    append(&Record::Committed { op }, true)
 }
 
 /// Syncs a directory after a rename inside it (best effort; Unix only, as
@@ -390,17 +406,21 @@ fn read_journal(journal: &Path) -> Result<Vec<Record>, Unreadable> {
 /// Resolves one interrupted write. Returns the records to keep for later.
 fn recover_op(records: &[Record], report: &mut RecoveryReport) -> Vec<Record> {
     let mut keep = Vec::new();
+    let committed_record = records
+        .iter()
+        .find(|record| matches!(record, Record::Committed { .. }));
+    let committed = committed_record.is_some();
     // Use the latest Tmp record in case earlier retries recorded a collided path.
     let tmp = records.iter().rev().find_map(|record| match record {
         Record::Tmp { path, .. } => Some(path.as_path()),
         _ => None,
     });
     // Backups first: whether the new output was placed is read from the
-    // temporary file, which the second pass removes.
+    // committed marker or temporary file, which the second pass removes.
     let mut backup_kept = false;
     for record in records {
         if let Record::Backup { out, path, .. } = record {
-            match restore_backup(out, path, tmp) {
+            match restore_backup(out, path, tmp, committed) {
                 Ok(Some(Outcome::Restored)) => report.restored.push(out.clone()),
                 Ok(Some(Outcome::Removed)) => report.removed.push(path.clone()),
                 Ok(None) => {}
@@ -411,11 +431,16 @@ fn recover_op(records: &[Record], report: &mut RecoveryReport) -> Vec<Record> {
             }
         }
     }
+    if backup_kept {
+        if let Some(record) = committed_record {
+            keep.push(record.clone());
+        }
+    }
     for record in records {
         if let Record::Tmp { path, .. } = record {
-            // While a backup is unresolved its temporary file is the
-            // evidence that the new output was never placed; keep both.
-            if backup_kept {
+            // While an uncommitted backup is unresolved its temporary file is
+            // the evidence that the new output was never placed; keep both.
+            if backup_kept && !committed {
                 keep.push(record.clone());
                 continue;
             }
@@ -451,12 +476,28 @@ fn absent(path: &Path) -> Result<bool, ()> {
     }
 }
 
-/// The backup holds the previous output. Put it back when the new output
-/// never arrived; drop it when the new output is in place. Anything else is
-/// left alone and kept.
-fn restore_backup(out: &Path, backup: &Path, tmp: Option<&Path>) -> Result<Option<Outcome>, ()> {
+/// The backup holds the previous output. When `committed` is true the new
+/// output already replaced `out`, so the backup is strictly stale cleanup and
+/// is never restored even if `out` was later deleted by the user. Otherwise,
+/// put it back when the new output never arrived and drop it when the new
+/// output is in place; anything else is left alone and kept.
+fn restore_backup(
+    out: &Path,
+    backup: &Path,
+    tmp: Option<&Path>,
+    committed: bool,
+) -> Result<Option<Outcome>, ()> {
     if !is_named(backup, is_backup_name) {
         return Ok(None);
+    }
+    if committed {
+        if absent(backup)? {
+            return Ok(None);
+        }
+        fs::remove_file(backup)
+            .or_else(|_| fs::remove_dir(backup))
+            .map_err(|_| ())?;
+        return Ok(Some(Outcome::Removed));
     }
     if absent(backup)? {
         // Done only with positive evidence: the output is there. A missing
@@ -1058,10 +1099,46 @@ mod tests {
         fs::write(&tmp, b"new").unwrap();
         // Direct restore_backup call sees existing target + existing tmp => ambiguous Err(()),
         // leaving both target and backup untouched.
-        assert!(restore_backup(&target, &backup, Some(&tmp)).is_err());
+        assert!(restore_backup(&target, &backup, Some(&tmp), false).is_err());
         assert_eq!(fs::read(&target).unwrap(), b"already-here");
         assert_eq!(fs::read(&backup).unwrap(), b"previous");
         // Clean up scratch journal dir created by helper.
+        let _ = fs::remove_dir_all(journal.parent().unwrap());
+    }
+
+    #[test]
+    fn committed_replacement_never_restores_backup_after_user_deletes_output() {
+        let (journal, out) = scratch("committed-cleanup");
+        let target = out.join("photo.avif");
+        let backup = out.join("imgconvert-backup-1-1-1");
+        // Replacement succeeded (`Committed` recorded), backup deletion failed,
+        // and the user subsequently deleted/moved the converted `target`.
+        fs::write(&backup, b"superseded").unwrap();
+        assert!(!target.exists());
+        journal_with(
+            &journal,
+            &[
+                Record::Tmp {
+                    op: "j:1".into(),
+                    path: out.join(".imgconvert-1-1-1.tmp"),
+                },
+                Record::Backup {
+                    op: "j:1".into(),
+                    out: target.clone(),
+                    path: backup.clone(),
+                },
+                Record::Committed { op: "j:1".into() },
+            ],
+        );
+
+        let report = recover(&journal, None);
+        assert!(
+            report.restored.is_empty(),
+            "must never resurrect old output"
+        );
+        assert_eq!(report.removed, vec![backup.clone()]);
+        assert!(!backup.exists());
+        assert!(!target.exists());
         let _ = fs::remove_dir_all(journal.parent().unwrap());
     }
 }
