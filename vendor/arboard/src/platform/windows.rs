@@ -44,9 +44,7 @@ mod image_data {
 	use image::ImageEncoder;
 	use std::{convert::TryInto, mem::size_of, ptr::copy_nonoverlapping};
 	use windows_sys::Win32::{
-		Graphics::Gdi::{
-			DeleteObject, BITMAPV5HEADER, BI_BITFIELDS, BI_RGB, HGDIOBJ, LCS_GM_IMAGES,
-		},
+		Graphics::Gdi::{BITMAPV5HEADER, BI_BITFIELDS, BI_RGB, LCS_GM_IMAGES},
 		System::Ole::CF_DIBV5,
 	};
 
@@ -97,7 +95,13 @@ mod image_data {
 		let data_size = header_size + image.bytes.len();
 		let hdata = unsafe { global_alloc(data_size)? };
 		unsafe {
-			let data_ptr = global_lock(hdata)?;
+			let data_ptr = match global_lock(hdata) {
+				Ok(ptr) => ptr,
+				Err(err) => {
+					GlobalFree(hdata);
+					return Err(err);
+				}
+			};
 			let _unlock = ScopeGuard::new(|| global_unlock_checked(hdata));
 
 			copy_nonoverlapping::<u8>(
@@ -113,16 +117,16 @@ mod image_data {
 			let dst_pixels_slice = std::slice::from_raw_parts_mut(pixels_dst, image.bytes.len());
 
 			// If the non-allocating version of the function failed, we need to assign the new bytes to
-			// the global allocation.
+			// the pixel region of the global allocation (after BITMAPV5HEADER).
 			if let Cow::Owned(new_pixels) = rgba_to_win(dst_pixels_slice) {
-				// SAFETY: `data_ptr` is valid to write to and has no outstanding mutable borrows, and
+				// SAFETY: `pixels_dst` is valid to write to and has no outstanding mutable borrows, and
 				// `new_pixels` will be the same length as the original bytes.
-				copy_nonoverlapping::<u8>(new_pixels.as_ptr(), data_ptr, new_pixels.len())
+				copy_nonoverlapping::<u8>(new_pixels.as_ptr(), pixels_dst, new_pixels.len())
 			}
 		}
 
 		if unsafe { SetClipboardData(CF_DIBV5 as u32, hdata as HANDLE) }.failure() {
-			unsafe { DeleteObject(hdata as HGDIOBJ) };
+			unsafe { GlobalFree(hdata) };
 			Err(last_error("SetClipboardData failed with error"))
 		} else {
 			Ok(())
@@ -153,13 +157,19 @@ mod image_data {
 		let hdata = unsafe { global_alloc(data_size)? };
 
 		unsafe {
-			let pixels_dst = global_lock(hdata)?;
+			let pixels_dst = match global_lock(hdata) {
+				Ok(ptr) => ptr,
+				Err(err) => {
+					GlobalFree(hdata);
+					return Err(err);
+				}
+			};
 			copy_nonoverlapping::<u8>(buf.as_ptr(), pixels_dst, data_size);
 			global_unlock_checked(hdata);
 		}
 
 		if unsafe { SetClipboardData(format_id, hdata as HANDLE) }.failure() {
-			unsafe { DeleteObject(hdata as HGDIOBJ) };
+			unsafe { GlobalFree(hdata) };
 			Err(last_error("SetClipboardData failed with error"))
 		} else {
 			Ok(())
@@ -199,15 +209,22 @@ mod image_data {
 		// The DIBV5 format is a BITMAPV5HEADER followed by the pixel data according to
 		// https://docs.microsoft.com/en-us/windows/win32/dataxchg/standard-clipboard-formats
 
+		if dibv5.len() > crate::common::MAX_CLIPBOARD_RAW_BYTES {
+			return Err(Error::ConversionFailure);
+		}
 		let header_size = size_of::<BITMAPV5HEADER>();
 		if dibv5.len() < header_size {
 			return Err(Error::unknown("When reading the DIBV5 data, it contained fewer bytes than the BITMAPV5HEADER size. This is invalid."));
 		}
 		maybe_tweak_header(dibv5);
 
-		let decoder = BmpDecoder::new_without_file_header(std::io::Cursor::new(&*dibv5))
+		let mut decoder = BmpDecoder::new_without_file_header(std::io::Cursor::new(&*dibv5))
+			.map_err(|_| Error::ConversionFailure)?;
+		decoder
+			.set_limits(crate::common::clipboard_image_limits())
 			.map_err(|_| Error::ConversionFailure)?;
 		let (width, height) = decoder.dimensions();
+		crate::common::validate_clipboard_dimensions(width, height)?;
 		let bytes = DynamicImage::from_decoder(decoder)
 			.map_err(|_| Error::ConversionFailure)?
 			.into_rgba8()
@@ -217,9 +234,16 @@ mod image_data {
 	}
 
 	pub(super) fn read_png(data: &[u8]) -> Result<ImageData<'static>, Error> {
-		let decoder =
-			PngDecoder::new(std::io::Cursor::new(data)).map_err(|_| Error::ConversionFailure)?;
+		if data.len() > crate::common::MAX_CLIPBOARD_RAW_BYTES {
+			return Err(Error::ConversionFailure);
+		}
+		let decoder = PngDecoder::with_limits(
+			std::io::Cursor::new(data),
+			crate::common::clipboard_image_limits(),
+		)
+		.map_err(|_| Error::ConversionFailure)?;
 		let (width, height) = decoder.dimensions();
+		crate::common::validate_clipboard_dimensions(width, height)?;
 
 		let bytes = DynamicImage::from_decoder(decoder)
 			.map_err(|_| Error::ConversionFailure)?

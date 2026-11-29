@@ -197,7 +197,7 @@ fn run_dialog_command_with_timeout(
     let stdout = String::from_utf8_lossy(&output.stdout);
     Ok(stdout
         .lines()
-        .map(str::trim)
+        .map(|line| line.strip_suffix('\r').unwrap_or(line))
         .filter(|path| !path.is_empty())
         .map(ToOwned::to_owned)
         .collect())
@@ -510,5 +510,20 @@ mod tests {
 
         assert_eq!(paths.len(), 1);
         assert_eq!(paths[0].len(), 100_000);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dialog_command_preserves_leading_and_trailing_spaces_in_paths() {
+        let mut command = Command::new("/bin/sh");
+        command.args([
+            "-c",
+            "printf '/tmp/ leading.png\\n/tmp/trailing .png\\r\\n'",
+        ]);
+
+        let paths = run_dialog_command_with_timeout(command, "test dialog", Duration::from_secs(1))
+            .expect("paths with leading/trailing spaces must parse");
+
+        assert_eq!(paths, vec!["/tmp/ leading.png", "/tmp/trailing .png"]);
     }
 }

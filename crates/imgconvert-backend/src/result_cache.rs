@@ -6,11 +6,14 @@
 //! file's hash and size to a conversion key, so every failure safely degrades to
 //! a cache miss.
 
-use std::fs::{self, File, OpenOptions};
+use std::ffi::OsStr;
+use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
+
+use imgconvert_platform::atomic_output;
 
 const CACHE_RECORD_VERSION: &str = "v4";
 const CACHE_RECORD_EXTENSION: &str = "txt";
@@ -20,6 +23,7 @@ const MAX_CACHE_RECORD_AGE: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 const CACHE_PRUNE_INTERVAL: usize = 64;
 
 static WRITES_SINCE_START: AtomicUsize = AtomicUsize::new(0);
+static TEMP_WRITE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct ResultCacheRecord {
@@ -54,9 +58,6 @@ struct CacheEntry {
 
 pub(crate) fn hit(out: &Path, key: &str) -> Option<CacheHit> {
     let record = read_record(key)?;
-    if !fs::symlink_metadata(out).ok()?.file_type().is_file() {
-        return None;
-    }
     let (output_size, output_hash) = blake3_hash_file(out)?;
     if output_size == record.output_size && output_hash.to_hex().as_str() == record.output_hash {
         Some(CacheHit {
@@ -114,27 +115,68 @@ fn format_record(output: &[u8], output_size: u64, workflow: CachedWorkflowStatus
     )
 }
 
-/// Replace only an existing regular record, then create the new file exclusively. `create_new`
-/// refuses symlinks and closes the check/write race without following an attacker-controlled
-/// cache entry. A partial record after an I/O failure is harmless because parsing fails closed.
+/// Atomically replace an existing regular cache record (or publish a new one)
+/// via an exclusively created temporary file + rename, refusing pre-existing
+/// symlinks/directories and never exposing a missing or half-written record.
 fn write_record_file(path: &Path, record: &str) -> bool {
     match fs::symlink_metadata(path) {
-        Ok(metadata) if metadata.file_type().is_file() => {
-            if fs::remove_file(path).is_err() {
-                return false;
-            }
-        }
+        Ok(metadata) if metadata.file_type().is_file() => {}
         Ok(_) => return false,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(_) => return false,
     }
-
-    let Ok(mut file) = OpenOptions::new().write(true).create_new(true).open(path) else {
+    let Some(parent) = path.parent() else {
         return false;
     };
-    file.write_all(record.as_bytes())
+    let pid = std::process::id();
+    let mut created = None;
+    for _ in 0..32 {
+        let counter = TEMP_WRITE_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let candidate = parent.join(format!(".cache-record-{pid}-{counter}.tmp"));
+        match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&candidate)
+        {
+            Ok(file) => {
+                created = Some((candidate, file));
+                break;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(_) => return false,
+        }
+    }
+    let Some((temp_path, mut file)) = created else {
+        return false;
+    };
+    if file
+        .write_all(record.as_bytes())
         .and_then(|()| file.flush())
-        .is_ok()
+        .is_err()
+    {
+        drop(file);
+        let _ = fs::remove_file(&temp_path);
+        return false;
+    }
+    drop(file);
+    // Re-check right before rename so we do not replace a symlink planted concurrently.
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.file_type().is_file() => {}
+        Ok(_) => {
+            let _ = fs::remove_file(&temp_path);
+            return false;
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(_) => {
+            let _ = fs::remove_file(&temp_path);
+            return false;
+        }
+    }
+    if fs::rename(&temp_path, path).is_err() {
+        let _ = fs::remove_file(&temp_path);
+        return false;
+    }
+    true
 }
 
 pub fn cleanup_best_effort() {
@@ -162,10 +204,7 @@ fn read_record(key: &str) -> Option<ResultCacheRecord> {
 }
 
 fn read_record_file(path: &Path, now: SystemTime) -> Option<ResultCacheRecord> {
-    if !fs::symlink_metadata(path).ok()?.file_type().is_file() {
-        return None;
-    }
-    let file = File::open(path).ok()?;
+    let file = atomic_output::open_regular_nofollow(path).ok()?;
     let metadata = file.metadata().ok()?;
     if !metadata.file_type().is_file()
         || metadata.len() > MAX_CACHE_RECORD_BYTES as u64
@@ -378,7 +417,7 @@ fn clear_directory(dir: &Path) -> Result<usize, String> {
 }
 
 fn blake3_hash_file(path: &Path) -> Option<(u64, blake3::Hash)> {
-    let mut file = File::open(path).ok()?;
+    let mut file = atomic_output::open_regular_nofollow(path).ok()?;
     let output_size = file.metadata().ok()?.len();
     let mut hasher = blake3::Hasher::new();
     let mut buffer = [0u8; 64 * 1024];
@@ -396,16 +435,32 @@ fn cache_dir() -> Option<PathBuf> {
     platform_cache_dir()
 }
 
+fn non_empty_absolute_dir(value: Option<&OsStr>) -> Option<PathBuf> {
+    let raw = value?;
+    if raw.is_empty() {
+        return None;
+    }
+    let path = PathBuf::from(raw);
+    path.is_absolute().then_some(path)
+}
+
+#[cfg(any(all(unix, not(target_os = "macos")), test))]
+fn resolve_xdg_cache_dir(xdg_cache_home: Option<&OsStr>, home: Option<&OsStr>) -> Option<PathBuf> {
+    if let Some(cache_home) = non_empty_absolute_dir(xdg_cache_home) {
+        return Some(cache_home.join("imgconvert").join("results"));
+    }
+    non_empty_absolute_dir(home).map(|home| home.join(".cache").join("imgconvert").join("results"))
+}
+
 #[cfg(target_os = "windows")]
 fn platform_cache_dir() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
+    non_empty_absolute_dir(std::env::var_os("LOCALAPPDATA").as_deref())
         .map(|base| base.join("ImgConvert").join("Cache").join("results"))
 }
 
 #[cfg(target_os = "macos")]
 fn platform_cache_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(PathBuf::from).map(|home| {
+    non_empty_absolute_dir(std::env::var_os("HOME").as_deref()).map(|home| {
         home.join("Library")
             .join("Caches")
             .join("ImgConvert")
@@ -415,12 +470,10 @@ fn platform_cache_dir() -> Option<PathBuf> {
 
 #[cfg(all(unix, not(target_os = "macos")))]
 fn platform_cache_dir() -> Option<PathBuf> {
-    if let Some(cache_home) = std::env::var_os("XDG_CACHE_HOME") {
-        return Some(PathBuf::from(cache_home).join("imgconvert").join("results"));
-    }
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .map(|home| home.join(".cache").join("imgconvert").join("results"))
+    resolve_xdg_cache_dir(
+        std::env::var_os("XDG_CACHE_HOME").as_deref(),
+        std::env::var_os("HOME").as_deref(),
+    )
 }
 
 #[cfg(not(any(unix, target_os = "windows")))]
@@ -591,6 +644,49 @@ mod tests {
         let removed = clear_directory(&dir).unwrap();
         assert_eq!(removed, 1);
         assert!(dir.join("notes.txt").exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn xdg_cache_dir_rejects_empty_and_relative_values() {
+        assert_eq!(
+            resolve_xdg_cache_dir(Some(OsStr::new("")), Some(OsStr::new("/home/alice"))),
+            Some(PathBuf::from("/home/alice/.cache/imgconvert/results"))
+        );
+        assert_eq!(
+            resolve_xdg_cache_dir(
+                Some(OsStr::new("relative/cache")),
+                Some(OsStr::new("/home/alice"))
+            ),
+            Some(PathBuf::from("/home/alice/.cache/imgconvert/results"))
+        );
+        assert_eq!(
+            resolve_xdg_cache_dir(
+                Some(OsStr::new("/var/cache/alice")),
+                Some(OsStr::new("/home/alice"))
+            ),
+            Some(PathBuf::from("/var/cache/alice/imgconvert/results"))
+        );
+        assert_eq!(
+            resolve_xdg_cache_dir(Some(OsStr::new("")), Some(OsStr::new("relative/home"))),
+            None
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cache_reader_and_hasher_reject_symlinks_without_following() {
+        use std::os::unix::fs::symlink;
+
+        let dir = test_dir("symlink-read");
+        fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("target.bin");
+        let link = dir.join(record_name(2));
+        fs::write(&target, b"secret").unwrap();
+        symlink(&target, &link).unwrap();
+
+        assert!(read_record_file(&link, SystemTime::now()).is_none());
+        assert!(blake3_hash_file(&link).is_none());
         fs::remove_dir_all(dir).unwrap();
     }
 }

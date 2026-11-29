@@ -113,6 +113,7 @@ mod imageio {
     type CGImageDestinationRef = *const c_void;
     type CGImageRef = *const c_void;
     type CFNumberType = i32;
+    type CFTypeID = usize;
 
     const K_CF_STRING_ENCODING_UTF8: u32 = 0x0800_0100;
     const K_CF_NUMBER_SINT64_TYPE: CFNumberType = 4;
@@ -124,6 +125,8 @@ mod imageio {
         fn CFDataGetBytePtr(data: *const c_void) -> *const u8;
         fn CFDataGetLength(data: *const c_void) -> CFIndex;
         fn CFDictionaryGetValue(dictionary: CFDictionaryRef, key: *const c_void) -> *const c_void;
+        fn CFGetTypeID(cf: CFTypeRef) -> CFTypeID;
+        fn CFNumberGetTypeID() -> CFTypeID;
         fn CFNumberGetValue(
             number: *const c_void,
             number_type: CFNumberType,
@@ -242,8 +245,8 @@ mod imageio {
             }
 
             let len = CFDataGetLength(output_data.as_cf());
-            if len < 0 {
-                return Err("macOS ImageIO 返回了无效 PNG 长度".to_string());
+            if len <= 0 {
+                return Err("macOS ImageIO 返回了无效或空的 PNG 数据".to_string());
             }
             let len = len as usize;
             if len > MAX_HEIC_DECODED_PNG_BYTES {
@@ -254,7 +257,7 @@ mod imageio {
                 ));
             }
             let ptr = CFDataGetBytePtr(output_data.as_cf());
-            if ptr.is_null() && len > 0 {
+            if ptr.is_null() {
                 return Err("macOS ImageIO PNG 输出指针为空".to_string());
             }
             Ok(slice::from_raw_parts(ptr, len).to_vec())
@@ -282,6 +285,9 @@ mod imageio {
         let value = CFDictionaryGetValue(properties, key);
         if value.is_null() {
             return Err(format!("macOS ImageIO 未提供 HEIC {label}"));
+        }
+        if CFGetTypeID(value) != CFNumberGetTypeID() {
+            return Err(format!("macOS ImageIO 返回了非数值类型的 HEIC {label}"));
         }
 
         let mut value_i64 = 0i64;

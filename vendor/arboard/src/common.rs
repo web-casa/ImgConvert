@@ -11,6 +11,105 @@ and conditions of the chosen license apply to this file.
 #[cfg(feature = "image-data")]
 use std::borrow::Cow;
 
+/// Maximum raw clipboard payload accepted when reading from platform transports
+/// (256 MiB: holds a 64 MP RGBA bitmap plus container headers, rejects DoS streams).
+#[allow(dead_code)]
+pub(crate) const MAX_CLIPBOARD_RAW_BYTES: usize = 256 * 1024 * 1024;
+
+#[cfg(all(
+	feature = "image-data",
+	any(
+		windows,
+		target_os = "macos",
+		all(unix, not(any(target_os = "android", target_os = "emscripten")))
+	)
+))]
+pub(crate) const MAX_CLIPBOARD_PIXELS: u64 = 64_000_000;
+
+#[cfg(all(
+	feature = "image-data",
+	any(
+		windows,
+		target_os = "macos",
+		all(unix, not(any(target_os = "android", target_os = "emscripten")))
+	)
+))]
+pub(crate) const MAX_CLIPBOARD_DECODE_ALLOC_BYTES: u64 = 288 * 1024 * 1024;
+
+#[cfg(all(
+	feature = "image-data",
+	any(
+		windows,
+		target_os = "macos",
+		all(unix, not(any(target_os = "android", target_os = "emscripten")))
+	)
+))]
+pub(crate) fn clipboard_image_limits() -> image::Limits {
+	let mut limits = image::Limits::default();
+	limits.max_image_width = Some(MAX_CLIPBOARD_PIXELS as u32);
+	limits.max_image_height = Some(MAX_CLIPBOARD_PIXELS as u32);
+	limits.max_alloc = Some(MAX_CLIPBOARD_DECODE_ALLOC_BYTES);
+	limits
+}
+
+#[cfg(all(
+	feature = "image-data",
+	any(
+		windows,
+		target_os = "macos",
+		all(unix, not(any(target_os = "android", target_os = "emscripten")))
+	)
+))]
+pub(crate) fn validate_clipboard_dimensions(width: u32, height: u32) -> Result<(), Error> {
+	if width == 0 || height == 0 {
+		return Err(Error::ConversionFailure);
+	}
+	let pixels = u64::from(width)
+		.checked_mul(u64::from(height))
+		.ok_or(Error::ConversionFailure)?;
+	if pixels > MAX_CLIPBOARD_PIXELS {
+		return Err(Error::ConversionFailure);
+	}
+	Ok(())
+}
+
+#[cfg(all(
+	feature = "image-data",
+	any(
+		target_os = "macos",
+		all(unix, not(any(target_os = "android", target_os = "emscripten")))
+	)
+))]
+pub(crate) fn decode_limited_image(
+	bytes: &[u8],
+	format: Option<image::ImageFormat>,
+) -> Result<ImageData<'static>, Error> {
+	use image::ImageDecoder as _;
+	use std::io::Cursor;
+
+	if bytes.len() > MAX_CLIPBOARD_RAW_BYTES {
+		return Err(Error::ConversionFailure);
+	}
+	let mut reader = match format {
+		Some(fmt) => image::ImageReader::with_format(Cursor::new(bytes), fmt),
+		None => image::ImageReader::new(Cursor::new(bytes))
+			.with_guessed_format()
+			.map_err(|_| Error::ConversionFailure)?,
+	};
+	reader.limits(clipboard_image_limits());
+	let decoder = reader.into_decoder().map_err(|_| Error::ConversionFailure)?;
+	let (width, height) = decoder.dimensions();
+	validate_clipboard_dimensions(width, height)?;
+	let rgba = image::DynamicImage::from_decoder(decoder)
+		.map_err(|_| Error::ConversionFailure)?
+		.into_rgba8();
+	Ok(ImageData {
+		width: rgba.width() as usize,
+		height: rgba.height() as usize,
+		bytes: rgba.into_raw().into(),
+	})
+}
+
 /// An error that might happen during a clipboard operation.
 ///
 /// Note that both the `Display` and the `Debug` trait is implemented for this type in such a way

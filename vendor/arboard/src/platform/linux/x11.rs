@@ -527,6 +527,9 @@ impl Inner {
 
 		// we found something
 		if reply.type_ == target_format {
+			if reply.value.len() > crate::common::MAX_CLIPBOARD_RAW_BYTES {
+				return Err(Error::ConversionFailure);
+			}
 			Ok(ReadSelNotifyResult::GotData(reply.value))
 		} else if reply.type_ == self.atoms.INCR {
 			// Note that we call the get_property again because we are
@@ -550,7 +553,10 @@ impl Inner {
 			*using_incr = true;
 			if reply.value_len == 4 {
 				let min_data_len = reply.value32().and_then(|mut vals| vals.next()).unwrap_or(0);
-				incr_data.reserve(min_data_len as usize);
+				if (min_data_len as usize) > crate::common::MAX_CLIPBOARD_RAW_BYTES {
+					return Err(Error::ConversionFailure);
+				}
+				incr_data.reserve((min_data_len as usize).min(1024 * 1024));
 			}
 			Ok(ReadSelNotifyResult::IncrStarted)
 		} else {
@@ -588,6 +594,11 @@ impl Inner {
 		if reply.value_len == 0 {
 			// This indicates that all the data has been sent.
 			return Ok(true);
+		}
+		if incr_data.len().saturating_add(reply.value.len())
+			> crate::common::MAX_CLIPBOARD_RAW_BYTES
+		{
+			return Err(Error::ConversionFailure);
 		}
 		incr_data.extend(reply.value);
 
@@ -1047,18 +1058,7 @@ impl Clipboard {
 	pub(crate) fn get_image(&self, selection: LinuxClipboardKind) -> Result<ImageData<'static>> {
 		let formats = [self.inner.atoms.PNG_MIME];
 		let bytes = self.inner.read(&formats, selection)?.bytes;
-
-		let cursor = std::io::Cursor::new(&bytes);
-		let mut reader = image::io::Reader::new(cursor);
-		reader.set_format(image::ImageFormat::Png);
-		let image = match reader.decode() {
-			Ok(img) => img.into_rgba8(),
-			Err(_e) => return Err(Error::ConversionFailure),
-		};
-		let (w, h) = image.dimensions();
-		let image_data =
-			ImageData { width: w as usize, height: h as usize, bytes: image.into_raw().into() };
-		Ok(image_data)
+		crate::common::decode_limited_image(&bytes, Some(image::ImageFormat::Png))
 	}
 
 	#[cfg(feature = "image-data")]
@@ -1081,8 +1081,12 @@ impl Clipboard {
 
 	pub(crate) fn get_file_list(&self, selection: LinuxClipboardKind) -> Result<Vec<PathBuf>> {
 		let result = self.inner.read(&[self.inner.atoms.URI_LIST], selection)?;
-
-		Ok(paths_from_uri_list(result.bytes))
+		let paths = paths_from_uri_list(result.bytes);
+		if paths.is_empty() {
+			Err(Error::ContentNotAvailable)
+		} else {
+			Ok(paths)
+		}
 	}
 
 	pub(crate) fn set_file_list(

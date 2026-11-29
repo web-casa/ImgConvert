@@ -25,11 +25,13 @@ use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, Write};
+use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use imgconvert_platform::atomic_output;
 use serde::{Deserialize, Serialize};
 
 /// The journal directory's name under the application data directory.
@@ -112,21 +114,30 @@ fn append(record: &Record, sync: bool) -> io::Result<()> {
 
 /// One output write. Dropping it records the end of the write unless
 /// [`retain_current`] was called during it.
+///
+/// `!Send` because active write state lives in thread-local storage.
 pub(crate) struct Op {
     id: Option<String>,
+    _not_send: PhantomData<*const ()>,
 }
 
 impl Op {
     /// Starts a write on this thread.
     pub(crate) fn start() -> Self {
         let Some(journal) = JOURNAL.get() else {
-            return Self { id: None };
+            return Self {
+                id: None,
+                _not_send: PhantomData,
+            };
         };
         let id = format!("{}:{}", journal.id, NEXT_OP.fetch_add(1, Ordering::Relaxed));
         CURRENT.with(|current| *current.borrow_mut() = Some(id.clone()));
         RETAINED.with(|retained| retained.set(false));
         STAGED.with(|staged| staged.set(false));
-        Self { id: Some(id) }
+        Self {
+            id: Some(id),
+            _not_send: PhantomData,
+        }
     }
 }
 
@@ -379,7 +390,8 @@ fn read_journal(journal: &Path) -> Result<Vec<Record>, Unreadable> {
 /// Resolves one interrupted write. Returns the records to keep for later.
 fn recover_op(records: &[Record], report: &mut RecoveryReport) -> Vec<Record> {
     let mut keep = Vec::new();
-    let tmp = records.iter().find_map(|record| match record {
+    // Use the latest Tmp record in case earlier retries recorded a collided path.
+    let tmp = records.iter().rev().find_map(|record| match record {
         Record::Tmp { path, .. } => Some(path.as_path()),
         _ => None,
     });
@@ -453,11 +465,33 @@ fn restore_backup(out: &Path, backup: &Path, tmp: Option<&Path>) -> Result<Optio
         return if absent(out)? { Err(()) } else { Ok(None) };
     }
     if absent(out)? {
-        fs::rename(backup, out).map_err(|_| ())?;
-        if let Some(parent) = out.parent() {
-            sync_dir(parent);
+        // Restore without clobbering a destination created concurrently after the check.
+        match atomic_output::commit_new_file(backup, out) {
+            Ok(atomic_output::Committed {
+                leftover_temp: None,
+                ..
+            }) => {
+                if let Some(parent) = out.parent() {
+                    sync_dir(parent);
+                }
+                return Ok(Some(Outcome::Restored));
+            }
+            Ok(atomic_output::Committed {
+                leftover_temp: Some(_),
+                ..
+            }) => {
+                let _ = fs::remove_file(backup).or_else(|_| fs::remove_dir(backup));
+                if let Some(parent) = out.parent() {
+                    sync_dir(parent);
+                }
+                return if absent(backup)? {
+                    Ok(Some(Outcome::Restored))
+                } else {
+                    Err(())
+                };
+            }
+            Err(_) => return Err(()),
         }
-        return Ok(Some(Outcome::Restored));
     }
     // The new output was placed only if its temporary file is gone.
     let placed = match tmp {
@@ -969,5 +1003,65 @@ mod tests {
         assert_eq!(report.removed, vec![theirs.clone()]);
         assert!(mine.exists());
         assert!(journal.join("own.jsonl").exists());
+    }
+
+    #[test]
+    fn multiple_tmp_records_use_the_latest_temp_path() {
+        let (journal, out) = scratch("multi-tmp");
+        let target = out.join("photo.avif");
+        let backup = out.join("imgconvert-backup-1-1-1");
+        let stale_tmp = out.join(".imgconvert-1-1-1.tmp");
+        let actual_tmp = out.join(".imgconvert-1-1-2.tmp");
+        // Earlier collided/missing temp path is gone, but the actual temp file still exists
+        // alongside an independently created target — recovery must treat replacement as ambiguous
+        // and keep the backup safe instead of deleting it.
+        fs::write(&target, b"other").unwrap();
+        fs::write(&backup, b"previous").unwrap();
+        fs::write(&actual_tmp, b"new").unwrap();
+        assert!(!stale_tmp.exists());
+        journal_with(
+            &journal,
+            &[
+                Record::Tmp {
+                    op: "j:1".into(),
+                    path: stale_tmp,
+                },
+                Record::Tmp {
+                    op: "j:1".into(),
+                    path: actual_tmp.clone(),
+                },
+                Record::Backup {
+                    op: "j:1".into(),
+                    out: target,
+                    path: backup.clone(),
+                },
+            ],
+        );
+        let report = recover(&journal, None);
+        assert_eq!(report.retained, 1);
+        assert_eq!(
+            fs::read(&backup).unwrap(),
+            b"previous",
+            "must consult latest Tmp record so backup is never mistakenly deleted"
+        );
+        assert!(actual_tmp.exists());
+    }
+
+    #[test]
+    fn restore_backup_never_clobbers_existing_destination() {
+        let (journal, out) = scratch("no-clobber");
+        let target = out.join("photo.avif");
+        let backup = out.join("imgconvert-backup-1-1-1");
+        let tmp = out.join(".imgconvert-1-1-1.tmp");
+        fs::write(&target, b"already-here").unwrap();
+        fs::write(&backup, b"previous").unwrap();
+        fs::write(&tmp, b"new").unwrap();
+        // Direct restore_backup call sees existing target + existing tmp => ambiguous Err(()),
+        // leaving both target and backup untouched.
+        assert!(restore_backup(&target, &backup, Some(&tmp)).is_err());
+        assert_eq!(fs::read(&target).unwrap(), b"already-here");
+        assert_eq!(fs::read(&backup).unwrap(), b"previous");
+        // Clean up scratch journal dir created by helper.
+        let _ = fs::remove_dir_all(journal.parent().unwrap());
     }
 }

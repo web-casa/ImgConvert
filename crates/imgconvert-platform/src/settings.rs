@@ -961,18 +961,36 @@ pub struct LoadedSettings {
 
 /// Reads the store document at `path` and normalizes its `settings` record.
 /// A pending temporary file from an interrupted write is renamed into place
-/// first; an unparsable file is moved to `.corrupt-<unix seconds>`.
+/// first (while holding the settings lock so concurrent writers are never disturbed);
+/// an unparsable file is moved to `.corrupt-<unix seconds>`.
 pub fn load(path: &Path, fallback_locale: AppLocale) -> Result<LoadedSettings, SettingsError> {
-    recover_pending_write(path);
+    if temp_path(path).exists() {
+        if let Ok(_guard) = acquire_write_lock(path) {
+            recover_pending_write(path);
+        }
+    }
     let mut quarantined = None;
     let document = match fs::read(path) {
         Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
             Ok(Value::Object(map)) => map,
             _ => {
-                let aside = quarantine_path(path);
-                fs::rename(path, &aside)?;
-                quarantined = Some(aside);
-                Map::new()
+                let _guard = acquire_write_lock(path)?;
+                match fs::read(path) {
+                    Ok(recheck) => match serde_json::from_slice::<Value>(&recheck) {
+                        Ok(Value::Object(map)) => map,
+                        _ => {
+                            let aside = quarantine_path(path);
+                            fs::rename(path, &aside)?;
+                            if let Some(parent) = path.parent() {
+                                sync_dir(parent);
+                            }
+                            quarantined = Some(aside);
+                            Map::new()
+                        }
+                    },
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => Map::new(),
+                    Err(error) => return Err(error.into()),
+                }
             }
         },
         Err(error) if error.kind() == io::ErrorKind::NotFound => Map::new(),
@@ -990,8 +1008,7 @@ pub fn load(path: &Path, fallback_locale: AppLocale) -> Result<LoadedSettings, S
 /// A `.tmp` left by an interrupted [`save`] is promoted when it is a complete
 /// JSON object (the temporary file is fully written and synced before the
 /// rename, so a parsable one is a finished write) and not older than the
-/// destination (the Tauri shell may have written since); anything else is a
-/// partial write and is removed.
+/// destination; anything else is a partial write and is removed.
 fn recover_pending_write(path: &Path) {
     let temp = temp_path(path);
     let Ok(temp_meta) = fs::metadata(&temp) else {
@@ -1010,16 +1027,20 @@ fn recover_pending_write(path: &Path) {
         (Err(_), _) => false,
     };
     if complete && newer {
-        let _ = fs::rename(&temp, path);
+        if fs::rename(&temp, path).is_ok() {
+            if let Some(parent) = path.parent() {
+                sync_dir(parent);
+            }
+        }
     } else {
         let _ = fs::remove_file(&temp);
     }
 }
 
 /// Writes `settings` into `document[SETTINGS_KEY]` and the document to `path`
-/// atomically. The first write keeps a `settings.json.pre-gpui` copy of the
-/// Tauri file; it is never overwritten later. A failed rename leaves the
-/// temporary file for the next start to retry.
+/// atomically. The first write keeps a `settings.json.pre-gpui` copy of any
+/// pre-migration settings file; it is never overwritten later. A failed rename
+/// leaves the temporary file for the next start to retry.
 pub fn save(
     path: &Path,
     settings: &Settings,
@@ -1028,22 +1049,18 @@ pub fn save(
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let lock_file = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(lock_path(path))?;
-    let mut lock = fd_lock::RwLock::new(lock_file);
-    let _guard = acquire_write_lock(&mut lock)?;
+    let _guard = acquire_write_lock(path)?;
 
     // The backup is published by rename so a crash mid-copy cannot leave a
     // partial file that later saves would treat as the established backup.
     let backup = backup_path(path);
     if path.exists() && !backup.exists() {
         let staging = with_suffix(&backup, "tmp");
-        fs::copy(path, &staging)?;
-        File::open(&staging)?.sync_all()?;
+        copy_and_sync_file(path, &staging)?;
         fs::rename(&staging, &backup)?;
+        if let Some(parent) = path.parent() {
+            sync_dir(parent);
+        }
     }
     document.insert(SETTINGS_KEY.to_string(), serde_json::to_value(settings)?);
     let bytes = serde_json::to_vec_pretty(&Value::Object(document.clone()))?;
@@ -1054,7 +1071,32 @@ pub fn save(
         file.sync_all()?;
     }
     fs::rename(&temp, path)?;
+    if let Some(parent) = path.parent() {
+        sync_dir(parent);
+    }
     Ok(())
+}
+
+/// Copies `source` to `destination` and calls `sync_all()` on the writable
+/// destination handle (Windows `FlushFileBuffers` requires `GENERIC_WRITE`).
+fn copy_and_sync_file(source: &Path, destination: &Path) -> io::Result<()> {
+    let mut reader = File::open(source)?;
+    let mut writer = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(destination)?;
+    io::copy(&mut reader, &mut writer)?;
+    writer.sync_all()
+}
+
+fn sync_dir(dir: &Path) {
+    #[cfg(unix)]
+    if let Ok(handle) = File::open(dir) {
+        let _ = handle.sync_all();
+    }
+    #[cfg(not(unix))]
+    let _ = dir;
 }
 
 /// How long [`save`] waits for another writer before giving up. Contention
@@ -1063,26 +1105,35 @@ pub fn save(
 pub const LOCK_WAIT: Duration = Duration::from_millis(500);
 const LOCK_POLL: Duration = Duration::from_millis(10);
 
-fn acquire_write_lock(
-    lock: &mut fd_lock::RwLock<File>,
-) -> io::Result<fd_lock::RwLockWriteGuard<'_, File>> {
+struct SettingsFileLock(File);
+
+impl Drop for SettingsFileLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
+fn acquire_write_lock(path: &Path) -> io::Result<SettingsFileLock> {
+    let lock_file = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(lock_path(path))?;
     let deadline = Instant::now() + LOCK_WAIT;
     loop {
-        let busy = match lock.try_write() {
-            Ok(_) => false,
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => true,
-            Err(error) => return Err(error),
-        };
-        if !busy {
-            return lock.try_write();
+        match lock_file.try_lock() {
+            Ok(()) => return Ok(SettingsFileLock(lock_file)),
+            Err(fs::TryLockError::WouldBlock) => {
+                if Instant::now() >= deadline {
+                    return Err(io::Error::new(
+                        io::ErrorKind::WouldBlock,
+                        "another process is writing the settings file",
+                    ));
+                }
+                std::thread::sleep(LOCK_POLL);
+            }
+            Err(fs::TryLockError::Error(error)) => return Err(error),
         }
-        if Instant::now() >= deadline {
-            return Err(io::Error::new(
-                io::ErrorKind::WouldBlock,
-                "another process is writing the settings file",
-            ));
-        }
-        std::thread::sleep(LOCK_POLL);
     }
 }
 
@@ -1109,10 +1160,13 @@ fn quarantine_path(path: &Path) -> PathBuf {
     if !first.exists() {
         return first;
     }
-    (1u32..)
-        .map(|n| with_suffix(path, &format!("corrupt-{seconds}-{n}")))
-        .find(|candidate| !candidate.exists())
-        .expect("an unused quarantine name exists")
+    for n in 1u64..=u64::MAX {
+        let candidate = with_suffix(path, &format!("corrupt-{seconds}-{n}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    with_suffix(path, &format!("corrupt-{seconds}-{}", std::process::id()))
 }
 
 fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
@@ -1513,5 +1567,41 @@ mod tests {
         assert!(settings.preserve_metadata);
         assert_eq!(settings.out_dir.as_deref(), Some("/keep/me"));
         assert_eq!(settings.overwrite, OverwriteMode::Overwrite);
+    }
+
+    #[test]
+    fn load_does_not_disturb_in_flight_temp_while_write_lock_is_held() {
+        let dir = temp_dir("locked-temp");
+        let path = dir.join("settings.json");
+        fs::write(
+            &path,
+            serde_json::to_vec(&json!({"settings": {"quality": 42, "conversionPolicyVersion": 2}}))
+                .unwrap(),
+        )
+        .unwrap();
+        let tmp = temp_path(&path);
+        fs::write(&tmp, b"{\"settings\": {\"in_flight").unwrap();
+
+        let holder = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(lock_path(&path))
+            .unwrap();
+        holder.try_lock().unwrap();
+
+        let loaded = load(&path, AppLocale::EnUs).unwrap();
+        assert_eq!(loaded.settings.quality, 42);
+        assert!(
+            tmp.exists(),
+            "in-flight temp file must not be deleted while writer holds lock"
+        );
+        drop(holder);
+
+        // Once the lock is released, a subsequent load cleans up the partial temp file.
+        let reloaded = load(&path, AppLocale::EnUs).unwrap();
+        assert_eq!(reloaded.settings.quality, 42);
+        assert!(!tmp.exists());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

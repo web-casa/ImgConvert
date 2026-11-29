@@ -52,9 +52,27 @@ fn paths_from_uri_list(uri_list: Vec<u8>) -> Vec<PathBuf> {
 	uri_list
 		.split(|char| *char == b'\n')
 		.map(|line| line.strip_suffix(b"\r").unwrap_or(line))
+		.filter(|line| !line.is_empty() && !line.starts_with(b"#"))
 		.filter_map(|line| line.strip_prefix(b"file://"))
-		.map(|s| s.strip_prefix(b"localhost").filter(|path| path.starts_with(b"/")).unwrap_or(s))
-		.map(|s| PathBuf::from(std::ffi::OsString::from_vec(percent_decode(s).collect())))
+		.filter_map(|rest| {
+			if rest.starts_with(b"/") {
+				Some(rest)
+			} else if rest.len() > b"localhost".len()
+				&& rest[..b"localhost".len()].eq_ignore_ascii_case(b"localhost")
+				&& rest[b"localhost".len()] == b'/'
+			{
+				Some(&rest[b"localhost".len()..])
+			} else {
+				None
+			}
+		})
+		.filter_map(|s| {
+			let decoded: Vec<u8> = percent_decode(s).collect();
+			if decoded.contains(&0) {
+				return None;
+			}
+			Some(PathBuf::from(std::ffi::OsString::from_vec(decoded)))
+		})
 		.collect()
 }
 
@@ -485,14 +503,64 @@ mod tests {
 
 #[cfg(test)]
 mod imgconvert_uri_regressions {
-    use super::*;
+	use super::*;
 
-    #[test]
-    fn uri_list_preserves_non_utf8_and_encoded_trailing_carriage_return() {
-        let paths = paths_from_uri_list(b"file:///tmp/invalid-%FF.png\r\nfile:///tmp/photo.png%0D\r\nfile://localhost/tmp/local.png\r\n".to_vec());
-        assert_eq!(paths.len(), 3);
-        assert_eq!(paths[0].as_os_str().as_bytes(), b"/tmp/invalid-\xff.png");
-        assert_eq!(paths[1].as_os_str().as_bytes(), b"/tmp/photo.png\r");
-        assert_eq!(paths[2], PathBuf::from("/tmp/local.png"));
-    }
+	#[test]
+	fn uri_list_preserves_non_utf8_and_encoded_trailing_carriage_return() {
+		let paths = paths_from_uri_list(
+			b"file:///tmp/invalid-%FF.png\r\nfile:///tmp/photo.png%0D\r\nfile://localhost/tmp/local.png\r\n"
+				.to_vec(),
+		);
+		assert_eq!(paths.len(), 3);
+		assert_eq!(paths[0].as_os_str().as_bytes(), b"/tmp/invalid-\xff.png");
+		assert_eq!(paths[1].as_os_str().as_bytes(), b"/tmp/photo.png\r");
+		assert_eq!(paths[2], PathBuf::from("/tmp/local.png"));
+	}
+
+	#[test]
+	fn uri_list_rejects_remote_hosts_comments_non_file_schemes_and_nuls() {
+		let paths = paths_from_uri_list(
+			b"# file:///tmp/commented.png\r\nhttps://example.com/a.png\r\nfile://evil.example/share/a.png\r\nfile://localhost\r\nfile:///tmp/nul%00.png\r\nfile://LOCALHOST/tmp/ok.png\r\n"
+				.to_vec(),
+		);
+		assert_eq!(paths, vec![PathBuf::from("/tmp/ok.png")]);
+	}
+
+	#[cfg(feature = "image-data")]
+	#[test]
+	fn clipboard_image_decoder_rejects_decompression_bomb_header_before_allocating() {
+		// Minimal PNG signature + IHDR chunk claiming 10_000 x 10_000 (100 MP > 64 MP cap).
+		let mut png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+		// Length = 13
+		png.extend_from_slice(&13u32.to_be_bytes());
+		let mut ihdr = Vec::with_capacity(17);
+		ihdr.extend_from_slice(b"IHDR");
+		ihdr.extend_from_slice(&10_000u32.to_be_bytes());
+		ihdr.extend_from_slice(&10_000u32.to_be_bytes());
+		ihdr.extend_from_slice(&[8, 6, 0, 0, 0]); // 8-bit RGBA
+		let crc = png_crc32(&ihdr);
+		png.extend_from_slice(&ihdr);
+		png.extend_from_slice(&crc.to_be_bytes());
+		// Minimal IEND
+		png.extend_from_slice(&0u32.to_be_bytes());
+		png.extend_from_slice(b"IEND");
+		png.extend_from_slice(&0xAE42_6082u32.to_be_bytes());
+
+		let err = crate::common::decode_limited_image(&png, Some(image::ImageFormat::Png))
+			.expect_err("100 MP PNG header must be rejected before pixel allocation");
+		assert!(matches!(err, Error::ConversionFailure));
+	}
+
+	#[cfg(feature = "image-data")]
+	fn png_crc32(bytes: &[u8]) -> u32 {
+		let mut crc = 0xFFFF_FFFFu32;
+		for &b in bytes {
+			crc ^= u32::from(b);
+			for _ in 0..8 {
+				let mask = (crc & 1).wrapping_neg();
+				crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
+			}
+		}
+		!crc
+	}
 }

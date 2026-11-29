@@ -1230,9 +1230,13 @@ fn temp_file(out: &Path) -> Result<(PathBuf, File), ConversionError> {
             .map(|duration| duration.as_nanos())
             .unwrap_or(0);
         let tmp = parent.join(format!(".imgconvert-{pid}-{nanos}-{counter}.tmp"));
-        write_journal::note_tmp(&tmp);
         match OpenOptions::new().write(true).create_new(true).open(&tmp) {
-            Ok(file) => return Ok((tmp, file)),
+            Ok(file) => {
+                // Record only the path that was actually created, avoiding stale
+                // Tmp records from AlreadyExists retries.
+                write_journal::note_tmp(&tmp);
+                return Ok((tmp, file));
+            }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(output_io_error("无法创建临时文件", out, &e)),
         }
@@ -1345,18 +1349,23 @@ where
     match rename(tmp, out) {
         Ok(()) => Ok(cleanup_output_backup(&backup)),
         Err(rename_error) => {
-            let cleanup = cleanup_partial_note(tmp);
             let detail = output_io_error("无法写入输出文件", out, &rename_error);
             match rename(&backup, out) {
-                Ok(()) => Err(detail.append(&format!("; 原文件已恢复{cleanup}"))),
-                Err(restore_error) => Err({
-                    write_journal::retain_current();
-                    detail
+                Ok(()) => {
+                    let cleanup = cleanup_partial_note(tmp);
+                    Err(detail.append(&format!("; 原文件已恢复{cleanup}")))
                 }
-                .append(&format!(
-                    "; 无法恢复原文件，备份位于 {}: {restore_error}{cleanup}",
-                    backup.display()
-                ))),
+                Err(restore_error) => {
+                    // Keep `tmp` alongside `backup` and retain the journal entry so
+                    // next-startup recovery sees positive proof that the new output was
+                    // never placed and never deletes the user's only backup.
+                    write_journal::retain_current();
+                    Err(detail.append(&format!(
+                        "; 无法恢复原文件，备份位于 {}，临时输出保留于 {}: {restore_error}",
+                        backup.display(),
+                        tmp.display()
+                    )))
+                }
             }
         }
     }
@@ -1378,6 +1387,7 @@ fn cleanup_output_backup(backup: &Path) -> Option<ConvertWarning> {
         Ok(()) => None,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(error) => {
+            write_journal::retain_current();
             eprintln!(
                 "ImgConvert wrote the new output, but could not remove the previous-output backup {}: {error}",
                 backup.display()
@@ -1469,10 +1479,14 @@ fn write_new_output(out: &Path, bytes: &[u8]) -> Result<Option<ConvertWarning>, 
             let detail = conversion_error_for_commit(out, &error);
             Err(match fs::remove_file(&tmp) {
                 Ok(()) => detail,
-                Err(cleanup) => detail.append(&format!(
-                    "; 尝试清理临时文件 {} 失败: {cleanup}",
-                    tmp.display()
-                )),
+                Err(cleanup) if cleanup.kind() == std::io::ErrorKind::NotFound => detail,
+                Err(cleanup) => {
+                    write_journal::retain_current();
+                    detail.append(&format!(
+                        "; 尝试清理临时文件 {} 失败: {cleanup}",
+                        tmp.display()
+                    ))
+                }
             })
         }
     }
@@ -1502,7 +1516,10 @@ fn cleanup_partial_note(path: &Path) -> String {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             format!("; 半成品已不存在 {}", path.display())
         }
-        Err(e) => format!("; 尝试清理半成品 {} 失败: {e}", path.display()),
+        Err(e) => {
+            write_journal::retain_current();
+            format!("; 尝试清理半成品 {} 失败: {e}", path.display())
+        }
     }
 }
 
@@ -1961,8 +1978,12 @@ fn convert_pdf(
                 count: rendered.warning_count,
             });
         }
-        ensure_pdf_page_time_remaining(timeout, page_started, *page_index, converted_output_count)?;
-        let remaining = timeout.and_then(|limit| limit.checked_sub(page_started.elapsed()));
+        let remaining = ensure_pdf_page_time_remaining(
+            timeout,
+            page_started,
+            *page_index,
+            converted_output_count,
+        )?;
         let workflow = imgconvert_core::convert_image_workflow_with_control(
             rendered.image,
             target,
@@ -2047,15 +2068,18 @@ fn ensure_pdf_page_time_remaining(
     started: Instant,
     page_index: usize,
     completed: usize,
-) -> Result<(), ConversionError> {
-    if timeout.is_some_and(|limit| started.elapsed() >= limit) {
-        return Err(pdf_partial_error(
+) -> Result<Option<Duration>, ConversionError> {
+    let Some(limit) = timeout else {
+        return Ok(None);
+    };
+    match limit.checked_sub(started.elapsed()) {
+        Some(remaining) if !remaining.is_zero() => Ok(Some(remaining)),
+        _ => Err(pdf_partial_error(
             page_index,
             completed,
             "此页面转换超过时间限制",
-        ));
+        )),
     }
-    Ok(())
 }
 
 fn pdf_partial_error(page_index: usize, completed: usize, detail: &str) -> ConversionError {
@@ -3131,11 +3155,8 @@ fn apply_batch_event(
         BatchProgressEvent::FileError { .. } => summary.failed += 1,
         _ => {}
     }
-    if matches!(event, BatchProgressEvent::FileFinished { .. }) {
-        let index = match &event {
-            BatchProgressEvent::FileFinished { index, .. } => *index,
-            _ => unreachable!(),
-        };
+    if let BatchProgressEvent::FileFinished { index, .. } = &event {
+        let index = *index;
         send_progress(
             progress,
             BatchProgressEvent::FileProgress {
@@ -5068,11 +5089,32 @@ pub(crate) mod tests {
         let backup = backup.unwrap();
         assert!(error.detail.contains("无法恢复原文件"));
         assert!(error.detail.contains(&backup.to_string_lossy().to_string()));
+        assert!(error.detail.contains(&tmp.to_string_lossy().to_string()));
         assert!(!out.exists());
-        assert!(!tmp.exists());
+        assert!(
+            tmp.exists(),
+            "tmp must be retained when restore fails so journal recovery never misclassifies backup as stale"
+        );
         assert_eq!(fs::read(&backup).unwrap(), b"old");
 
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn pdf_page_timeout_never_degrades_to_unbounded_none() {
+        let started = Instant::now();
+        assert_eq!(
+            ensure_pdf_page_time_remaining(None, started, 0, 0).unwrap(),
+            None
+        );
+        assert!(
+            ensure_pdf_page_time_remaining(Some(Duration::from_secs(60)), started, 0, 0)
+                .unwrap()
+                .is_some()
+        );
+        let expired =
+            ensure_pdf_page_time_remaining(Some(Duration::ZERO), started, 2, 1).unwrap_err();
+        assert!(expired.detail.contains("超过时间限制"));
     }
 
     #[test]

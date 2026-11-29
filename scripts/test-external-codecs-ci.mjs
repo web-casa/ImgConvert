@@ -10,6 +10,7 @@ const tempParent = join(root, "target");
 mkdirSync(tempParent, { recursive: true });
 const tempRoot = mkdtempSync(join(tempParent, "external-codecs-ci-"));
 const platformSrc = resolve(root, "crates", "imgconvert-platform", "src");
+const atomicOutputPath = join(platformSrc, "atomic_output.rs");
 const externalCodecsPath = join(platformSrc, "external_codecs.rs");
 const windowsSystemCodecsPath = join(platformSrc, "windows_system_codecs.rs");
 
@@ -39,16 +40,22 @@ path = "lib.rs"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61.3", features = [
   "Win32_Foundation",
   "Win32_Graphics_Imaging",
+  "Win32_Storage_FileSystem",
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
+  "Win32_UI_Shell",
 ] }
 `,
   );
 
+  const atomicOutput = readFileSync(atomicOutputPath, "utf8").replace(/^\/\/!/gm, "//");
   const source = readFileSync(externalCodecsPath, "utf8")
     .replace(/^\/\/!/gm, "//")
     .replace(
@@ -142,6 +149,8 @@ pub mod imgconvert_core {
     }
 }
 
+#[path = "atomic_output.rs"]
+pub mod atomic_output;
 pub mod external_codecs {
 ${source}
 }
@@ -150,6 +159,7 @@ ${source}
 pub mod windows_system_codecs;
 `,
   );
+  writeFileSync(join(tempRoot, "atomic_output.rs"), atomicOutput);
   writeFileSync(join(tempRoot, "windows_system_codecs.rs"), windowsSystemCodecs);
 
   run("cargo", ["test", "--lib", "--", "--nocapture"]);
