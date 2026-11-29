@@ -154,13 +154,12 @@ fn base36(mut value: u128) -> String {
     if value == 0 {
         return "0".to_string();
     }
-    let mut out = Vec::new();
+    let mut digits = Vec::new();
     while value > 0 {
-        out.push(DIGITS[(value % 36) as usize]);
+        digits.push(DIGITS[(value % 36) as usize] as char);
         value /= 36;
     }
-    out.reverse();
-    String::from_utf8(out).expect("base36 digits are ASCII")
+    digits.into_iter().rev().collect()
 }
 
 #[cfg(test)]

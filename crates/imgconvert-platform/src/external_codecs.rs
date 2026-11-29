@@ -51,7 +51,7 @@ const DISABLE_EXTERNAL_CODECS_ENV: &str = "IMGCONVERT_DISABLE_EXTERNAL_CODECS";
 #[cfg(target_os = "linux")]
 const ALLOW_FLATPAK_CODEC_EXTENSIONS_ENV: &str = "IMGCONVERT_ALLOW_FLATPAK_CODEC_EXTENSIONS";
 #[cfg(target_os = "linux")]
-const FLATPAK_CODEC_EXTENSION_DIR_ENV: &str = "IMGCONVERT_FLATPAK_CODEC_EXTENSION_DIR";
+const FLATPAK_INFO_PATH: &str = "/.flatpak-info";
 const FLATPAK_CODEC_EXTENSION_DIR_DEFAULT: &str = "/app/extensions/codecs";
 const HEIC_MANIFEST_NAME: &str = "imgconvert-codec-heic.json";
 const PLUGIN_PROTOCOL_VERSION: u32 = 1;
@@ -662,15 +662,14 @@ impl WorkDir {
 
 #[cfg(windows)]
 fn heic_workdir_base() -> Result<PathBuf, String> {
-    let local_app_data = env::var_os("LOCALAPPDATA")
-        .ok_or_else(|| "LOCALAPPDATA 未设置,无法创建私有 HEIC 临时目录".to_string())?;
-    let base = PathBuf::from(local_app_data)
-        .join("ImgConvert")
-        .join("Temp")
-        .join("heic");
+    use windows::Win32::UI::Shell::FOLDERID_LocalAppData;
+
+    let local_app_data = windows_known_folder_path(&FOLDERID_LocalAppData)
+        .ok_or_else(|| "无法解析 LocalAppData 已知目录,无法创建私有 HEIC 临时目录".to_string())?;
+    let base = local_app_data.join("ImgConvert").join("Temp").join("heic");
     if !base.is_absolute() {
         return Err(format!(
-            "LOCALAPPDATA 不是绝对路径,无法创建私有 HEIC 临时目录: {}",
+            "LocalAppData 不是绝对路径,无法创建私有 HEIC 临时目录: {}",
             base.display()
         ));
     }
@@ -915,22 +914,12 @@ fn plugin_search_entries() -> Vec<PluginSearchDir> {
     }
 
     #[cfg(windows)]
-    if let Some(local_app_data) = env::var_os("LOCALAPPDATA") {
+    if let Some(local_app_data) =
+        windows_known_folder_path(&windows::Win32::UI::Shell::FOLDERID_LocalAppData)
+    {
         dirs.push(PluginSearchDir {
-            source: "LOCALAPPDATA",
-            path: PathBuf::from(local_app_data)
-                .join("ImgConvert")
-                .join("codecs"),
-        });
-    }
-
-    #[cfg(windows)]
-    if let Some(program_data) = env::var_os("PROGRAMDATA") {
-        dirs.push(PluginSearchDir {
-            source: "PROGRAMDATA",
-            path: PathBuf::from(program_data)
-                .join("ImgConvert")
-                .join("codecs"),
+            source: "LocalAppData",
+            path: local_app_data.join("ImgConvert").join("codecs"),
         });
     }
 
@@ -1511,12 +1500,20 @@ fn disable_external_codecs_value(value: Option<&str>) -> bool {
 fn flatpak_codec_extensions_enabled() -> bool {
     #[cfg(target_os = "linux")]
     {
-        truthy_env_value(env::var(ALLOW_FLATPAK_CODEC_EXTENSIONS_ENV).ok().as_deref())
+        flatpak_codec_extensions_enabled_in(
+            Path::new(FLATPAK_INFO_PATH).is_file(),
+            env::var(ALLOW_FLATPAK_CODEC_EXTENSIONS_ENV).ok().as_deref(),
+        )
     }
     #[cfg(not(target_os = "linux"))]
     {
         false
     }
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn flatpak_codec_extensions_enabled_in(in_flatpak_sandbox: bool, allow_env: Option<&str>) -> bool {
+    in_flatpak_sandbox && truthy_env_value(allow_env)
 }
 
 fn truthy_env_value(value: Option<&str>) -> bool {
@@ -1537,14 +1534,6 @@ fn flatpak_codec_extension_search_entries() -> Vec<PluginSearchDir> {
     flatpak_codec_extension_search_entries_for(flatpak_codec_extension_root())
 }
 
-#[cfg(target_os = "linux")]
-fn flatpak_codec_extension_root() -> PathBuf {
-    env::var_os(FLATPAK_CODEC_EXTENSION_DIR_ENV)
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(FLATPAK_CODEC_EXTENSION_DIR_DEFAULT))
-}
-
-#[cfg(not(target_os = "linux"))]
 fn flatpak_codec_extension_root() -> PathBuf {
     PathBuf::from(FLATPAK_CODEC_EXTENSION_DIR_DEFAULT)
 }
@@ -1619,26 +1608,45 @@ fn is_trusted_path_dir(_dir: &Path) -> bool {
 }
 
 #[cfg(windows)]
+fn windows_known_folder_path(folder_id: &windows::core::GUID) -> Option<PathBuf> {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+
+    // SAFETY: SHGetKnownFolderPath allocates a NUL-terminated UTF-16 buffer with CoTaskMem
+    // on success; we copy it into an owned PathBuf and unconditionally release it.
+    let raw = unsafe { SHGetKnownFolderPath(folder_id, KF_FLAG_DEFAULT, None) }.ok()?;
+    if raw.is_null() {
+        return None;
+    }
+    let path = {
+        let wide = unsafe { raw.as_wide() };
+        PathBuf::from(OsString::from_wide(wide))
+    };
+    unsafe { CoTaskMemFree(Some(raw.0.cast())) };
+    (!path.as_os_str().is_empty()).then_some(path)
+}
+
+#[cfg(windows)]
 fn windows_trusted_install_roots() -> Vec<PathBuf> {
+    use windows::Win32::UI::Shell::{
+        FOLDERID_LocalAppData, FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX64,
+        FOLDERID_ProgramFilesX86,
+    };
+
     let mut roots = Vec::new();
-    for key in ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"] {
-        if let Some(path) = env::var_os(key) {
-            roots.push(PathBuf::from(path));
+    for folder_id in [
+        &FOLDERID_ProgramFiles,
+        &FOLDERID_ProgramFilesX64,
+        &FOLDERID_ProgramFilesX86,
+    ] {
+        if let Some(path) = windows_known_folder_path(folder_id) {
+            roots.push(path);
         }
     }
-    if let Some(program_data) = env::var_os("PROGRAMDATA") {
-        roots.push(
-            PathBuf::from(program_data)
-                .join("ImgConvert")
-                .join("codecs"),
-        );
-    }
-    if let Some(local_app_data) = env::var_os("LOCALAPPDATA") {
-        roots.push(
-            PathBuf::from(local_app_data)
-                .join("ImgConvert")
-                .join("codecs"),
-        );
+    if let Some(local_app_data) = windows_known_folder_path(&FOLDERID_LocalAppData) {
+        roots.push(local_app_data.join("ImgConvert").join("codecs"));
     }
     roots
         .into_iter()
@@ -1663,8 +1671,11 @@ fn normalize_windows_path(path: &Path) -> String {
 
 #[cfg(unix)]
 fn has_unsafe_write_bit(metadata: &fs::Metadata) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    metadata.permissions().mode() & 0o022 != 0
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let euid = unsafe { libc::geteuid() };
+    let owner_uid = metadata.uid();
+    let untrusted_owner = owner_uid != 0 && owner_uid != euid;
+    untrusted_owner || (metadata.permissions().mode() & 0o022 != 0)
 }
 
 #[cfg(not(unix))]
@@ -1677,7 +1688,8 @@ fn has_unsafe_writable_ancestor(dir: &Path) -> bool {
     dir.ancestors().any(|ancestor| {
         fs::metadata(ancestor)
             .map(|metadata| has_unsafe_write_bit(&metadata))
-            .unwrap_or(false)
+            // Fail closed if an ancestor cannot be inspected (e.g. EACCES / ENOENT).
+            .unwrap_or(true)
     })
 }
 
@@ -1742,23 +1754,66 @@ fn has_execute_bit(_metadata: &fs::Metadata) -> bool {
     true
 }
 
+/// Ensures paths substituted into external helper argv can never be parsed as
+/// leading-dash CLI flags (e.g. `-evil.heic`).
+fn safe_helper_path_arg(path: &Path) -> PathBuf {
+    if path.is_absolute() {
+        return path.to_path_buf();
+    }
+    if let Ok(canonical) = fs::canonicalize(path) {
+        return canonical;
+    }
+    Path::new(".").join(path)
+}
+
+struct HelperChildGuard {
+    child: Option<Child>,
+}
+
+impl HelperChildGuard {
+    fn new(child: Child) -> Self {
+        Self { child: Some(child) }
+    }
+
+    fn as_mut(&mut self) -> Option<&mut Child> {
+        self.child.as_mut()
+    }
+
+    fn take(&mut self) -> Option<Child> {
+        self.child.take()
+    }
+}
+
+impl Drop for HelperChildGuard {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            terminate_helper_process_tree(&mut child);
+        }
+    }
+}
+
 fn run_decode_helper(
     helper: &Helper,
     input: &Path,
     output: &Path,
     metadata_output: Option<&Path>,
 ) -> Result<String, String> {
+    let safe_input = safe_helper_path_arg(input);
+    let safe_output = safe_helper_path_arg(output);
+    let safe_metadata = metadata_output.map(safe_helper_path_arg);
+
     let mut command = Command::new(&helper.path);
     for arg in &helper.args {
         match arg.as_str() {
             ARG_INPUT => {
-                command.arg(input);
+                command.arg(&safe_input);
             }
             ARG_OUTPUT => {
-                command.arg(output);
+                command.arg(&safe_output);
             }
             ARG_METADATA => {
-                let metadata_output = metadata_output
+                let metadata_output = safe_metadata
+                    .as_deref()
                     .ok_or_else(|| "HEIC helper metadata sidecar path 未配置".to_string())?;
                 command.arg(metadata_output);
             }
@@ -1775,7 +1830,7 @@ fn run_decode_helper(
     #[cfg(unix)]
     command.process_group(0);
     let mut attempts = 0;
-    let mut child = loop {
+    let child = loop {
         match command.spawn() {
             Ok(child) => break child,
             Err(error) if error.raw_os_error() == Some(26) && attempts < 3 => {
@@ -1791,29 +1846,39 @@ fn run_decode_helper(
             }
         }
     };
+    let mut child_guard = HelperChildGuard::new(child);
 
-    let stderr = child
-        .stderr
-        .take()
+    let stderr = child_guard
+        .as_mut()
+        .and_then(|child| child.stderr.take())
         .ok_or_else(|| "无法读取 HEIC helper stderr 管道".to_string())?;
     let stderr_reader = spawn_capped_reader(stderr, MAX_HEIC_HELPER_STDERR_BYTES);
 
     let started = std::time::Instant::now();
     #[cfg(unix)]
     let status = loop {
-        if helper_exited_without_reaping(child.id())
+        let pid = child_guard
+            .as_mut()
+            .map(|child| child.id())
+            .ok_or_else(|| "HEIC helper 进程状态丢失".to_string())?;
+        if helper_exited_without_reaping(pid)
             .map_err(|error| format!("等待 HEIC helper 失败: {error}"))?
         {
             // Keep the exited group leader as a zombie until the group has
             // been terminated. Its PID therefore cannot be reused between
             // observing completion and sending SIGKILL to the process group.
-            terminate_remaining_helper_process_group(child.id());
+            terminate_remaining_helper_process_group(pid);
+            let mut child = child_guard
+                .take()
+                .ok_or_else(|| "HEIC helper 进程状态丢失".to_string())?;
             break child
                 .wait()
                 .map_err(|error| format!("回收 HEIC helper 失败: {error}"))?;
         }
         if started.elapsed() >= HEIC_DECODE_TIMEOUT {
-            terminate_helper_process_tree(&mut child);
+            if let Some(mut child) = child_guard.take() {
+                terminate_helper_process_tree(&mut child);
+            }
             let stderr = join_capped_reader(stderr_reader);
             return Err(format!(
                 "HEIC helper {} 解码超时({}s){}",
@@ -1827,14 +1892,19 @@ fn run_decode_helper(
 
     #[cfg(not(unix))]
     let status = loop {
-        if let Some(status) = child
+        let maybe_status = child_guard
+            .as_mut()
+            .ok_or_else(|| "HEIC helper 进程状态丢失".to_string())?
             .try_wait()
-            .map_err(|error| format!("等待 HEIC helper 失败: {error}"))?
-        {
+            .map_err(|error| format!("等待 HEIC helper 失败: {error}"))?;
+        if let Some(status) = maybe_status {
+            let _ = child_guard.take();
             break status;
         }
         if started.elapsed() >= HEIC_DECODE_TIMEOUT {
-            terminate_helper_process_tree(&mut child);
+            if let Some(mut child) = child_guard.take() {
+                terminate_helper_process_tree(&mut child);
+            }
             let stderr = join_capped_reader(stderr_reader);
             return Err(format!(
                 "HEIC helper {} 解码超时({}s){}",
@@ -1893,20 +1963,26 @@ fn terminate_remaining_helper_process_group(pid: u32) {
 fn helper_exited_without_reaping(pid: u32) -> std::io::Result<bool> {
     let pid = libc::id_t::try_from(pid)
         .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidInput, "invalid child PID"))?;
-    let mut info = std::mem::MaybeUninit::<libc::siginfo_t>::zeroed();
-    let result = unsafe {
-        libc::waitid(
-            libc::P_PID,
-            pid,
-            info.as_mut_ptr(),
-            libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
-        )
-    };
-    if result != 0 {
-        return Err(std::io::Error::last_os_error());
+    loop {
+        let mut info = std::mem::MaybeUninit::<libc::siginfo_t>::zeroed();
+        let result = unsafe {
+            libc::waitid(
+                libc::P_PID,
+                pid,
+                info.as_mut_ptr(),
+                libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
+            )
+        };
+        if result != 0 {
+            let error = std::io::Error::last_os_error();
+            if error.kind() == std::io::ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(error);
+        }
+        let info = unsafe { info.assume_init() };
+        return Ok(unsafe { info.si_pid() } != 0);
     }
-    let info = unsafe { info.assume_init() };
-    Ok(unsafe { info.si_pid() } != 0)
 }
 
 #[cfg(unix)]
@@ -2198,7 +2274,8 @@ mod tests {
 
     #[cfg(windows)]
     fn windows_local_codec_test_dir(name: &str) -> PathBuf {
-        PathBuf::from(env::var_os("LOCALAPPDATA").unwrap())
+        windows_known_folder_path(&windows::Win32::UI::Shell::FOLDERID_LocalAppData)
+            .expect("LocalAppData known folder")
             .join("ImgConvert")
             .join("codecs")
             .join(format!(
@@ -2555,7 +2632,8 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn workdir_uses_local_app_data_on_windows() {
-        let local_app_data = PathBuf::from(env::var_os("LOCALAPPDATA").unwrap());
+        let local_app_data =
+            windows_known_folder_path(&windows::Win32::UI::Shell::FOLDERID_LocalAppData).unwrap();
         let expected_base = local_app_data.join("ImgConvert").join("Temp").join("heic");
 
         let workdir = WorkDir::new().unwrap();
@@ -2982,5 +3060,52 @@ printf '{"version":1,"icc":"icc.bin","exif":"exif.bin","xmp":"xmp.bin","iptc":"i
 }}"#
         );
         fs::write(dir.join(HEIC_MANIFEST_NAME), manifest).unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn unsafe_ancestor_check_fails_closed_when_metadata_is_unreadable() {
+        let root = unique_manifest_test_dir("unreadable-ancestor");
+        let nested = root.join("inner").join("bin");
+        fs::create_dir_all(&nested).unwrap();
+
+        // Missing path under an existing tree fails closed.
+        assert!(has_unsafe_writable_ancestor(&root.join("missing/bin")));
+
+        // Chmod 000 ancestor fails closed for non-root users (EACCES).
+        if unsafe { libc::geteuid() } != 0 {
+            set_mode(&root, 0o000);
+            let result = has_unsafe_writable_ancestor(&nested);
+            set_mode(&root, 0o700);
+            assert!(
+                result,
+                "uninspectable ancestor directory must fail closed as unsafe"
+            );
+        }
+
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn flatpak_extensions_require_flatpak_sandbox_and_locked_root() {
+        assert!(!flatpak_codec_extensions_enabled_in(false, Some("1")));
+        assert!(!flatpak_codec_extensions_enabled_in(true, Some("0")));
+        assert!(flatpak_codec_extensions_enabled_in(true, Some("1")));
+        assert_eq!(
+            flatpak_codec_extension_root(),
+            PathBuf::from(FLATPAK_CODEC_EXTENSION_DIR_DEFAULT)
+        );
+    }
+
+    #[test]
+    fn safe_helper_path_arg_prevents_leading_dash_option_injection() {
+        let arg = safe_helper_path_arg(Path::new("-evil-flag.heic"));
+        assert!(
+            !arg.to_string_lossy().starts_with('-'),
+            "relative leading-dash path must not start with '-': {}",
+            arg.display()
+        );
+        let abs = Path::new("/tmp/-evil-flag.heic");
+        assert_eq!(safe_helper_path_arg(abs), abs);
     }
 }

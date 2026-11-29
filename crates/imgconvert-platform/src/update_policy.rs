@@ -45,6 +45,27 @@ fn version(value: &str) -> Result<[u32; 3], UpdatePolicyError> {
     Ok(result)
 }
 
+/// Parses a host OS/kernel version string, stripping distribution/build suffixes
+/// after `-` or `+` and allowing up to 4 dotted numeric segments (e.g. WSL2
+/// `5.15.153.1-microsoft-standard-WSL2` or Debian `6.8.0+deb13`).
+fn parse_host_version(value: &str) -> Result<[u32; 4], UpdatePolicyError> {
+    let base = value.split(['-', '+']).next().unwrap_or("");
+    let parts: Vec<_> = base.split('.').collect();
+    if parts.is_empty() || parts.len() > 4 {
+        return Err(UpdatePolicyError::InvalidVersion);
+    }
+    let mut result = [0; 4];
+    for (ix, part) in parts.iter().enumerate() {
+        if part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(UpdatePolicyError::InvalidVersion);
+        }
+        result[ix] = part
+            .parse()
+            .map_err(|_| UpdatePolicyError::InvalidVersion)?;
+    }
+    Ok(result)
+}
+
 /// Legacy 0.3.x updates do not require a Vulkan-capable GPUI host.
 pub fn requires_gpui_guard(release: &str) -> Result<bool, UpdatePolicyError> {
     let value = release
@@ -80,7 +101,8 @@ pub fn validate(
     if required < floor {
         return Err(UpdatePolicyError::BaselineLowered);
     }
-    if version(host_version)? < required {
+    let required_quad = [required[0], required[1], required[2], 0];
+    if parse_host_version(host_version)? < required_quad {
         return Err(UpdatePolicyError::SystemTooOld {
             os: os.into(),
             minimum: minimum.into(),
@@ -112,12 +134,7 @@ pub fn validate_on_host(manifest: &Value) -> Result<(), UpdatePolicyError> {
         // SAFETY: successful uname produced a NUL-terminated release buffer.
         let info = unsafe { info.assume_init() };
         let release = unsafe { std::ffi::CStr::from_ptr(info.release.as_ptr()) };
-        release
-            .to_string_lossy()
-            .split('-')
-            .next()
-            .unwrap_or("")
-            .to_string()
+        release.to_string_lossy().into_owned()
     };
     #[cfg(not(target_os = "linux"))]
     let host = os_info::get().version().to_string();
@@ -199,5 +216,14 @@ mod tests {
         assert!(requires_gpui_guard("v0.4.0-beta.1").unwrap());
         assert!(requires_gpui_guard("1.0.0").unwrap());
         assert!(requires_gpui_guard("bad").is_err());
+    }
+
+    #[test]
+    fn host_version_accepts_four_part_wsl2_and_plus_suffix_kernels() {
+        let value = json!({"minimum_system_version":{"linux":"5.15.153"}});
+        assert!(validate(&value, "linux", "5.15.153.1-microsoft-standard-WSL2", true).is_ok());
+        assert!(validate(&value, "linux", "6.8.0+deb13", true).is_ok());
+        assert!(validate(&value, "linux", "5.15.152.9-microsoft-standard-WSL2", true).is_err());
+        assert!(validate(&value, "linux", "6.8.0.1.2", true).is_err());
     }
 }

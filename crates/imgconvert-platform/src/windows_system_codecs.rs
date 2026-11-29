@@ -121,16 +121,16 @@ mod platform {
 
 #[cfg(target_os = "windows")]
 mod platform {
-    use std::ffi::OsStr;
     use std::fs::{self, File};
     use std::io::Read;
-    use std::os::windows::ffi::OsStrExt;
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
 
     use windows::core::{IUnknown, Interface, PCWSTR, PWSTR};
-    use windows::Win32::Foundation::{GENERIC_READ, RPC_E_CHANGED_MODE, S_FALSE, S_OK};
+    use windows::Win32::Foundation::{
+        GENERIC_READ, GENERIC_WRITE, RPC_E_CHANGED_MODE, S_FALSE, S_OK,
+    };
     use windows::Win32::Graphics::Imaging::{
         CLSID_WICImagingFactory, GUID_ContainerFormatHeif, GUID_ContainerFormatPng,
         GUID_WICPixelFormat32bppBGRA, IWICBitmapCodecInfo, IWICBitmapDecoderInfo,
@@ -140,7 +140,7 @@ mod platform {
     };
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER,
-        COINIT_MULTITHREADED, STGM_CREATE, STGM_WRITE,
+        COINIT_MULTITHREADED,
     };
 
     use crate::external_codecs::{is_heic_magic, MAX_HEIC_DECODED_PNG_BYTES};
@@ -297,7 +297,9 @@ mod platform {
         unsafe {
             let _com = init_com()?;
             let factory = wic_factory()?;
-            let input_w = wide_path(input);
+            let input_w = crate::atomic_output::verbatim_wide(input).map_err(|error| {
+                format!("Windows WIC 输入路径无效 {}: {error}", input.display())
+            })?;
             let decoder = factory
                 .CreateDecoderFromFilename(
                     PCWSTR(input_w.as_ptr()),
@@ -339,12 +341,14 @@ mod platform {
                 )
                 .map_err(|error| format!("Windows WIC 无法转换 HEIC 像素格式: {error}"))?;
 
-            let output_w = wide_path(output);
+            let output_w = crate::atomic_output::verbatim_wide(output).map_err(|error| {
+                format!("Windows WIC 输出路径无效 {}: {error}", output.display())
+            })?;
             let stream = factory
                 .CreateStream()
                 .map_err(|error| format!("Windows WIC 无法创建 PNG 输出流: {error}"))?;
             stream
-                .InitializeFromFilename(PCWSTR(output_w.as_ptr()), (STGM_CREATE | STGM_WRITE).0)
+                .InitializeFromFilename(PCWSTR(output_w.as_ptr()), GENERIC_WRITE.0)
                 .map_err(|error| {
                     format!(
                         "Windows WIC 无法打开 PNG 输出 {}: {error}",
@@ -375,6 +379,11 @@ mod platform {
             frame_encode
                 .SetPixelFormat(&mut pixel_format)
                 .map_err(|error| format!("Windows WIC 无法设置 PNG 像素格式: {error}"))?;
+            if pixel_format != GUID_WICPixelFormat32bppBGRA {
+                return Err(format!(
+                    "Windows WIC PNG encoder 不支持 32bppBGRA 像素格式: {pixel_format:?}"
+                ));
+            }
             frame_encode
                 .WriteSource(&converter, std::ptr::null())
                 .map_err(|error| format!("Windows WIC 无法写入 PNG 像素: {error}"))?;
@@ -539,21 +548,6 @@ mod platform {
             }
         }
         Err("无法创建唯一 Windows WIC 临时输出目录".to_string())
-    }
-
-    fn wide_path(path: &Path) -> Vec<u16> {
-        path.as_os_str()
-            .encode_wide()
-            .chain(std::iter::once(0))
-            .collect()
-    }
-
-    #[allow(dead_code)]
-    fn wide(value: &str) -> Vec<u16> {
-        OsStr::new(value)
-            .encode_wide()
-            .chain(std::iter::once(0))
-            .collect()
     }
 
     #[cfg(test)]

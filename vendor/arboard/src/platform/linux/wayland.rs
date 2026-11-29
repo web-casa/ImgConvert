@@ -91,9 +91,14 @@ fn handle_clipboard_read<T, F: FnOnce(Vec<u8>) -> Result<T, Error>>(
 ) -> Result<T, Error> {
 	let result = get_contents(selection.try_into()?, Seat::Unspecified, mime);
 	match result {
-		Ok((mut pipe, _)) => {
+		Ok((pipe, _)) => {
 			let mut buffer = vec![];
-			pipe.read_to_end(&mut buffer).map_err(into_unknown)?;
+			pipe.take((crate::common::MAX_CLIPBOARD_RAW_BYTES + 1) as u64)
+				.read_to_end(&mut buffer)
+				.map_err(into_unknown)?;
+			if buffer.len() > crate::common::MAX_CLIPBOARD_RAW_BYTES {
+				return Err(Error::ConversionFailure);
+			}
 			into_requested_data(buffer)
 		}
 		Err(PasteError::ClipboardEmpty) | Err(PasteError::NoMimeType) => {
@@ -190,21 +195,8 @@ impl Clipboard {
 		&mut self,
 		selection: LinuxClipboardKind,
 	) -> Result<ImageData<'static>, Error> {
-		use std::io::Cursor;
-
 		handle_clipboard_read(selection, paste::MimeType::Specific(MIME_PNG), |buffer| {
-			let image = image::io::Reader::new(Cursor::new(buffer))
-				.with_guessed_format()
-				.map_err(|_| Error::ConversionFailure)?
-				.decode()
-				.map_err(|_| Error::ConversionFailure)?;
-			let image = image.into_rgba8();
-
-			Ok(ImageData {
-				width: image.width() as usize,
-				height: image.height() as usize,
-				bytes: image.into_raw().into(),
-			})
+			crate::common::decode_limited_image(&buffer, None)
 		})
 	}
 
@@ -236,7 +228,12 @@ impl Clipboard {
 		selection: LinuxClipboardKind,
 	) -> Result<Vec<PathBuf>, Error> {
 		handle_clipboard_read(selection, paste::MimeType::Specific(MIME_URI), |contents| {
-			Ok(paths_from_uri_list(contents))
+			let paths = paths_from_uri_list(contents);
+			if paths.is_empty() {
+				Err(Error::ContentNotAvailable)
+			} else {
+				Ok(paths)
+			}
 		})
 	}
 

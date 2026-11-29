@@ -14,10 +14,13 @@ pub(crate) fn comparable_static_source(bytes: &[u8]) -> bool {
 fn static_png(bytes: &[u8]) -> bool {
     let mut offset = 8usize;
     for _ in 0..10_000 {
-        let Some(header) = bytes.get(offset..offset.saturating_add(8)) else {
+        let Some([b0, b1, b2, b3, t0, t1, t2, t3]) = bytes
+            .get(offset..offset.saturating_add(8))
+            .and_then(|slice| <[u8; 8]>::try_from(slice).ok())
+        else {
             return false;
         };
-        let length = u32::from_be_bytes(header[..4].try_into().unwrap()) as usize;
+        let length = u32::from_be_bytes([b0, b1, b2, b3]) as usize;
         let Some(end) = offset
             .checked_add(12)
             .and_then(|start| start.checked_add(length))
@@ -27,7 +30,7 @@ fn static_png(bytes: &[u8]) -> bool {
         if end > bytes.len() {
             return false;
         }
-        match &header[4..8] {
+        match &[t0, t1, t2, t3] {
             b"acTL" | b"fcTL" | b"fdAT" => return false,
             b"IEND" => return length == 0 && end == bytes.len(),
             _ => offset = end,

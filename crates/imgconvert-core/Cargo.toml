@@ -13,8 +13,8 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 resvg = { version = "0.48.1", default-features = false, features = ["text", "system-fonts"] }
 # JPEG 编码(底层 mozjpeg-sys:Unix ARM64 用 gas,x86 用 NASM；Windows ARM64 使用 clang-cl 标量路径)
 mozjpeg = "0.10"
-# PNG 无损优化(纯 Rust)
-oxipng = { version = "9", default-features = false, features = ["parallel"] }
+# PNG 无损优化(纯 Rust；关闭默认 parallel/rayon，避免和外层文件级并发叠加)
+oxipng = { version = "9", default-features = false }
 # WebP 编解码(底层 libwebp,cc 构建)
 webp = "0.3"
 # AVIF:libavif 容器 + rav1e 有损编码 + aom 真无损编码 + dav1d 解码;

@@ -1583,16 +1583,6 @@
       ]
     },
     {
-      "name": "crossbeam-channel",
-      "version": "0.5.17",
-      "license": "MIT OR Apache-2.0",
-      "authors": [],
-      "repository": "https://github.com/crossbeam-rs/crossbeam",
-      "licenseTextHashes": [
-        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-      ]
-    },
-    {
       "name": "crossbeam-deque",
       "version": "0.8.8",
       "license": "MIT OR Apache-2.0",
@@ -2217,18 +2207,6 @@
       "repository": "https://github.com/pdf-rs/fax",
       "licenseTextHashes": [
         "7101390b4c8edd752f4c0de47f35d61b44d9cf0ee8dd032115e25644e277cfff"
-      ]
-    },
-    {
-      "name": "fd-lock",
-      "version": "4.0.4",
-      "license": "MIT OR Apache-2.0",
-      "authors": [
-        "Yoshua Wuyts <yoshuawuyts@gmail.com>"
-      ],
-      "repository": "https://github.com/yoshuawuyts/fd-lock",
-      "licenseTextHashes": [
-        "b00ec75cd7ef2a62ff1f26c0ddafbc508282d15dce149506f983ce6c8e7a4876"
       ]
     },
     {
@@ -11847,5 +11825,5 @@
       "sha256": "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
     }
   ],
-  "documentSha256": "9d6003b4810bd803d62dc5b87ea978f529da48553e570fab86092e0f92f5a107"
+  "documentSha256": "388f00c45bf24e475272be64c55ae0b344adbc6be4ea69d35c30fce5466f422e"
 }

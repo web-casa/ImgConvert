@@ -31,7 +31,9 @@ pub enum ClipboardError {
 pub fn read() -> Result<ClipboardContent, ClipboardError> {
     let mut clipboard = arboard::Clipboard::new().map_err(|_| ClipboardError::Unavailable)?;
     if let Some(paths) = available(clipboard.get().file_list(), ClipboardError::Unavailable)? {
-        return Ok(ClipboardContent::Files(paths));
+        if !paths.is_empty() {
+            return Ok(ClipboardContent::Files(paths));
+        }
     }
     if let Some(image) = available(clipboard.get_image(), ClipboardError::InvalidImage)? {
         return png_from_pixels(image).map(ClipboardContent::Png);

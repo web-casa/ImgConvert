@@ -2405,6 +2405,10 @@ fn composited_rgb(pixel: &[u8]) -> [u16; 3] {
 
 /// 读取图片头部元数据,用于导入阶段的尺寸/DPI ping。
 pub fn probe(input: &[u8]) -> Result<ImageProbe> {
+    catch_pipeline_unwind(|| probe_inner(input))
+}
+
+fn probe_inner(input: &[u8]) -> Result<ImageProbe> {
     let format =
         Format::from_magic(input).ok_or_else(|| Error::Unsupported("无法识别输入格式".into()))?;
     let (width, height, dpi) = match format {
@@ -2428,13 +2432,17 @@ pub fn probe(input: &[u8]) -> Result<ImageProbe> {
 
 /// 生成最长边不超过 `max_edge` 的 PNG 缩略图。全透明图片返回 `Ok(None)`。
 pub fn thumbnail(input: &[u8], max_edge: u32) -> Result<Option<Thumbnail>> {
+    catch_pipeline_unwind(|| thumbnail_inner(input, max_edge))
+}
+
+fn thumbnail_inner(input: &[u8], max_edge: u32) -> Result<Option<Thumbnail>> {
     let src =
         Format::from_magic(input).ok_or_else(|| Error::Unsupported("无法识别输入格式".into()))?;
     let max_edge = max_edge.clamp(32, 512);
     let img = if src == Format::Jpeg {
         decode_jpeg_thumbnail(input, max_edge)?
     } else {
-        let info = probe(input)?;
+        let info = probe_inner(input)?;
         if thumbnail_full_decode_exceeds_budget(&info) {
             return Ok(None);
         }
@@ -2597,6 +2605,20 @@ fn thumbnail_dimensions(width: u32, height: u32, max_edge: u32) -> (u32, u32) {
     }
 }
 
+/// Computes bilinear sample indices and fractional weight along one axis using
+/// exact `f64` coordinate arithmetic and explicit integer clamping, preventing
+/// `f32` precision rounding above `2^24` from indexing out of bounds.
+#[inline]
+fn linear_sample_axis(dst_index: usize, src_len: u32, dst_len: u32) -> (usize, usize, f32) {
+    let max_idx = (src_len as usize).saturating_sub(1);
+    let scale = f64::from(src_len) / f64::from(dst_len);
+    let src_pos = ((dst_index as f64 + 0.5) * scale - 0.5).clamp(0.0, max_idx as f64);
+    let i0 = (src_pos.floor() as usize).min(max_idx);
+    let i1 = (i0 + 1).min(max_idx);
+    let weight = (src_pos - i0 as f64).clamp(0.0, 1.0) as f32;
+    (i0, i1, weight)
+}
+
 fn resize_rgba8_linear(
     rgba: &[u8],
     src_width: u32,
@@ -2613,19 +2635,11 @@ fn resize_rgba8_linear(
     }
     let dst_len = rgba_byte_len(dst_width, dst_height)?;
     let mut out = vec![0u8; dst_len];
-    let x_scale = src_width as f32 / dst_width as f32;
-    let y_scale = src_height as f32 / dst_height as f32;
 
     for dst_y in 0..dst_height as usize {
-        let src_y = ((dst_y as f32 + 0.5) * y_scale - 0.5).clamp(0.0, (src_height - 1) as f32);
-        let y0 = src_y.floor() as usize;
-        let y1 = (y0 + 1).min(src_height as usize - 1);
-        let wy = src_y - y0 as f32;
+        let (y0, y1, wy) = linear_sample_axis(dst_y, src_height, dst_height);
         for dst_x in 0..dst_width as usize {
-            let src_x = ((dst_x as f32 + 0.5) * x_scale - 0.5).clamp(0.0, (src_width - 1) as f32);
-            let x0 = src_x.floor() as usize;
-            let x1 = (x0 + 1).min(src_width as usize - 1);
-            let wx = src_x - x0 as f32;
+            let (x0, x1, wx) = linear_sample_axis(dst_x, src_width, dst_width);
             let px = sample_linear_premul(
                 rgba,
                 src_width as usize,
@@ -2737,19 +2751,11 @@ fn resize_rgba16_linear(
     }
     let dst_len = rgba_sample_len(dst_width, dst_height)?;
     let mut out = vec![0u16; dst_len];
-    let x_scale = src_width as f32 / dst_width as f32;
-    let y_scale = src_height as f32 / dst_height as f32;
 
     for dst_y in 0..dst_height as usize {
-        let src_y = ((dst_y as f32 + 0.5) * y_scale - 0.5).clamp(0.0, (src_height - 1) as f32);
-        let y0 = src_y.floor() as usize;
-        let y1 = (y0 + 1).min(src_height as usize - 1);
-        let wy = src_y - y0 as f32;
+        let (y0, y1, wy) = linear_sample_axis(dst_y, src_height, dst_height);
         for dst_x in 0..dst_width as usize {
-            let src_x = ((dst_x as f32 + 0.5) * x_scale - 0.5).clamp(0.0, (src_width - 1) as f32);
-            let x0 = src_x.floor() as usize;
-            let x1 = (x0 + 1).min(src_width as usize - 1);
-            let wx = src_x - x0 as f32;
+            let (x0, x1, wx) = linear_sample_axis(dst_x, src_width, dst_width);
             let px = sample_linear_premul16(
                 rgba,
                 src_width as usize,
@@ -2788,19 +2794,11 @@ fn resize_rgba_f32_linear(
     }
     let dst_len = rgba_sample_len(dst_width, dst_height)?;
     let mut out = vec![0.0f32; dst_len];
-    let x_scale = src_width as f32 / dst_width as f32;
-    let y_scale = src_height as f32 / dst_height as f32;
 
     for dst_y in 0..dst_height as usize {
-        let src_y = ((dst_y as f32 + 0.5) * y_scale - 0.5).clamp(0.0, (src_height - 1) as f32);
-        let y0 = src_y.floor() as usize;
-        let y1 = (y0 + 1).min(src_height as usize - 1);
-        let wy = src_y - y0 as f32;
+        let (y0, y1, wy) = linear_sample_axis(dst_y, src_height, dst_height);
         for dst_x in 0..dst_width as usize {
-            let src_x = ((dst_x as f32 + 0.5) * x_scale - 0.5).clamp(0.0, (src_width - 1) as f32);
-            let x0 = src_x.floor() as usize;
-            let x1 = (x0 + 1).min(src_width as usize - 1);
-            let wx = src_x - x0 as f32;
+            let (x0, x1, wx) = linear_sample_axis(dst_x, src_width, dst_width);
             let px = sample_linear_premul_f32(
                 rgba,
                 src_width as usize,
@@ -3333,18 +3331,49 @@ fn parsed_avif_animation(decoder: &DecoderGuard, bytes: &[u8]) -> Result<Animati
     }
 }
 
+/// Enforces ImgConvert's pixel, dimension, thread, and frame-count limits on a
+/// freshly created libavif decoder before parsing untrusted container headers.
+unsafe fn configure_avif_decoder(decoder: *mut avif::avifDecoder) {
+    (*decoder).maxThreads = AVIF_ENCODER_MAX_THREADS;
+    (*decoder).imageSizeLimit = MAX_PIXELS as u32;
+    (*decoder).imageDimensionLimit = MAX_PIXELS as u32;
+    (*decoder).imageCountLimit = 2;
+}
+
+/// Checks whether libavif rejected container parsing specifically because the
+/// sequence or progressive layer count exceeded `imageCountLimit`.
+unsafe fn avif_decoder_exceeded_image_count_limit(decoder: *const avif::avifDecoder) -> bool {
+    if decoder.is_null() {
+        return false;
+    }
+    let diag_bytes = &(*decoder).diag.error;
+    let len = diag_bytes
+        .iter()
+        .position(|&ch| ch == 0)
+        .unwrap_or(diag_bytes.len());
+    let raw = std::slice::from_raw_parts(diag_bytes.as_ptr().cast::<u8>(), len);
+    raw.windows(b"imageCountLimit".len())
+        .any(|window| window == b"imageCountLimit")
+}
+
 fn probe_avif(bytes: &[u8]) -> Result<ImageProbe> {
     unsafe {
         let decoder = DecoderGuard(avif::avifDecoderCreate());
         if decoder.0.is_null() {
             return Err(Error::Decode("avifDecoderCreate 返回 null".into()));
         }
+        configure_avif_decoder(decoder.0);
         if avif::avifDecoderSetIOMemory(decoder.0, bytes.as_ptr(), bytes.len())
             != avif::AVIF_RESULT_OK
         {
             return Err(Error::Decode("avifDecoderSetIOMemory 失败".into()));
         }
         if avif::avifDecoderParse(decoder.0) != avif::AVIF_RESULT_OK {
+            if avif_decoder_exceeded_image_count_limit(decoder.0) {
+                return Err(Error::Unsupported(
+                    "多帧/动画 AVIF 暂不支持（帧数超过单帧限制）".into(),
+                ));
+            }
             return Err(Error::Decode("avifDecoderParse 失败".into()));
         }
         let animation = parsed_avif_animation(&decoder, bytes)?;
@@ -3366,14 +3395,12 @@ fn probe_avif(bytes: &[u8]) -> Result<ImageProbe> {
     }
 }
 
-fn probe_avif_exif_dpi(image: *const avif::avifImage) -> Option<Dpi> {
+unsafe fn probe_avif_exif_dpi(image: *const avif::avifImage) -> Option<Dpi> {
     if image.is_null() {
         return None;
     }
-    let exif = unsafe {
-        let exif_ref = &(*image).exif;
-        avif_metadata_blob(exif_ref.data, exif_ref.size)
-    }?;
+    let exif_ref = &(*image).exif;
+    let exif = avif_metadata_blob(exif_ref.data, exif_ref.size)?;
     parse_exif_dpi(&exif)
 }
 
@@ -4002,10 +4029,16 @@ fn semantic_xml_names(
     dedup_strings(names)
 }
 
+const MAX_XMP_NAMESPACE_PREFIXES: usize = 64;
+
 fn xml_prefixes_for_namespace(input: &str, namespace: &str) -> Vec<Option<String>> {
     let mut prefixes = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     let mut cursor = 0usize;
     while let Some(relative) = input[cursor..].find("xmlns") {
+        if prefixes.len() >= MAX_XMP_NAMESPACE_PREFIXES {
+            break;
+        }
         let start = cursor + relative;
         let after_xmlns = start + "xmlns".len();
         if start > 0 && is_xml_name_char(input.as_bytes()[start - 1]) {
@@ -4048,17 +4081,19 @@ fn xml_prefixes_for_namespace(input: &str, namespace: &str) -> Vec<Option<String
         else {
             break;
         };
-        let quote = input.as_bytes()[quote_start];
-        if quote != b'\'' && quote != b'"' {
-            cursor = quote_start + 1;
+        let Some(first_char) = input[quote_start..].chars().next() else {
+            break;
+        };
+        if first_char != '\'' && first_char != '"' {
+            cursor = quote_start + first_char.len_utf8();
             continue;
         }
-        let Some(value_end_relative) = input[quote_start + 1..].find(quote as char) else {
+        let Some(value_end_relative) = input[quote_start + 1..].find(first_char) else {
             break;
         };
         let value_start = quote_start + 1;
         let value_end = value_start + value_end_relative;
-        if &input[value_start..value_end] == namespace {
+        if &input[value_start..value_end] == namespace && seen.insert(prefix.clone()) {
             prefixes.push(prefix);
         }
         cursor = value_end + 1;
@@ -4067,9 +4102,10 @@ fn xml_prefixes_for_namespace(input: &str, namespace: &str) -> Vec<Option<String
 }
 
 fn dedup_strings(names: Vec<String>) -> Vec<String> {
-    let mut deduped = Vec::new();
+    let mut seen = std::collections::HashSet::with_capacity(names.len());
+    let mut deduped = Vec::with_capacity(names.len());
     for name in names {
-        if !deduped.contains(&name) {
+        if seen.insert(name.clone()) {
             deduped.push(name);
         }
     }
@@ -4228,6 +4264,7 @@ const JPEG_EXTENDED_XMP_CHUNK_HEADER: usize =
     JPEG_EXTENDED_XMP_PREFIX.len() + JPEG_EXTENDED_XMP_GUID_LEN + 8;
 const JPEG_EXTENDED_XMP_CHUNK_PAYLOAD_LIMIT: usize =
     JPEG_APP_DATA_LIMIT - JPEG_EXTENDED_XMP_CHUNK_HEADER;
+const MAX_JPEG_EXTENDED_XMP_SEGMENTS: usize = 512;
 
 struct JpegExtendedXmpSegment {
     guid: [u8; JPEG_EXTENDED_XMP_GUID_LEN],
@@ -4245,6 +4282,8 @@ fn extract_jpeg_metadata(bytes: &[u8], normalize_exif: bool) -> Metadata {
     let mut icc_chunks: Vec<Option<Vec<u8>>> = Vec::new();
     let mut icc_count = 0usize;
     let mut extended_xmp_segments = Vec::new();
+    let mut extended_xmp_bytes = 0usize;
+    let mut extended_xmp_overflow = false;
     let mut offset = 2usize;
     while offset < bytes.len() {
         while offset < bytes.len() && bytes[offset] != 0xff {
@@ -4298,8 +4337,19 @@ fn extract_jpeg_metadata(bytes: &[u8], normalize_exif: bool) -> Metadata {
         } else if marker == 0xe1 && metadata.xmp.is_none() && data.starts_with(JPEG_XMP_PREFIX) {
             metadata.xmp = metadata_blob(&data[JPEG_XMP_PREFIX.len()..]);
         } else if marker == 0xe1 && data.starts_with(JPEG_EXTENDED_XMP_PREFIX) {
-            if let Some(segment) = parse_jpeg_extended_xmp_segment(data) {
-                extended_xmp_segments.push(segment);
+            if !extended_xmp_overflow {
+                if let Some(segment) = parse_jpeg_extended_xmp_segment(data) {
+                    let next_bytes = extended_xmp_bytes.saturating_add(segment.data.len());
+                    if extended_xmp_segments.len() >= MAX_JPEG_EXTENDED_XMP_SEGMENTS
+                        || next_bytes > MAX_METADATA_BLOB_BYTES
+                    {
+                        extended_xmp_segments.clear();
+                        extended_xmp_overflow = true;
+                    } else {
+                        extended_xmp_bytes = next_bytes;
+                        extended_xmp_segments.push(segment);
+                    }
+                }
             }
         } else if marker == 0xe2
             && data.len() >= JPEG_ICC_CHUNK_HEADER
@@ -5336,6 +5386,35 @@ impl Drop for RwDataGuard {
         unsafe { avif::avifRWDataFree(&mut self.0) }
     }
 }
+struct RgbImageGuard {
+    rgb: avif::avifRGBImage,
+    allocated: bool,
+}
+impl RgbImageGuard {
+    unsafe fn new(image: *const avif::avifImage) -> Self {
+        let mut rgb: avif::avifRGBImage = std::mem::zeroed();
+        avif::avifRGBImageSetDefaults(&mut rgb, image);
+        Self {
+            rgb,
+            allocated: false,
+        }
+    }
+
+    unsafe fn allocate(&mut self) -> Result<()> {
+        if avif::avifRGBImageAllocatePixels(&mut self.rgb) != avif::AVIF_RESULT_OK {
+            return Err(Error::Decode("avifRGBImageAllocatePixels 失败".into()));
+        }
+        self.allocated = true;
+        Ok(())
+    }
+}
+impl Drop for RgbImageGuard {
+    fn drop(&mut self) {
+        if self.allocated {
+            unsafe { avif::avifRGBImageFreePixels(&mut self.rgb) }
+        }
+    }
+}
 
 impl Codec for AvifCodec {
     fn decode(&self, bytes: &[u8]) -> Result<ImageData> {
@@ -5344,12 +5423,18 @@ impl Codec for AvifCodec {
             if decoder.0.is_null() {
                 return Err(Error::Decode("avifDecoderCreate 返回 null".into()));
             }
+            configure_avif_decoder(decoder.0);
             if avif::avifDecoderSetIOMemory(decoder.0, bytes.as_ptr(), bytes.len())
                 != avif::AVIF_RESULT_OK
             {
                 return Err(Error::Decode("avifDecoderSetIOMemory 失败".into()));
             }
             if avif::avifDecoderParse(decoder.0) != avif::AVIF_RESULT_OK {
+                if avif_decoder_exceeded_image_count_limit(decoder.0) {
+                    return Err(Error::Unsupported(
+                        "多帧/动画 AVIF 暂不支持（帧数超过单帧限制）".into(),
+                    ));
+                }
                 return Err(Error::Decode("avifDecoderParse 失败".into()));
             }
             let animation = parsed_avif_animation(&decoder, bytes)?;
@@ -5377,31 +5462,33 @@ impl Codec for AvifCodec {
                 return Err(Error::Decode("AVIF 帧尺寸在解码前后不一致".into()));
             }
 
-            let mut rgb: avif::avifRGBImage = std::mem::zeroed();
-            avif::avifRGBImageSetDefaults(&mut rgb, image);
-            rgb.format = avif::AVIF_RGB_FORMAT_RGBA;
-            rgb.depth = 8;
-            if avif::avifRGBImageAllocatePixels(&mut rgb) != avif::AVIF_RESULT_OK {
-                return Err(Error::Decode("avifRGBImageAllocatePixels 失败".into()));
+            let mut rgb_guard = RgbImageGuard::new(image);
+            rgb_guard.rgb.format = avif::AVIF_RGB_FORMAT_RGBA;
+            rgb_guard.rgb.depth = 8;
+            rgb_guard.allocate()?;
+            if avif::avifImageYUVToRGB(image, &mut rgb_guard.rgb) != avif::AVIF_RESULT_OK {
+                return Err(Error::Decode("avifImageYUVToRGB 失败".into()));
             }
-            // Allocate 与 Free 之间不早返回:先无条件转换+拷贝,再 free,最后判错。
-            let rgba = {
-                let ok = avif::avifImageYUVToRGB(image, &mut rgb) == avif::AVIF_RESULT_OK;
-                let buf = if ok {
-                    // 按行拷成紧凑 RGBA(rowBytes 可能含填充)。
-                    let row = width as usize * 4;
-                    let mut buf = Vec::with_capacity(row * height as usize);
-                    for y in 0..height as usize {
-                        let src = rgb.pixels.add(y * rgb.rowBytes as usize);
-                        buf.extend_from_slice(std::slice::from_raw_parts(src, row));
-                    }
-                    Some(buf)
-                } else {
-                    None
-                };
-                avif::avifRGBImageFreePixels(&mut rgb);
-                buf.ok_or_else(|| Error::Decode("avifImageYUVToRGB 失败".into()))?
-            };
+            let row = (width as usize)
+                .checked_mul(4)
+                .ok_or_else(|| Error::Decode("AVIF 行字节长度溢出".into()))?;
+            let row_bytes = rgb_guard.rgb.rowBytes as usize;
+            if rgb_guard.rgb.pixels.is_null()
+                || rgb_guard.rgb.width != width
+                || rgb_guard.rgb.height != height
+                || row_bytes < row
+            {
+                return Err(Error::Decode("libavif 返回了无效 RGB 缓冲布局".into()));
+            }
+            let total_bytes = row
+                .checked_mul(height as usize)
+                .ok_or_else(|| Error::Decode("AVIF 像素缓冲长度溢出".into()))?;
+            let mut rgba = Vec::with_capacity(total_bytes);
+            for y in 0..height as usize {
+                let src = rgb_guard.rgb.pixels.add(y * row_bytes);
+                rgba.extend_from_slice(std::slice::from_raw_parts(src, row));
+            }
+            drop(rgb_guard);
 
             // libavif intentionally leaves container transforms to callers.
             // Apply irot first and imir second (MIAF order), then clear all
@@ -5582,25 +5669,23 @@ fn apply_rgba8_orientation(
     Ok((rgba.width(), rgba.height(), rgba.into_raw()))
 }
 
-fn avif_metadata_blob(data: *const u8, size: usize) -> Option<Vec<u8>> {
+unsafe fn avif_metadata_blob(data: *const u8, size: usize) -> Option<Vec<u8>> {
     if data.is_null() || size == 0 || size > MAX_METADATA_BLOB_BYTES {
         return None;
     }
-    Some(unsafe { std::slice::from_raw_parts(data, size).to_vec() })
+    Some(std::slice::from_raw_parts(data, size).to_vec())
 }
 
-fn avif_metadata_from_image(image: *const avif::avifImage) -> Metadata {
+unsafe fn avif_metadata_from_image(image: *const avif::avifImage) -> Metadata {
     if image.is_null() {
         return Metadata::default();
     }
-    unsafe {
-        let image = &*image;
-        Metadata {
-            icc: avif_metadata_blob(image.icc.data, image.icc.size),
-            exif: avif_metadata_blob(image.exif.data, image.exif.size),
-            xmp: avif_metadata_blob(image.xmp.data, image.xmp.size),
-            iptc: None,
-        }
+    let image = &*image;
+    Metadata {
+        icc: avif_metadata_blob(image.icc.data, image.icc.size),
+        exif: avif_metadata_blob(image.exif.data, image.exif.size),
+        xmp: avif_metadata_blob(image.xmp.data, image.xmp.size),
+        iptc: None,
     }
 }
 
@@ -5610,6 +5695,7 @@ fn extract_avif_metadata(bytes: &[u8]) -> Metadata {
         if decoder.0.is_null() {
             return Metadata::default();
         }
+        configure_avif_decoder(decoder.0);
         if avif::avifDecoderSetIOMemory(decoder.0, bytes.as_ptr(), bytes.len())
             != avif::AVIF_RESULT_OK
         {
@@ -8492,6 +8578,139 @@ mod tests {
                 Some(&cancelled)
             ),
             Err(Error::Cancelled(_))
+        ));
+    }
+
+    #[test]
+    fn xmp_sanitizer_handles_multibyte_utf8_after_unquoted_xmlns_without_panicking() {
+        let malformed = "<x xmlns=你/>";
+        assert!(xml_prefixes_for_namespace(malformed, "http://ns.adobe.com/tiff/1.0/").is_empty());
+        let normalized = normalize_xmp_orientation(malformed.as_bytes().to_vec());
+        assert_eq!(normalized, malformed.as_bytes());
+
+        let mixed = r#"<x xmlns:a=你 xmlns:t="http://ns.adobe.com/tiff/1.0/" t:Orientation="6"/>"#;
+        let cleaned =
+            String::from_utf8(normalize_xmp_orientation(mixed.as_bytes().to_vec())).unwrap();
+        assert!(!cleaned.contains("Orientation"));
+    }
+
+    #[test]
+    fn xmp_sanitizer_bounds_distinct_namespace_prefixes_against_quadratic_dos() {
+        let mut xmp = String::from("<x ");
+        for idx in 0..500 {
+            xmp.push_str(&format!("xmlns:p{idx}=\"http://ns.adobe.com/tiff/1.0/\" "));
+        }
+        xmp.push_str("p0:Orientation=\"6\"/>");
+
+        let prefixes = xml_prefixes_for_namespace(&xmp, "http://ns.adobe.com/tiff/1.0/");
+        assert_eq!(prefixes.len(), MAX_XMP_NAMESPACE_PREFIXES);
+        let cleaned = String::from_utf8(normalize_xmp_orientation(xmp.into_bytes())).unwrap();
+        assert!(!cleaned.contains("p0:Orientation"));
+    }
+
+    #[test]
+    fn linear_resize_axis_never_overflows_above_f32_mantissa_limit() {
+        // Above 2^24, `(src_len - 1) as f32` rounds up to `src_len as f32` for odd `src_len - 1`
+        // (e.g. `16_777_219_u32 as f32 == 16_777_220.0`), which previously panicked out-of-bounds.
+        for src_len in [16_777_216u32, 16_777_218, 16_777_220, 16_777_222, u32::MAX] {
+            let dst_len = src_len;
+            let (i0, i1, weight) = linear_sample_axis((dst_len - 1) as usize, src_len, dst_len);
+            assert!(i0 < src_len as usize && i1 < src_len as usize);
+            assert!((0.0..=1.0).contains(&weight));
+        }
+        let src_len = 16_777_220u32;
+        let dst_len = 16_777_221u32;
+        let (i0, i1, weight) = linear_sample_axis((dst_len - 1) as usize, src_len, dst_len);
+        assert_eq!(i0, (src_len - 1) as usize);
+        assert_eq!(i1, (src_len - 1) as usize);
+        assert!((0.0..=1.0).contains(&weight));
+
+        // Real 1 x 16,777,220 RGBA8 resize (within 64 MP cap) succeeds without panic.
+        let rgba = vec![128u8; src_len as usize * 4];
+        let resized = resize_rgba8_linear(&rgba, 1, src_len, 1, 4).unwrap();
+        assert_eq!(resized.len(), 16);
+    }
+
+    #[test]
+    fn jpeg_extended_xmp_bounds_total_segment_bytes_and_count() {
+        // Construct a JPEG containing more Extended XMP segments than MAX_JPEG_EXTENDED_XMP_SEGMENTS.
+        let mut jpeg = vec![0xff, 0xd8];
+        let guid = *b"0123456789abcdef0123456789abcdef";
+        let seg_count = MAX_JPEG_EXTENDED_XMP_SEGMENTS + 8;
+        let total_size = seg_count as u32;
+        for idx in 0..seg_count {
+            let mut payload = Vec::new();
+            payload.extend_from_slice(JPEG_EXTENDED_XMP_PREFIX);
+            payload.extend_from_slice(&guid);
+            payload.extend_from_slice(&total_size.to_be_bytes());
+            payload.extend_from_slice(&(idx as u32).to_be_bytes());
+            payload.push(b'a');
+            let seg_len = (payload.len() + 2) as u16;
+            jpeg.extend_from_slice(&[0xff, 0xe1]);
+            jpeg.extend_from_slice(&seg_len.to_be_bytes());
+            jpeg.extend_from_slice(&payload);
+        }
+        jpeg.extend_from_slice(&[0xff, 0xd9]);
+
+        let metadata = extract_jpeg_metadata(&jpeg, true);
+        assert!(
+            metadata.xmp.is_none(),
+            "extended XMP exceeding segment limit must be dropped rather than accumulated"
+        );
+    }
+
+    #[test]
+    fn avif_decoder_rejects_sequence_exceeding_image_count_limit_as_unsupported() {
+        let bytes = unsafe {
+            let image = ImageGuard(avif::avifImageCreate(
+                16,
+                16,
+                8,
+                avif::AVIF_PIXEL_FORMAT_YUV444,
+            ));
+            assert!(!image.0.is_null());
+            assert_eq!(
+                avif::avifImageAllocatePlanes(image.0, avif::AVIF_PLANES_YUV),
+                avif::AVIF_RESULT_OK
+            );
+            for plane in 0..3 {
+                std::ptr::write_bytes(
+                    (*image.0).yuvPlanes[plane],
+                    128,
+                    (*image.0).yuvRowBytes[plane] as usize * 16,
+                );
+            }
+            let encoder = EncoderGuard(avif::avifEncoderCreate());
+            assert!(!encoder.0.is_null());
+            (*encoder.0).codecChoice = avif::AVIF_CODEC_CHOICE_AOM;
+            (*encoder.0).maxThreads = 1;
+            (*encoder.0).speed = 8;
+            for _ in 0..3 {
+                assert_eq!(
+                    avif::avifEncoderAddImage(
+                        encoder.0,
+                        image.0,
+                        1,
+                        avif::AVIF_ADD_IMAGE_FLAG_NONE
+                    ),
+                    avif::AVIF_RESULT_OK
+                );
+            }
+            let mut output = RwDataGuard(avif::avifRWData::default());
+            assert_eq!(
+                avif::avifEncoderFinish(encoder.0, &mut output.0),
+                avif::AVIF_RESULT_OK
+            );
+            std::slice::from_raw_parts(output.0.data, output.0.size).to_vec()
+        };
+
+        assert!(matches!(
+            AvifCodec.decode(&bytes),
+            Err(Error::Unsupported(message)) if message.contains("AVIF")
+        ));
+        assert!(matches!(
+            probe(&bytes),
+            Err(Error::Unsupported(message)) if message.contains("AVIF")
         ));
     }
 }

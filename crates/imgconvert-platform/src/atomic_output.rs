@@ -83,6 +83,33 @@ pub fn commit_new_file(tmp: &Path, out: &Path) -> Result<Committed, CommitError>
     commit_with(tmp, out, rename_noreplace, hard_link, remove_file)
 }
 
+/// Opens an existing regular file for reading without following symlinks or
+/// Windows reparse points, verifying the opened handle itself is a regular file.
+pub fn open_regular_nofollow(path: &Path) -> io::Result<fs::File> {
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // FILE_FLAG_OPEN_REPARSE_POINT: open the link itself rather than following it.
+        options.custom_flags(0x0020_0000);
+    }
+    let file = options.open(path)?;
+    let metadata = file.metadata()?;
+    if !metadata.file_type().is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "path is not a regular file",
+        ));
+    }
+    Ok(file)
+}
+
 // Non-generic wrappers: `std::fs`'s generic fn items do not coerce to the
 // higher-ranked `FnMut(&Path, &Path)` the policy takes.
 fn hard_link(from: &Path, to: &Path) -> io::Result<()> {
@@ -250,15 +277,16 @@ fn rename_noreplace(from: &Path, to: &Path) -> io::Result<()> {
     let to = c_path(to)?;
     // The raw syscall rather than the glibc wrapper so musl and older glibc
     // builds link the same way; RENAME_NOREPLACE has been in the kernel since 3.15.
-    // SAFETY: both pointers are valid NUL-terminated strings that outlive the call.
+    // SAFETY: both pointers are valid NUL-terminated strings that outlive the call;
+    // variadic integer arguments are explicitly widened to match the C syscall ABI.
     let result = unsafe {
         libc::syscall(
             libc::SYS_renameat2,
-            libc::AT_FDCWD,
+            libc::AT_FDCWD as libc::c_long,
             from.as_ptr(),
-            libc::AT_FDCWD,
+            libc::AT_FDCWD as libc::c_long,
             to.as_ptr(),
-            libc::RENAME_NOREPLACE,
+            libc::RENAME_NOREPLACE as libc::c_ulong,
         )
     };
     if result == 0 {
@@ -306,7 +334,7 @@ fn rename_noreplace(from: &Path, to: &Path) -> io::Result<()> {
 /// the `\\?\` (or `\\?\UNC\`) prefix so paths past `MAX_PATH` work without
 /// the long-path policy, and rejected if it contains an interior NUL.
 #[cfg(windows)]
-fn verbatim_wide(path: &Path) -> io::Result<Vec<u16>> {
+pub(crate) fn verbatim_wide(path: &Path) -> io::Result<Vec<u16>> {
     use std::os::windows::ffi::OsStrExt;
 
     let absolute = std::path::absolute(path)?;
