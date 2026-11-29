@@ -306,7 +306,10 @@ impl UpdateModel {
             cx.notify();
             return;
         }
-        let (Some(driver), Some(package)) = (self.driver.clone(), self.package.take()) else {
+        let Some(driver) = self.driver.clone() else {
+            return;
+        };
+        let Some(package) = self.package.take() else {
             return;
         };
         let gate = Services::global(cx).batch().execution_gate().handle();
@@ -368,7 +371,11 @@ pub fn init(cx: &mut App) {
         return;
     }
     #[cfg(feature = "updater")]
-    let driver = service::configured_driver();
+    let driver = if is_visible() {
+        service::configured_driver()
+    } else {
+        None
+    };
     #[cfg(not(feature = "updater"))]
     let driver = None;
     let model = cx.new(|_| UpdateModel::new(driver));

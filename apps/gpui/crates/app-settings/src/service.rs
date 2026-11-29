@@ -31,6 +31,7 @@ const MAX_REDIRECTS: usize = 5;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const READ_TIMEOUT: Duration = Duration::from_mins(1);
 const MANIFEST_TOTAL_TIMEOUT: Duration = Duration::from_mins(1);
+const PACKAGE_TOTAL_TIMEOUT: Duration = Duration::from_mins(30);
 
 const ALLOWED_UPDATE_HOSTS: &[&str] = &[
     "github.com",
@@ -139,6 +140,25 @@ fn ensure_regular_executable(path: &Path) -> Result<std::fs::Metadata, UpdateErr
     if file_type.is_symlink() || !file_type.is_file() {
         return Err(UpdateError::InstallTarget);
     }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+        if meta.permissions().mode() & 0o111 == 0 {
+            return Err(UpdateError::InstallTarget);
+        }
+        let mut file = std::fs::File::open(path).map_err(|_| UpdateError::InstallTarget)?;
+        let opened = file.metadata().map_err(|_| UpdateError::InstallTarget)?;
+        // Confirm the opened descriptor matches the non-symlink target inspected
+        // by `symlink_metadata`, and verify it is a real host-arch type-2 AppImage
+        // rather than an arbitrary user file injected via `$APPIMAGE`.
+        if opened.dev() != meta.dev() || opened.ino() != meta.ino() {
+            return Err(UpdateError::InstallTarget);
+        }
+        let mut header = [0u8; 20];
+        file.read_exact(&mut header)
+            .map_err(|_| UpdateError::InstallTarget)?;
+        validate_appimage_header(&header).map_err(|_| UpdateError::InstallTarget)?;
+    }
     Ok(meta)
 }
 
@@ -221,7 +241,12 @@ fn validate_appimage_header(header: &[u8; 20]) -> Result<(), UpdateError> {
         "aarch64" => 183,
         _ => return Err(UpdateError::PackageFormat),
     };
-    if header[4..6] != [2, 1] || header[18..20] != machine.to_le_bytes() {
+    let elf_type = u16::from_le_bytes([header[16], header[17]]);
+    // Require 64-bit little-endian ELF v1 executable/PIE matching host e_machine.
+    if header[4..7] != [2, 1, 1]
+        || !matches!(elf_type, 2 | 3)
+        || header[18..20] != machine.to_le_bytes()
+    {
         return Err(UpdateError::PackageFormat);
     }
     Ok(())
@@ -404,6 +429,7 @@ impl Driver for ClientDriver {
         // error removes the unverified file automatically.
         let mut staged =
             tempfile::NamedTempFile::new_in(parent).map_err(|_| UpdateError::InstallIo)?;
+        let deadline = Instant::now() + PACKAGE_TOTAL_TIMEOUT;
         let mut source = response.take(PACKAGE_LIMIT + 1);
         let mut chunk = vec![0u8; 64 * 1024];
         let mut header = [0u8; 20];
@@ -412,6 +438,9 @@ impl Driver for ClientDriver {
         let mut total = 0u64;
 
         loop {
+            if Instant::now() > deadline {
+                return Err(UpdateError::Network);
+            }
             let count = source.read(&mut chunk).map_err(|_| UpdateError::Network)?;
             if count == 0 {
                 break;
@@ -440,6 +469,9 @@ impl Driver for ClientDriver {
         if !header_checked {
             return Err(UpdateError::PackageFormat);
         }
+        // `minisign-verify` authenticates both the Blake2b-512 payload digest
+        // and the Ed25519 global signature over `signature || trusted_comment`,
+        // binding the metadata checked by `validate_trusted_metadata`.
         verifier.finalize().map_err(|_| UpdateError::Signature)?;
         staged.flush().map_err(|_| UpdateError::InstallIo)?;
         staged
@@ -451,16 +483,20 @@ impl Driver for ClientDriver {
 
     fn install(&self, package: VerifiedPackage) -> Result<(), UpdateError> {
         // Linux replacement uses rename over a fully synced file in the same
-        // directory. Re-verify `symlink_metadata` right before copying
-        // permissions and persisting so a symlink target is never accepted.
+        // directory. Re-verify `symlink_metadata`, executable mode, and
+        // AppImage header right before persisting, and sanitize permissions to
+        // strip any group/world write bits while guaranteeing owner execute.
         #[cfg(unix)]
         {
+            use std::os::unix::fs::PermissionsExt as _;
+
             let meta = ensure_regular_executable(&self.executable)?;
             let parent = self.executable.parent().ok_or(UpdateError::InstallTarget)?;
+            let safe_mode = (meta.permissions().mode() & 0o755) | 0o700;
             let staged = package.into_staged();
             staged
                 .as_file()
-                .set_permissions(meta.permissions())
+                .set_permissions(std::fs::Permissions::from_mode(safe_mode))
                 .map_err(|_| UpdateError::InstallIo)?;
             staged
                 .as_file()
@@ -601,11 +637,26 @@ mod tests {
             .collect()
     }
 
+    fn write_existing_appimage(path: &Path, mode: u32) -> Vec<u8> {
+        let (package, _) = fixture();
+        let mut old = package.to_vec();
+        old[30] ^= 0xff;
+        std::fs::write(path, &old).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+        }
+        #[cfg(not(unix))]
+        let _ = mode;
+        old
+    }
+
     #[test]
     fn streams_and_verifies_prehashed_signature_before_atomic_install() {
         let dir = tempfile::tempdir().unwrap();
         let executable = dir.path().join("ImgConvert.AppImage");
-        std::fs::write(&executable, b"old executable").unwrap();
+        let old = write_existing_appimage(&executable, 0o755);
         let driver = driver(executable.clone());
         let (package, signature) = fixture();
         let (url, server) = server(package.to_vec(), None);
@@ -619,7 +670,7 @@ mod tests {
         let verified = driver.download(&offer, &progress).unwrap();
         assert_eq!(progress.load(Ordering::Relaxed), package.len() as u64);
         assert_eq!(verified.byte_len(), package.len() as u64);
-        assert_eq!(std::fs::read(&executable).unwrap(), b"old executable");
+        assert_eq!(std::fs::read(&executable).unwrap(), old);
         #[cfg(unix)]
         {
             driver.install(verified).unwrap();
@@ -633,7 +684,7 @@ mod tests {
     fn tampered_download_is_rejected_and_cleans_up_staged_file() {
         let dir = tempfile::tempdir().unwrap();
         let executable = dir.path().join("ImgConvert.AppImage");
-        std::fs::write(&executable, b"old executable").unwrap();
+        let old = write_existing_appimage(&executable, 0o755);
         let driver = driver(executable.clone());
         let (package, signature) = fixture();
         let mut corrupt = package.to_vec();
@@ -649,7 +700,7 @@ mod tests {
             driver.download(&offer, &AtomicU64::new(0)).err(),
             Some(UpdateError::Signature)
         );
-        assert_eq!(std::fs::read(&executable).unwrap(), b"old executable");
+        assert_eq!(std::fs::read(&executable).unwrap(), old);
         assert_eq!(temp_entries(dir.path()), vec![executable]);
         server.join().unwrap();
     }
@@ -666,7 +717,7 @@ mod tests {
     fn legacy_non_prehashed_signature_is_rejected() {
         let dir = tempfile::tempdir().unwrap();
         let executable = dir.path().join("ImgConvert.AppImage");
-        std::fs::write(&executable, b"old executable").unwrap();
+        write_existing_appimage(&executable, 0o755);
         let driver = driver(executable);
         let offer = Offer {
             version: TEST_VERSION.into(),
@@ -684,7 +735,7 @@ mod tests {
     fn check_accepts_prehashed_manifest_and_rejects_legacy_or_mismatched_metadata() {
         let dir = tempfile::tempdir().unwrap();
         let executable = dir.path().join("ImgConvert.AppImage");
-        std::fs::write(&executable, b"old executable").unwrap();
+        write_existing_appimage(&executable, 0o755);
         let (_, valid_sig) = fixture();
         let target = host_target();
 
@@ -751,7 +802,7 @@ mod tests {
     fn valid_signature_for_another_architecture_is_rejected() {
         let dir = tempfile::tempdir().unwrap();
         let executable = dir.path().join("ImgConvert.AppImage");
-        std::fs::write(&executable, b"old executable").unwrap();
+        let old = write_existing_appimage(&executable, 0o755);
         let driver = driver(executable.clone());
         let (_, signature) = other_arch_fixture();
         let offer = Offer {
@@ -765,7 +816,7 @@ mod tests {
             driver.download(&offer, &AtomicU64::new(0)).err(),
             Some(UpdateError::Metadata)
         );
-        assert_eq!(std::fs::read(&executable).unwrap(), b"old executable");
+        assert_eq!(std::fs::read(&executable).unwrap(), old);
     }
 
     #[test]
@@ -929,7 +980,7 @@ mod tests {
     fn oversize_response_is_rejected_before_reading_the_payload() {
         let dir = tempfile::tempdir().unwrap();
         let executable = dir.path().join("ImgConvert.AppImage");
-        std::fs::write(&executable, b"old executable").unwrap();
+        write_existing_appimage(&executable, 0o755);
         let driver = driver(executable.clone());
         let (_, signature) = fixture();
         let (url, server) = server(Vec::new(), Some(PACKAGE_LIMIT + 1));
@@ -963,7 +1014,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let real = dir.path().join("real.AppImage");
         let link = dir.path().join("link.AppImage");
-        std::fs::write(&real, b"real").unwrap();
+        let real_bytes = write_existing_appimage(&real, 0o755);
         std::os::unix::fs::symlink(&real, &link).unwrap();
 
         assert_eq!(
@@ -989,6 +1040,52 @@ mod tests {
             driver.install(VerifiedPackage::staged(staged, 0)),
             Err(UpdateError::InstallTarget)
         );
-        assert_eq!(std::fs::read(&real).unwrap(), b"real");
+        assert_eq!(std::fs::read(&real).unwrap(), real_bytes);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn non_executable_or_non_appimage_target_is_rejected() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let dir = tempfile::tempdir().unwrap();
+        let non_exec = dir.path().join("ImgConvert.AppImage");
+        write_existing_appimage(&non_exec, 0o644);
+        assert_eq!(
+            ensure_regular_executable(&non_exec).err(),
+            Some(UpdateError::InstallTarget)
+        );
+
+        let shell_script = dir.path().join("bashrc");
+        std::fs::write(&shell_script, b"#!/bin/sh\necho user config\n").unwrap();
+        std::fs::set_permissions(&shell_script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(
+            ensure_regular_executable(&shell_script).err(),
+            Some(UpdateError::InstallTarget)
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn install_sanitizes_overly_permissive_target_mode() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let dir = tempfile::tempdir().unwrap();
+        let executable = dir.path().join("ImgConvert.AppImage");
+        write_existing_appimage(&executable, 0o777);
+        let driver = driver(executable.clone());
+        let (package, signature) = fixture();
+        let (url, server) = server(package.to_vec(), None);
+        let offer = Offer {
+            version: TEST_VERSION.into(),
+            notes: String::new(),
+            url,
+            signature: signature.into(),
+        };
+        let verified = driver.download(&offer, &AtomicU64::new(0)).unwrap();
+        driver.install(verified).unwrap();
+        let installed_mode = std::fs::metadata(&executable).unwrap().permissions().mode() & 0o777;
+        assert_eq!(installed_mode, 0o755);
+        server.join().unwrap();
     }
 }

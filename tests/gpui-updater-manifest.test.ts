@@ -138,7 +138,10 @@ describe("separate GPUI updater channel", () => {
     expect(() => createGpuiManifest(value)).toThrow("format");
   });
 
-  it("fails closed for absent or weakened system requirements", () => {
+  it("fails closed for malformed SemVer and absent or weakened system requirements", () => {
+    for (const badVersion of ["0.4.1-+", "0.4.1-..", "0.4.1-01", "0.4.1+"]) {
+      expect(() => createGpuiManifest({ ...fixture(), version: badVersion })).toThrow("SemVer");
+    }
     const value = fixture();
     value.minimum_system_version.macos = "11.0";
     expect(() => createGpuiManifest(value)).toThrow("baseline");
