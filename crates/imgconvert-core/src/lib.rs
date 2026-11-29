@@ -456,7 +456,7 @@ impl RawMetadata {
             self.exif = Some(normalize_exif_orientation(exif));
         }
         if let Some(xmp) = self.xmp.take() {
-            self.xmp = Some(normalize_xmp_orientation(xmp));
+            self.xmp = normalize_xmp_orientation(xmp);
         }
         self
     }
@@ -3356,6 +3356,8 @@ unsafe fn avif_decoder_exceeded_image_count_limit(decoder: *const avif::avifDeco
         .any(|window| window == b"imageCountLimit")
 }
 
+const AVIF_PROBE_FALLBACK_IMAGE_COUNT_LIMIT: u32 = 1024;
+
 fn probe_avif(bytes: &[u8]) -> Result<ImageProbe> {
     unsafe {
         let decoder = DecoderGuard(avif::avifDecoderCreate());
@@ -3370,9 +3372,7 @@ fn probe_avif(bytes: &[u8]) -> Result<ImageProbe> {
         }
         if avif::avifDecoderParse(decoder.0) != avif::AVIF_RESULT_OK {
             if avif_decoder_exceeded_image_count_limit(decoder.0) {
-                return Err(Error::Unsupported(
-                    "多帧/动画 AVIF 暂不支持（帧数超过单帧限制）".into(),
-                ));
+                return probe_avif_oversized_sequence(bytes);
             }
             return Err(Error::Decode("avifDecoderParse 失败".into()));
         }
@@ -3393,6 +3393,57 @@ fn probe_avif(bytes: &[u8]) -> Result<ImageProbe> {
             animation,
         })
     }
+}
+
+/// Metadata-only probe fallback when a multi-frame AVIF exceeds the strict
+/// 2-frame decode limit. Extracts dimensions/DPI from the primary item first
+/// (O(1), never parsing the animation sample table), and only if no primary
+/// item exists falls back to a bounded 1024-frame header parse without decoding
+/// pixels. Always marks the result `AnimationStatus::Animated`.
+unsafe fn probe_avif_oversized_sequence(bytes: &[u8]) -> Result<ImageProbe> {
+    for (source, count_limit) in [
+        (avif::AVIF_DECODER_SOURCE_PRIMARY_ITEM, 2u32),
+        (
+            avif::AVIF_DECODER_SOURCE_AUTO,
+            AVIF_PROBE_FALLBACK_IMAGE_COUNT_LIMIT,
+        ),
+    ] {
+        let decoder = DecoderGuard(avif::avifDecoderCreate());
+        if decoder.0.is_null() {
+            return Err(Error::Decode("avifDecoderCreate 返回 null".into()));
+        }
+        configure_avif_decoder(decoder.0);
+        (*decoder.0).imageCountLimit = count_limit;
+        if avif::avifDecoderSetSource(decoder.0, source) != avif::AVIF_RESULT_OK {
+            continue;
+        }
+        if avif::avifDecoderSetIOMemory(decoder.0, bytes.as_ptr(), bytes.len())
+            != avif::AVIF_RESULT_OK
+        {
+            return Err(Error::Decode("avifDecoderSetIOMemory 失败".into()));
+        }
+        if avif::avifDecoderParse(decoder.0) != avif::AVIF_RESULT_OK {
+            continue;
+        }
+        let image = (*decoder.0).image;
+        if image.is_null() {
+            continue;
+        }
+        let metadata = avif_metadata_from_image(image);
+        let orientation = avif_effective_orientation(image, &metadata);
+        let (width, height) = oriented_dimensions((*image).width, (*image).height, orientation);
+        rgba_byte_len(width, height)?;
+        return Ok(ImageProbe {
+            format: Format::Avif,
+            width,
+            height,
+            dpi: probe_avif_exif_dpi(image),
+            animation: AnimationStatus::Animated,
+        });
+    }
+    Err(Error::Unsupported(
+        "多帧/动画 AVIF 暂不支持（帧数超过探测上限）".into(),
+    ))
 }
 
 unsafe fn probe_avif_exif_dpi(image: *const avif::avifImage) -> Option<Dpi> {
@@ -3719,12 +3770,12 @@ fn normalize_exif_orientation(mut exif: Vec<u8>) -> Vec<u8> {
     exif
 }
 
-fn normalize_xmp_orientation(xmp: Vec<u8>) -> Vec<u8> {
+fn normalize_xmp_orientation(xmp: Vec<u8>) -> Option<Vec<u8>> {
     let text = match String::from_utf8(xmp) {
         Ok(text) => text,
-        Err(err) => return err.into_bytes(),
+        Err(err) => return Some(err.into_bytes()),
     };
-    normalize_xmp_semantics(&text).into_bytes()
+    normalize_xmp_semantics(&text).map(String::into_bytes)
 }
 
 fn metadata_exif_orientation(metadata: &Metadata) -> Option<image::metadata::Orientation> {
@@ -3737,16 +3788,21 @@ fn metadata_exif_orientation(metadata: &Metadata) -> Option<image::metadata::Ori
         .and_then(image::metadata::Orientation::from_exif)
 }
 
-fn normalize_xmp_semantics(input: &str) -> String {
+/// Removes orientation and edit-history semantics from an XMP packet.
+/// Returns `None` (fail-closed) if namespace alias declarations exceed the
+/// bounded prefix budget so partially sanitized XMP is never preserved.
+fn normalize_xmp_semantics(input: &str) -> Option<String> {
+    let orientation_names = xmp_orientation_names(input)?;
+    let edit_history_names = xmp_edit_history_names(input)?;
     let mut text = input.to_string();
-    for name in xmp_orientation_names(input) {
+    for name in orientation_names {
         text = remove_xml_attribute(&text, &name);
         text = remove_xml_element(&text, &name);
     }
-    for name in xmp_edit_history_names(input) {
+    for name in edit_history_names {
         text = remove_xml_element(&text, &name);
     }
-    text
+    Some(text)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3974,34 +4030,35 @@ fn iptc_dataset_name(record: u8, dataset: u8) -> Option<&'static str> {
 }
 
 fn xmp_contains_orientation_semantics(input: &str) -> bool {
-    xmp_orientation_names(input)
-        .iter()
-        .any(|name| xml_contains_attribute_or_element(input, name))
+    xmp_orientation_names(input).is_none_or(|names| {
+        names
+            .iter()
+            .any(|name| xml_contains_attribute_or_element(input, name))
+    })
 }
 
 fn xmp_contains_edit_history_semantics(input: &str) -> bool {
     xmp_edit_history_names(input)
-        .iter()
-        .any(|name| xml_contains_element(input, name))
+        .is_none_or(|names| names.iter().any(|name| xml_contains_element(input, name)))
 }
 
-fn xmp_orientation_names(input: &str) -> Vec<String> {
+fn xmp_orientation_names(input: &str) -> Option<Vec<String>> {
     let mut names = semantic_xml_names(
         input,
         "http://ns.adobe.com/tiff/1.0/",
         &["tiff"],
         "Orientation",
-    );
+    )?;
     names.extend(semantic_xml_names(
         input,
         "http://ns.adobe.com/exif/1.0/",
         &["exif"],
         "Orientation",
-    ));
-    dedup_strings(names)
+    )?);
+    Some(dedup_strings(names))
 }
 
-fn xmp_edit_history_names(input: &str) -> Vec<String> {
+fn xmp_edit_history_names(input: &str) -> Option<Vec<String>> {
     semantic_xml_names(
         input,
         "http://ns.adobe.com/xap/1.0/mm/",
@@ -4015,30 +4072,31 @@ fn semantic_xml_names(
     namespace: &str,
     builtin_prefixes: &[&str],
     local_name: &str,
-) -> Vec<String> {
+) -> Option<Vec<String>> {
     let mut names = Vec::new();
     for prefix in builtin_prefixes {
         names.push(format!("{prefix}:{local_name}"));
     }
-    for prefix in xml_prefixes_for_namespace(input, namespace) {
+    for prefix in xml_prefixes_for_namespace(input, namespace)? {
         match prefix {
             Some(prefix) => names.push(format!("{prefix}:{local_name}")),
             None => names.push(local_name.to_string()),
         }
     }
-    dedup_strings(names)
+    Some(dedup_strings(names))
 }
 
 const MAX_XMP_NAMESPACE_PREFIXES: usize = 64;
 
-fn xml_prefixes_for_namespace(input: &str, namespace: &str) -> Vec<Option<String>> {
+/// Collects distinct XML namespace prefixes bound to `namespace`.
+/// Returns `None` if a packet declares more than `MAX_XMP_NAMESPACE_PREFIXES`
+/// distinct aliases for the same namespace so callers can fail closed instead
+/// of emitting partially sanitized XMP.
+fn xml_prefixes_for_namespace(input: &str, namespace: &str) -> Option<Vec<Option<String>>> {
     let mut prefixes = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut cursor = 0usize;
     while let Some(relative) = input[cursor..].find("xmlns") {
-        if prefixes.len() >= MAX_XMP_NAMESPACE_PREFIXES {
-            break;
-        }
         let start = cursor + relative;
         let after_xmlns = start + "xmlns".len();
         if start > 0 && is_xml_name_char(input.as_bytes()[start - 1]) {
@@ -4094,11 +4152,14 @@ fn xml_prefixes_for_namespace(input: &str, namespace: &str) -> Vec<Option<String
         let value_start = quote_start + 1;
         let value_end = value_start + value_end_relative;
         if &input[value_start..value_end] == namespace && seen.insert(prefix.clone()) {
+            if prefixes.len() >= MAX_XMP_NAMESPACE_PREFIXES {
+                return None;
+            }
             prefixes.push(prefix);
         }
         cursor = value_end + 1;
     }
-    prefixes
+    Some(prefixes)
 }
 
 fn dedup_strings(names: Vec<String>) -> Vec<String> {
@@ -4399,7 +4460,7 @@ fn extract_jpeg_metadata(bytes: &[u8], normalize_exif: bool) -> Metadata {
 
     if normalize_exif {
         if let Some(xmp) = metadata.xmp.take() {
-            metadata.xmp = Some(normalize_xmp_orientation(xmp));
+            metadata.xmp = normalize_xmp_orientation(xmp);
         }
     }
 
@@ -4688,7 +4749,7 @@ fn extract_png_metadata(bytes: &[u8], normalize_exif: bool) -> Metadata {
 
     if normalize_exif {
         if let Some(xmp) = metadata.xmp.take() {
-            metadata.xmp = Some(normalize_xmp_orientation(xmp));
+            metadata.xmp = normalize_xmp_orientation(xmp);
         }
     }
     metadata
@@ -6826,7 +6887,8 @@ mod tests {
     fn xmp_cleanup_does_not_corrupt_longer_attribute_aliases() {
         let cleaned = normalize_xmp_semantics(
             r#"<rdf:Description xtiff:Orientation="keep" tiff:Orientation="6"><xtiff:Orientation>keep</xtiff:Orientation><tiff:Orientation>6</tiff:Orientation></rdf:Description>"#,
-        );
+        )
+        .unwrap();
 
         assert!(cleaned.contains(r#"xtiff:Orientation="keep""#));
         assert!(cleaned.contains("<xtiff:Orientation>keep</xtiff:Orientation>"));
@@ -6861,7 +6923,8 @@ mod tests {
     fn xmp_semantic_cleanup_handles_self_closing_orientation() {
         let cleaned = normalize_xmp_semantics(
             r#"<rdf:Description><tiff:Orientation/><dc:title>ok</dc:title></rdf:Description>"#,
-        );
+        )
+        .unwrap();
 
         assert!(!cleaned.contains("tiff:Orientation"));
         assert!(cleaned.contains("<dc:title>ok</dc:title>"));
@@ -8584,28 +8647,38 @@ mod tests {
     #[test]
     fn xmp_sanitizer_handles_multibyte_utf8_after_unquoted_xmlns_without_panicking() {
         let malformed = "<x xmlns=你/>";
-        assert!(xml_prefixes_for_namespace(malformed, "http://ns.adobe.com/tiff/1.0/").is_empty());
-        let normalized = normalize_xmp_orientation(malformed.as_bytes().to_vec());
+        assert_eq!(
+            xml_prefixes_for_namespace(malformed, "http://ns.adobe.com/tiff/1.0/"),
+            Some(Vec::new())
+        );
+        let normalized = normalize_xmp_orientation(malformed.as_bytes().to_vec()).unwrap();
         assert_eq!(normalized, malformed.as_bytes());
 
         let mixed = r#"<x xmlns:a=你 xmlns:t="http://ns.adobe.com/tiff/1.0/" t:Orientation="6"/>"#;
         let cleaned =
-            String::from_utf8(normalize_xmp_orientation(mixed.as_bytes().to_vec())).unwrap();
+            String::from_utf8(normalize_xmp_orientation(mixed.as_bytes().to_vec()).unwrap())
+                .unwrap();
         assert!(!cleaned.contains("Orientation"));
     }
 
     #[test]
-    fn xmp_sanitizer_bounds_distinct_namespace_prefixes_against_quadratic_dos() {
+    fn xmp_sanitizer_drops_packet_on_namespace_prefix_overflow_instead_of_partial_cleanup() {
         let mut xmp = String::from("<x ");
         for idx in 0..500 {
             xmp.push_str(&format!("xmlns:p{idx}=\"http://ns.adobe.com/tiff/1.0/\" "));
         }
-        xmp.push_str("p0:Orientation=\"6\"/>");
+        xmp.push_str("p499:Orientation=\"6\"/>");
 
-        let prefixes = xml_prefixes_for_namespace(&xmp, "http://ns.adobe.com/tiff/1.0/");
-        assert_eq!(prefixes.len(), MAX_XMP_NAMESPACE_PREFIXES);
-        let cleaned = String::from_utf8(normalize_xmp_orientation(xmp.into_bytes())).unwrap();
-        assert!(!cleaned.contains("p0:Orientation"));
+        assert_eq!(
+            xml_prefixes_for_namespace(&xmp, "http://ns.adobe.com/tiff/1.0/"),
+            None,
+            "excessive namespace aliases must fail closed"
+        );
+        assert!(xmp_contains_orientation_semantics(&xmp));
+        assert!(
+            normalize_xmp_orientation(xmp.into_bytes()).is_none(),
+            "partially sanitized XMP must be dropped rather than preserved"
+        );
     }
 
     #[test]
@@ -8708,9 +8781,10 @@ mod tests {
             AvifCodec.decode(&bytes),
             Err(Error::Unsupported(message)) if message.contains("AVIF")
         ));
-        assert!(matches!(
-            probe(&bytes),
-            Err(Error::Unsupported(message)) if message.contains("AVIF")
-        ));
+        // Metadata probe still succeeds with dimensions and confirmed Animated status
+        // so the queue UI can display the animation warning without decoding frames.
+        let probed = probe(&bytes).expect("probe must report Animated for 3-frame AVIF");
+        assert_eq!((probed.width, probed.height), (16, 16));
+        assert_eq!(probed.animation, AnimationStatus::Animated);
     }
 }

@@ -1079,15 +1079,44 @@ pub fn save(
 
 /// Copies `source` to `destination` and calls `sync_all()` on the writable
 /// destination handle (Windows `FlushFileBuffers` requires `GENERIC_WRITE`).
+/// On Unix, preserves the source's permission bits without widening them via umask.
 fn copy_and_sync_file(source: &Path, destination: &Path) -> io::Result<()> {
     let mut reader = File::open(source)?;
+    #[cfg(unix)]
+    let source_mode = {
+        use std::os::unix::fs::PermissionsExt;
+        reader.metadata()?.permissions().mode() & 0o777
+    };
+    #[cfg(unix)]
+    let mut writer = {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        match fs::remove_file(destination) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        let file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(source_mode | 0o200)
+            .open(destination)?;
+        file.set_permissions(fs::Permissions::from_mode(source_mode | 0o200))?;
+        file
+    };
+    #[cfg(not(unix))]
     let mut writer = OpenOptions::new()
         .write(true)
         .create(true)
         .truncate(true)
         .open(destination)?;
     io::copy(&mut reader, &mut writer)?;
-    writer.sync_all()
+    writer.sync_all()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        writer.set_permissions(fs::Permissions::from_mode(source_mode))?;
+    }
+    Ok(())
 }
 
 fn sync_dir(dir: &Path) {
@@ -1602,6 +1631,34 @@ mod tests {
         let reloaded = load(&path, AppLocale::EnUs).unwrap();
         assert_eq!(reloaded.settings.quality, 42);
         assert!(!tmp.exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn settings_backup_preserves_restricted_source_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = temp_dir("restricted-backup-perms");
+        let path = dir.join("settings.json");
+        fs::write(
+            &path,
+            serde_json::to_vec(&json!({"settings": {"quality": 60, "conversionPolicyVersion": 2}}))
+                .unwrap(),
+        )
+        .unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+
+        let mut loaded = load(&path, AppLocale::EnUs).unwrap();
+        loaded.settings.quality = 75;
+        save(&path, &loaded.settings, &mut loaded.document).unwrap();
+
+        let backup = backup_path(&path);
+        let backup_mode = fs::metadata(&backup).unwrap().permissions().mode() & 0o777;
+        assert_eq!(
+            backup_mode, 0o600,
+            "migration backup must not widen restricted source permissions"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -444,7 +444,7 @@ fn non_empty_absolute_dir(value: Option<&OsStr>) -> Option<PathBuf> {
     path.is_absolute().then_some(path)
 }
 
-#[cfg(any(all(unix, not(target_os = "macos")), test))]
+#[cfg(all(unix, not(target_os = "macos")))]
 fn resolve_xdg_cache_dir(xdg_cache_home: Option<&OsStr>, home: Option<&OsStr>) -> Option<PathBuf> {
     if let Some(cache_home) = non_empty_absolute_dir(xdg_cache_home) {
         return Some(cache_home.join("imgconvert").join("results"));
@@ -647,6 +647,19 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
+    #[test]
+    fn non_empty_absolute_dir_rejects_empty_and_relative_paths() {
+        assert_eq!(non_empty_absolute_dir(None), None);
+        assert_eq!(non_empty_absolute_dir(Some(OsStr::new(""))), None);
+        assert_eq!(
+            non_empty_absolute_dir(Some(OsStr::new("relative/cache"))),
+            None
+        );
+        let temp = std::env::temp_dir();
+        assert_eq!(non_empty_absolute_dir(Some(temp.as_os_str())), Some(temp));
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
     #[test]
     fn xdg_cache_dir_rejects_empty_and_relative_values() {
         assert_eq!(

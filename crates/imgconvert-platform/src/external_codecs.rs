@@ -923,6 +923,16 @@ fn plugin_search_entries() -> Vec<PluginSearchDir> {
         });
     }
 
+    #[cfg(windows)]
+    if let Some(program_data) =
+        windows_known_folder_path(&windows::Win32::UI::Shell::FOLDERID_ProgramData)
+    {
+        dirs.push(PluginSearchDir {
+            source: "ProgramData",
+            path: program_data.join("ImgConvert").join("codecs"),
+        });
+    }
+
     dirs.extend(flatpak_extension_dirs);
     dirs
 }
@@ -1597,14 +1607,50 @@ fn is_trusted_path_dir(dir: &Path) -> bool {
         return false;
     }
 
-    windows_trusted_install_roots()
+    if windows_trusted_install_roots()
         .iter()
         .any(|root| path_starts_with_case_insensitive(&canonical_dir, root))
+    {
+        return true;
+    }
+
+    // `%PROGRAMDATA%\ImgConvert\codecs` is supported for admin-installed
+    // system-wide helpers (docs/ENGINE.md), but `C:\ProgramData` allows standard
+    // users to create subdirectories by default. Only trust it when the
+    // `ImgConvert` root, `codecs`, and every directory down to `canonical_dir`
+    // are owned by Administrators/SYSTEM/TrustedInstaller with no non-admin
+    // write/modify/create ACEs.
+    if let Some((app_root, codecs_root)) = windows_program_data_codec_roots() {
+        if path_starts_with_case_insensitive(&canonical_dir, &codecs_root) {
+            return windows_program_data_chain_is_secured(&canonical_dir, &app_root);
+        }
+    }
+
+    false
 }
 
 #[cfg(not(any(target_os = "linux", windows)))]
 fn is_trusted_path_dir(_dir: &Path) -> bool {
     false
+}
+
+#[cfg(any(windows, test))]
+fn windows_mask_grants_write(mask: u32) -> bool {
+    // FILE_WRITE_DATA/FILE_ADD_FILE (0x2), FILE_APPEND_DATA/FILE_ADD_SUBDIRECTORY (0x4),
+    // FILE_WRITE_EA (0x10), FILE_DELETE_CHILD (0x40), FILE_WRITE_ATTRIBUTES (0x100),
+    // DELETE (0x1_0000), WRITE_DAC (0x4_0000), WRITE_OWNER (0x8_0000),
+    // GENERIC_ALL (0x1000_0000), GENERIC_WRITE (0x4000_0000).
+    const WRITE_MASK: u32 = 0x0000_0002
+        | 0x0000_0004
+        | 0x0000_0010
+        | 0x0000_0040
+        | 0x0000_0100
+        | 0x0001_0000
+        | 0x0004_0000
+        | 0x0008_0000
+        | 0x1000_0000
+        | 0x4000_0000;
+    mask & WRITE_MASK != 0
 }
 
 #[cfg(windows)]
@@ -1655,6 +1701,219 @@ fn windows_trusted_install_roots() -> Vec<PathBuf> {
 }
 
 #[cfg(windows)]
+fn windows_program_data_codec_roots() -> Option<(PathBuf, PathBuf)> {
+    use windows::Win32::UI::Shell::FOLDERID_ProgramData;
+
+    let program_data = windows_known_folder_path(&FOLDERID_ProgramData)?;
+    let app_root = fs::canonicalize(program_data.join("ImgConvert")).ok()?;
+    let codecs_root = fs::canonicalize(app_root.join("codecs")).ok()?;
+    Some((app_root, codecs_root))
+}
+
+#[cfg(windows)]
+fn windows_program_data_chain_is_secured(target: &Path, app_root: &Path) -> bool {
+    let mut current = Some(target);
+    let mut checked_root = false;
+    while let Some(path) = current {
+        if !path_starts_with_case_insensitive(path, app_root) {
+            break;
+        }
+        if !is_windows_admin_only_secured(path) {
+            return false;
+        }
+        if normalize_windows_path(path) == normalize_windows_path(app_root) {
+            checked_root = true;
+            break;
+        }
+        current = path.parent();
+    }
+    checked_root
+}
+
+#[cfg(windows)]
+fn is_windows_admin_only_secured(path: &Path) -> bool {
+    use std::ffi::c_void;
+    use std::mem::size_of;
+    use std::ptr::{addr_of, null_mut};
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{LocalFree, ERROR_SUCCESS, HLOCAL};
+    use windows::Win32::Security::Authorization::{
+        ConvertStringSidToSidW, GetNamedSecurityInfoW, SE_FILE_OBJECT,
+    };
+    use windows::Win32::Security::{
+        AclSizeInformation, EqualSid, GetAce, GetAclInformation, IsWellKnownSid,
+        WinBuiltinAdministratorsSid, WinLocalSystemSid, ACCESS_ALLOWED_ACE, ACE_HEADER, ACL,
+        ACL_SIZE_INFORMATION, DACL_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION,
+        PSECURITY_DESCRIPTOR, PSID,
+    };
+
+    struct LocalFreeGuard(HLOCAL);
+    impl Drop for LocalFreeGuard {
+        fn drop(&mut self) {
+            if !self.0 .0.is_null() {
+                unsafe {
+                    let _ = LocalFree(Some(self.0));
+                }
+            }
+        }
+    }
+
+    // Well-known TrustedInstaller SID: NT SERVICE\TrustedInstaller.
+    const TRUSTED_INSTALLER_SID: &[u16] = &[
+        b'S' as u16,
+        b'-' as u16,
+        b'1' as u16,
+        b'-' as u16,
+        b'5' as u16,
+        b'-' as u16,
+        b'8' as u16,
+        b'0' as u16,
+        b'-' as u16,
+        b'9' as u16,
+        b'5' as u16,
+        b'6' as u16,
+        b'0' as u16,
+        b'0' as u16,
+        b'8' as u16,
+        b'8' as u16,
+        b'8' as u16,
+        b'5' as u16,
+        b'-' as u16,
+        b'3' as u16,
+        b'4' as u16,
+        b'1' as u16,
+        b'8' as u16,
+        b'5' as u16,
+        b'2' as u16,
+        b'2' as u16,
+        b'6' as u16,
+        b'4' as u16,
+        b'9' as u16,
+        b'-' as u16,
+        b'1' as u16,
+        b'8' as u16,
+        b'3' as u16,
+        b'1' as u16,
+        b'0' as u16,
+        b'3' as u16,
+        b'8' as u16,
+        b'0' as u16,
+        b'4' as u16,
+        b'4' as u16,
+        b'-' as u16,
+        b'1' as u16,
+        b'8' as u16,
+        b'5' as u16,
+        b'3' as u16,
+        b'2' as u16,
+        b'9' as u16,
+        b'2' as u16,
+        b'6' as u16,
+        b'3' as u16,
+        b'1' as u16,
+        b'-' as u16,
+        b'2' as u16,
+        b'2' as u16,
+        b'7' as u16,
+        b'1' as u16,
+        b'4' as u16,
+        b'7' as u16,
+        b'8' as u16,
+        b'4' as u16,
+        b'6' as u16,
+        b'4' as u16,
+        0,
+    ];
+    const ACCESS_ALLOWED_TYPE: u8 = 0;
+    const ACCESS_DENIED_TYPE: u8 = 1;
+
+    let Ok(wide) = crate::atomic_output::verbatim_wide(path) else {
+        return false;
+    };
+
+    let mut owner_sid = PSID::default();
+    let mut dacl: *mut ACL = null_mut();
+    let mut sd = PSECURITY_DESCRIPTOR::default();
+    let status = unsafe {
+        GetNamedSecurityInfoW(
+            PCWSTR(wide.as_ptr()),
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+            Some(&mut owner_sid),
+            None,
+            Some(&mut dacl),
+            None,
+            &mut sd,
+        )
+    };
+    let _sd_guard = LocalFreeGuard(HLOCAL(sd.0));
+    if status != ERROR_SUCCESS || owner_sid.is_invalid() || dacl.is_null() {
+        return false;
+    }
+
+    let mut ti_sid = PSID::default();
+    let ti_ok = unsafe {
+        ConvertStringSidToSidW(PCWSTR(TRUSTED_INSTALLER_SID.as_ptr()), &mut ti_sid).is_ok()
+    };
+    let _ti_guard = LocalFreeGuard(HLOCAL(ti_sid.0));
+
+    let is_trusted_sid = |sid: PSID| -> bool {
+        if sid.is_invalid() {
+            return false;
+        }
+        unsafe {
+            IsWellKnownSid(sid, WinBuiltinAdministratorsSid).as_bool()
+                || IsWellKnownSid(sid, WinLocalSystemSid).as_bool()
+                || (ti_ok && !ti_sid.is_invalid() && EqualSid(sid, ti_sid).is_ok())
+        }
+    };
+
+    if !is_trusted_sid(owner_sid) {
+        return false;
+    }
+
+    let mut acl_info = ACL_SIZE_INFORMATION::default();
+    let got_info = unsafe {
+        GetAclInformation(
+            dacl,
+            (&mut acl_info as *mut ACL_SIZE_INFORMATION).cast::<c_void>(),
+            size_of::<ACL_SIZE_INFORMATION>() as u32,
+            AclSizeInformation,
+        )
+        .is_ok()
+    };
+    if !got_info {
+        return false;
+    }
+
+    for index in 0..acl_info.AceCount {
+        let mut ace_ptr: *mut c_void = null_mut();
+        if unsafe { GetAce(dacl, index, &mut ace_ptr) }.is_err() || ace_ptr.is_null() {
+            return false;
+        }
+        let header = unsafe { *(ace_ptr.cast::<ACE_HEADER>()) };
+        match header.AceType {
+            ACCESS_DENIED_TYPE => continue,
+            ACCESS_ALLOWED_TYPE => {
+                let ace = ace_ptr.cast::<ACCESS_ALLOWED_ACE>();
+                let mask = unsafe { (*ace).Mask };
+                if !windows_mask_grants_write(mask) {
+                    continue;
+                }
+                let sid = PSID(unsafe { addr_of!((*ace).SidStart) as *mut c_void });
+                if !is_trusted_sid(sid) {
+                    return false;
+                }
+            }
+            // Fail closed on unknown/object allow ACE types we do not explicitly parse.
+            _ => return false,
+        }
+    }
+
+    true
+}
+
+#[cfg(windows)]
 fn path_starts_with_case_insensitive(path: &Path, root: &Path) -> bool {
     let path = normalize_windows_path(path);
     let root = normalize_windows_path(root);
@@ -1670,11 +1929,42 @@ fn normalize_windows_path(path: &Path) -> String {
 }
 
 #[cfg(unix)]
+fn trusted_unix_root_uid() -> u32 {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+    let Ok(root_meta) = fs::metadata("/") else {
+        return 0;
+    };
+    let root_uid = root_meta.uid();
+    if root_uid == 0 {
+        return 0;
+    }
+    // Inside an unprivileged Linux user namespace (Flatpak, bubblewrap,
+    // rootless containers), host UID 0 maps to kernel overflowuid (typically
+    // 65534) while `/` remains non-writable by non-owners.
+    let root_non_writable = root_meta.permissions().mode() & 0o022 == 0;
+    let overflow_uid = fs::read_to_string("/proc/sys/kernel/overflowuid")
+        .ok()
+        .and_then(|value| value.trim().parse::<u32>().ok())
+        .unwrap_or(65534);
+    if root_non_writable && root_uid == overflow_uid {
+        root_uid
+    } else {
+        0
+    }
+}
+
+#[cfg(unix)]
+fn is_untrusted_unix_owner(owner_uid: u32, euid: u32, trusted_root_uid: u32) -> bool {
+    owner_uid != 0 && owner_uid != euid && owner_uid != trusted_root_uid
+}
+
+#[cfg(unix)]
 fn has_unsafe_write_bit(metadata: &fs::Metadata) -> bool {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
     let euid = unsafe { libc::geteuid() };
     let owner_uid = metadata.uid();
-    let untrusted_owner = owner_uid != 0 && owner_uid != euid;
+    let untrusted_owner = is_untrusted_unix_owner(owner_uid, euid, trusted_unix_root_uid());
     untrusted_owner || (metadata.permissions().mode() & 0o022 != 0)
 }
 
@@ -1716,6 +2006,17 @@ fn canonical_trusted_file(path: &Path) -> std::io::Result<(PathBuf, fs::Metadata
             std::io::ErrorKind::PermissionDenied,
             "file or parent directory is not trusted",
         ));
+    }
+    #[cfg(windows)]
+    if let Some((_, codecs_root)) = windows_program_data_codec_roots() {
+        if path_starts_with_case_insensitive(&canonical_path, &codecs_root)
+            && !is_windows_admin_only_secured(&canonical_path)
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "ProgramData codec file is not restricted to administrators",
+            ));
+        }
     }
     Ok((canonical_path, metadata))
 }
@@ -3107,5 +3408,33 @@ printf '{"version":1,"icc":"icc.bin","exif":"exif.bin","xmp":"xmp.bin","iptc":"i
         );
         let abs = Path::new("/tmp/-evil-flag.heic");
         assert_eq!(safe_helper_path_arg(abs), abs);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unix_owner_trust_rejects_foreign_users_while_supporting_userns_root() {
+        // Normal host where `/` is UID 0: only UID 0 and current euid (1000) are trusted;
+        // foreign users (1001) and `nobody` (65534) are rejected.
+        assert!(!is_untrusted_unix_owner(0, 1000, 0));
+        assert!(!is_untrusted_unix_owner(1000, 1000, 0));
+        assert!(is_untrusted_unix_owner(1001, 1000, 0));
+        assert!(is_untrusted_unix_owner(65534, 1000, 0));
+
+        // Unprivileged user namespace where `/` maps to overflowuid 65534:
+        // overflowuid and euid are trusted, foreign user 1001 is still rejected.
+        assert!(!is_untrusted_unix_owner(65534, 501, 65534));
+        assert!(!is_untrusted_unix_owner(501, 501, 65534));
+        assert!(is_untrusted_unix_owner(1001, 501, 65534));
+    }
+
+    #[test]
+    fn windows_write_access_mask_flags_write_and_allows_read_execute() {
+        // Standard FILE_GENERIC_READ | FILE_GENERIC_EXECUTE (0x0012_00A9) has no write bits.
+        assert!(!windows_mask_grants_write(0x0012_00A9));
+        // FILE_ADD_SUBDIRECTORY (0x4), FILE_WRITE_DATA (0x2), WRITE_DAC (0x4_0000), GENERIC_WRITE
+        assert!(windows_mask_grants_write(0x0000_0002));
+        assert!(windows_mask_grants_write(0x0000_0004));
+        assert!(windows_mask_grants_write(0x0004_0000));
+        assert!(windows_mask_grants_write(0x4000_0000));
     }
 }

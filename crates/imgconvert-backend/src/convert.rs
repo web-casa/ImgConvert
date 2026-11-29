@@ -1347,7 +1347,10 @@ where
     }
 
     match rename(tmp, out) {
-        Ok(()) => Ok(cleanup_output_backup(&backup)),
+        Ok(()) => {
+            let committed_recorded = write_journal::note_committed().is_ok();
+            Ok(cleanup_output_backup(&backup, committed_recorded))
+        }
         Err(rename_error) => {
             let detail = output_io_error("无法写入输出文件", out, &rename_error);
             match rename(&backup, out) {
@@ -1371,7 +1374,7 @@ where
     }
 }
 
-fn cleanup_output_backup(backup: &Path) -> Option<ConvertWarning> {
+fn cleanup_output_backup(backup: &Path, committed_recorded: bool) -> Option<ConvertWarning> {
     let result = fs::remove_file(backup).or_else(|error| {
         if error.kind() == std::io::ErrorKind::NotFound {
             Ok(())
@@ -1387,7 +1390,9 @@ fn cleanup_output_backup(backup: &Path) -> Option<ConvertWarning> {
         Ok(()) => None,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(error) => {
-            write_journal::retain_current();
+            if committed_recorded {
+                write_journal::retain_current();
+            }
             eprintln!(
                 "ImgConvert wrote the new output, but could not remove the previous-output backup {}: {error}",
                 backup.display()
