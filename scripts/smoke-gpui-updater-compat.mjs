@@ -123,12 +123,30 @@ try {
 
   await run(
     "cargo",
-    ["packager", "signer", "generate", "-w", path.join(root, "test.key"), "-p", ""],
+    [
+      "packager",
+      "signer",
+      "generate",
+      "--path",
+      path.join(root, "test.key"),
+      "--password",
+      "",
+      "--ci",
+    ],
     "generate-key",
   );
   await run(
     "cargo",
-    ["packager", "signer", "sign", "-k", path.join(root, "test.key"), "-p", "", candidate],
+    [
+      "packager",
+      "signer",
+      "sign",
+      "--private-key",
+      path.join(root, "test.key"),
+      "--password",
+      "",
+      candidate,
+    ],
     "sign",
   );
   const signature = (await readFile(`${candidate}.sig`, "utf8")).trim();
@@ -198,4 +216,5 @@ try {
     await new Promise((resolve) => server.close(resolve));
   }
   await rm(path.join(root, "test.key"), { force: true });
+  await rm(path.join(root, "test.key.pub"), { force: true });
 }

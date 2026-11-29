@@ -453,6 +453,9 @@ function checkGpuiMacosWorkflows() {
     "Verify trusted workflow ref",
     "git merge-base --is-ancestor",
     "APPLE_API_KEY_PATH: ${{ steps.api_key.outputs.path }}",
+    "submit_only:",
+    "imgconvert-macos-${{ matrix.arch }}-dmg-pending",
+    "imgconvert-macos-${{ matrix.arch }}-notarization-receipt",
   ]) {
     if (!gpuiMacosDmg.includes(marker)) {
       failures.push(`gpui-macos-dmg.yml missing marker: ${marker}`);
@@ -474,6 +477,8 @@ function checkGpuiMacosWorkflows() {
     "Verify trusted workflow ref",
     "git merge-base --is-ancestor",
     "GPUI_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}",
+    "AuthKey_${APPLE_API_KEY}.p8",
+    "API_PRIVATE_KEYS_DIR: ${{ steps.api_key.outputs.dir }}",
   ]) {
     if (!gpuiMacosMas.includes(marker)) {
       failures.push(`gpui-macos-mas.yml missing marker: ${marker}`);
@@ -484,6 +489,12 @@ function checkGpuiMacosWorkflows() {
   }
   if (gpuiMacosMas.includes("APPLE_API_KEY_PATH=$key_path")) {
     failures.push("gpui-macos-mas.yml must not persist APPLE_API_KEY_PATH job-wide in GITHUB_ENV");
+  }
+  if (!updaterRelease.includes("release-publish-assets/latest-v2.json")) {
+    failures.push("release-updater.yml must publish GPUI latest-v2.json");
+  }
+  if (updaterRelease.includes("release-publish-assets/latest.json")) {
+    failures.push("release-updater.yml must not overwrite legacy latest.json");
   }
   for (const [name, workflow] of [
     ["linux-release-assets-finalize.yml", linuxReleaseAssetsFinalize],

@@ -4,9 +4,14 @@ import { describe, expect, it } from "vitest";
 
 // @ts-expect-error -- The production CLI intentionally remains a plain ESM script.
 const bundleArtifactsModule = await import("../scripts/check-macos-bundle-artifacts.mjs");
-const { validateMountedDmgEntries } = bundleArtifactsModule;
+const { shortNumericVersion, validateMountedDmgEntries } = bundleArtifactsModule;
 
-describe("mounted DMG root allowlist validation", () => {
+describe("mounted DMG root allowlist and version separation", () => {
+  it("strips prerelease suffixes for CFBundleShortVersionString while preserving full release version", () => {
+    expect(shortNumericVersion("0.4.0-alpha.1")).toBe("0.4.0");
+    expect(shortNumericVersion("0.4.0+build.2")).toBe("0.4.0");
+    expect(shortNumericVersion("0.4.0")).toBe("0.4.0");
+  });
   it("accepts the expected app bundle, Applications symlink, and Finder metadata", () => {
     const errors = validateMountedDmgEntries([
       { name: "ImgConvert.app", isDirectory: true, isSymbolicLink: false, linkTarget: null },

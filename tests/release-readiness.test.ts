@@ -68,11 +68,13 @@ describe("release readiness artifacts", () => {
     for (const directory of ["dmg", "msi", "nsis", "macos/ImgConvert.app/Contents/MacOS"]) {
       mkdirSync(path.join(bundle, directory), { recursive: true });
     }
-    for (const architecture of ["x64", "arm64"]) {
+    for (const architecture of ["x86_64", "arm64"]) {
       writeFileSync(
         path.join(bundle, "dmg", `ImgConvert_${project.version}_${architecture}.dmg`),
         "dmg",
       );
+    }
+    for (const architecture of ["x64", "arm64"]) {
       writeFileSync(
         path.join(bundle, "msi", `ImgConvert_${project.version}_${architecture}.msi`),
         "msi",
@@ -83,9 +85,10 @@ describe("release readiness artifacts", () => {
       );
     }
     const appContents = path.join(bundle, "macos", "ImgConvert.app", "Contents");
+    const shortBundleVersion = project.version.replace(/[-+].*$/, "");
     writeFileSync(
       path.join(appContents, "Info.plist"),
-      `<plist><dict><key>CFBundleShortVersionString</key><string>${project.version}</string></dict></plist>`,
+      `<plist><dict><key>CFBundleShortVersionString</key><string>${shortBundleVersion}</string></dict></plist>`,
     );
     writeFileSync(path.join(appContents, "MacOS", "ImgConvert"), "binary");
 

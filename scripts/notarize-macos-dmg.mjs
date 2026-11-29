@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   appendFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
   renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -43,38 +46,43 @@ async function main() {
 
   const dmg = options.dmg ? path.resolve(options.dmg) : findLatestDmg(options);
   requireFile(dmg, "DMG");
-  const credentials = notaryCredentials(options);
+  const session = prepareNotarySession(options);
+  const credentials = session.args;
 
-  if (options.mode === "finalize") {
-    await finalizeSavedSubmission(dmg, options, credentials);
-    return;
+  try {
+    if (options.mode === "finalize") {
+      await finalizeSavedSubmission(dmg, options, credentials);
+      return;
+    }
+
+    verifySignedDmg(dmg, options.profile, options.expectedArchitectures);
+    const submissionId = submitForNotarization(dmg, credentials);
+    const receipt = createNotarizationReceipt({
+      submissionId,
+      dmgPath: dmg,
+      source: sourceMetadata(process.env),
+    });
+    if (options.receipt) {
+      writeReceipt(path.resolve(options.receipt), receipt);
+    }
+    writeGithubOutputs(receipt, "Submitted");
+
+    if (options.mode === "submit") {
+      console.log(`ok ${path.relative(repoRoot, dmg)} submitted for notarization`);
+      return;
+    }
+
+    await waitForNotarization(submissionId, credentials, options);
+    finalizeAcceptedDmg(
+      dmg,
+      submissionId,
+      credentials,
+      options.profile,
+      options.expectedArchitectures,
+    );
+  } finally {
+    session.cleanup();
   }
-
-  verifySignedDmg(dmg, options.profile, options.expectedArchitectures);
-  const submissionId = submitForNotarization(dmg, credentials);
-  const receipt = createNotarizationReceipt({
-    submissionId,
-    dmgPath: dmg,
-    source: sourceMetadata(process.env),
-  });
-  if (options.receipt) {
-    writeReceipt(path.resolve(options.receipt), receipt);
-  }
-  writeGithubOutputs(receipt, "Submitted");
-
-  if (options.mode === "submit") {
-    console.log(`ok ${path.relative(repoRoot, dmg)} submitted for notarization`);
-    return;
-  }
-
-  await waitForNotarization(submissionId, credentials, options);
-  finalizeAcceptedDmg(
-    dmg,
-    submissionId,
-    credentials,
-    options.profile,
-    options.expectedArchitectures,
-  );
 }
 
 async function finalizeSavedSubmission(dmg, options, credentials) {
@@ -394,23 +402,86 @@ function writeGithubOutputs(receipt, status) {
 
 export function notaryCredentials(options) {
   if (options.keychainProfile) {
-    return ["--keychain-profile", options.keychainProfile];
+    return options.keychainPath
+      ? ["--keychain-profile", options.keychainProfile, "--keychain", options.keychainPath]
+      : ["--keychain-profile", options.keychainProfile];
   }
   if (options.apiKey && options.apiIssuer && options.apiKeyPath) {
     requireFile(options.apiKeyPath, "APPLE_API_KEY_PATH");
     return ["--key", options.apiKeyPath, "--key-id", options.apiKey, "--issuer", options.apiIssuer];
   }
   if (options.appleId && options.password && options.teamId) {
-    // Pass the password indirectly via environment variable reference so
-    // notarytool never exposes the secret in process argv / ps output.
-    return [
-      "--apple-id",
-      options.appleId,
-      "--password",
-      "@env:APPLE_PASSWORD",
-      "--team-id",
-      options.teamId,
-    ];
+    throw new Error(
+      "Apple ID credentials must be stored in an ephemeral notarytool keychain profile via prepareNotarySession()",
+    );
+  }
+  throw new Error(
+    "notarization requires IMGCONVERT_NOTARYTOOL_PROFILE, or APPLE_API_KEY/APPLE_API_ISSUER/APPLE_API_KEY_PATH, or APPLE_ID/APPLE_PASSWORD/APPLE_TEAM_ID",
+  );
+}
+
+// Apple TN3147: notarytool does not support altool's @env: indirection. Store
+// Apple ID credentials once in an ephemeral private keychain profile so submit,
+// polling info, and log commands never carry the password in argv.
+export function prepareNotarySession(options, exec = runQuiet) {
+  if (options.keychainProfile || (options.apiKey && options.apiIssuer && options.apiKeyPath)) {
+    return { args: notaryCredentials(options), cleanup: () => {} };
+  }
+  if (options.appleId && options.password && options.teamId) {
+    const tempDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-notary-kc-"));
+    const keychainPath = path.join(tempDir, "notary.keychain-db");
+    const profileName = `imgconvert-notary-${process.pid}-${randomBytes(6).toString("hex")}`;
+    const keychainPassword = randomBytes(24).toString("hex");
+    const cleanup = () => {
+      try {
+        exec("security", ["delete-keychain", keychainPath], "delete temporary notary keychain", {
+          allowFailure: true,
+        });
+      } finally {
+        rmSync(tempDir, { recursive: true, force: true });
+      }
+    };
+    try {
+      exec(
+        "security",
+        ["create-keychain", "-p", keychainPassword, keychainPath],
+        "create temporary notary keychain",
+      );
+      exec(
+        "security",
+        ["set-keychain-settings", "-lut", "7200", keychainPath],
+        "configure temporary notary keychain timeout",
+      );
+      exec(
+        "security",
+        ["unlock-keychain", "-p", keychainPassword, keychainPath],
+        "unlock temporary notary keychain",
+      );
+      exec(
+        "xcrun",
+        [
+          "notarytool",
+          "store-credentials",
+          profileName,
+          "--apple-id",
+          options.appleId,
+          "--team-id",
+          options.teamId,
+          "--password",
+          options.password,
+          "--keychain",
+          keychainPath,
+        ],
+        "store temporary notarytool keychain profile",
+      );
+      return {
+        args: ["--keychain-profile", profileName, "--keychain", keychainPath],
+        cleanup,
+      };
+    } catch (error) {
+      cleanup();
+      throw error;
+    }
   }
   throw new Error(
     "notarization requires IMGCONVERT_NOTARYTOOL_PROFILE, or APPLE_API_KEY/APPLE_API_ISSUER/APPLE_API_KEY_PATH, or APPLE_ID/APPLE_PASSWORD/APPLE_TEAM_ID",
@@ -586,6 +657,23 @@ function run(command, args, label, { timeoutMs } = {}) {
   }
 }
 
+function runQuiet(command, args, label, { allowFailure = false, timeoutMs = 2 * 60_000 } = {}) {
+  const result = spawnSync(command, args, {
+    cwd: repoRoot,
+    encoding: "utf8",
+    timeout: timeoutMs,
+  });
+  if (allowFailure) return result;
+  if (result.error) throw new Error(`${label} failed to start: ${result.error.message}`);
+  if (result.status !== 0) {
+    const details = `${result.stderr ?? ""}`.trim();
+    throw new Error(
+      `${label} failed with exit code ${result.status ?? 1}${details ? `: ${details}` : ""}`,
+    );
+  }
+  return result;
+}
+
 function runJson(command, args, label, allowFailure = false, timeout = 2 * 60_000) {
   console.log(`\n> ${label}`);
   const result = spawnSync(command, args, { cwd: repoRoot, encoding: "utf8", timeout });
@@ -704,7 +792,7 @@ Options:
 
 Environment variables (never passed via CLI flags):
   APPLE_ID                        Apple ID for notarytool when not using API key / profile.
-  APPLE_PASSWORD                  App-specific password (passed via @env:APPLE_PASSWORD).
+  APPLE_PASSWORD                  App-specific password (stored once in a temporary keychain profile).
 `);
 }
 

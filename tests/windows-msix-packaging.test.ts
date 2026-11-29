@@ -25,16 +25,10 @@ describe("Windows MSIX packaging contract", () => {
     expect(packScript).toContain("unpacked MSIX does not contain Store asset");
   });
 
-  it("permits only the reviewed host-side packaging fix for legacy release tags", () => {
+  it("rejects pre-GPUI legacy tags explicitly and reads pnpm version from packageManager", () => {
     expect(storeWorkflow).toContain("Verify trusted workflow ref");
-    expect(storeWorkflow).toContain(
-      "Restore reviewed Store packaging tooling for a legacy release tag",
-    );
-    expect(storeWorkflow).toContain(
-      "git restore --source=$toolingCommit -- scripts/pack-windows-msix.mjs",
-    );
-    expect(storeWorkflow).toContain(
-      "Legacy tooling compatibility may only replace scripts/pack-windows-msix.mjs",
-    );
+    expect(storeWorkflow).toContain("Verify GPUI Store release tag");
+    expect(storeWorkflow).toContain('Test-Path "apps/gpui/Cargo.toml"');
+    expect(storeWorkflow).not.toMatch(/pnpm\/action-setup@[^\n]+\n\s+with:\n\s+version:/u);
   });
 });

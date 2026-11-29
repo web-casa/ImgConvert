@@ -81,37 +81,14 @@ jobs:
           IMGCONVERT_RELEASE_TAG: ${{ inputs.release_tag }}
         run: node scripts/verify-release-tag.mjs --tag="$env:IMGCONVERT_RELEASE_TAG"
 
-      - name: Restore reviewed Store packaging tooling for a legacy release tag
+      - name: Verify GPUI Store release tag
         shell: pwsh
         env:
-          IMGCONVERT_WORKFLOW_SHA: ${{ github.sha }}
+          IMGCONVERT_RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          $legacyInvocation = '["validate", "/p", output]'
-          $sourceScript = Get-Content -Raw scripts/pack-windows-msix.mjs
-          $sourceCommit = git rev-parse HEAD
-          if (-not $sourceScript.Contains($legacyInvocation)) {
-            Write-Host "Store packaging tooling is part of the verified release tag at $sourceCommit."
-            exit 0
+          if (-not (Test-Path "apps/gpui/Cargo.toml")) {
+            throw "Release tag $env:IMGCONVERT_RELEASE_TAG predates the pure-GPUI workspace (missing apps/gpui/Cargo.toml). Rebuild legacy v0.3.x Store packages from the legacy v0.3.x workflow branch."
           }
-
-          $toolingCommit = $env:IMGCONVERT_WORKFLOW_SHA
-          if ($toolingCommit -notmatch '^[0-9a-f]{40}$') {
-            throw "Workflow tooling commit is not a full immutable Git SHA: $toolingCommit"
-          }
-          $toolingSpec = "${toolingCommit}:scripts/pack-windows-msix.mjs"
-          git cat-file -e $toolingSpec
-          git restore --source=$toolingCommit -- scripts/pack-windows-msix.mjs
-
-          $reviewedScript = Get-Content -Raw scripts/pack-windows-msix.mjs
-          if ($reviewedScript.Contains($legacyInvocation) -or -not $reviewedScript.Contains("inspectPackedMsix")) {
-            throw "Reviewed workflow tooling does not provide supported MSIX package inspection"
-          }
-          $changedFiles = @(git diff --name-only)
-          if ($changedFiles.Count -ne 1 -or $changedFiles[0] -ne "scripts/pack-windows-msix.mjs") {
-            throw "Legacy tooling compatibility may only replace scripts/pack-windows-msix.mjs; got: $($changedFiles -join ', ')"
-          }
-          Write-Host "Verified app source tag commit: $sourceCommit"
-          Write-Host "Applied reviewed host-side packaging tooling from workflow commit: $toolingCommit"
 
       - name: Verify ARM64-aware Store packaging source
         if: ${{ matrix.arch == 'arm64' }}
@@ -167,7 +144,6 @@ jobs:
           }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10.34.9
           run_install: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

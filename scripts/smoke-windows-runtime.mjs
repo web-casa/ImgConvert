@@ -15,7 +15,6 @@ const options = {
   buildDirect: false,
   profile: "release",
   bundles: "msi,nsis",
-  signDirect: false,
   installSmoke: false,
   skipConvertSmoke: false,
 };
@@ -31,8 +30,6 @@ for (const arg of process.argv.slice(2)) {
     options.profile = arg.slice("--profile=".length);
   } else if (arg.startsWith("--bundles=")) {
     options.bundles = arg.slice("--bundles=".length);
-  } else if (arg === "--sign-direct") {
-    options.signDirect = true;
   } else if (arg === "--install-smoke") {
     options.installSmoke = true;
   } else if (arg === "--skip-convert-smoke") {
@@ -53,8 +50,8 @@ if (!isWindows && !options.allowNonWindows) {
 if (!["debug", "release"].includes(options.profile)) {
   fail(`unsupported profile: ${options.profile}`);
 }
-if ((options.signDirect || options.installSmoke) && !options.buildDirect) {
-  fail("--sign-direct and --install-smoke require --build-direct");
+if (options.installSmoke && !options.buildDirect) {
+  fail("--install-smoke requires --build-direct");
 }
 
 run("pnpm", ["run", "release:windows:direct:check"], "Windows direct guardrails");
@@ -67,52 +64,9 @@ if (!options.skipConvertSmoke) {
 }
 
 if (options.buildDirect) {
-  requireWindows("--build-direct");
-  run(
-    "node",
-    [
-      "scripts/clean-windows-bundles.mjs",
-      `--profile=${options.profile}`,
-      `--bundles=${options.bundles}`,
-    ],
-    "clean stale Windows bundles",
+  fail(
+    "Windows GPUI unsigned MSI/NSIS direct installer packaging is scheduled for Route 1 Batch 4; run without --build-direct for GPUI conversion smoke.",
   );
-  const buildArgs = ["tauri", "build", "--ci", "--bundles", options.bundles];
-  if (options.profile === "debug") {
-    buildArgs.splice(2, 0, "--debug");
-  }
-  run("pnpm", buildArgs, "Windows direct installer build");
-  run(
-    "node",
-    [
-      "scripts/check-windows-bundle-artifacts.mjs",
-      `--profile=${options.profile}`,
-      `--bundles=${options.bundles}`,
-    ],
-    "Windows installer artifact check",
-  );
-  if (options.signDirect) {
-    run(
-      "node",
-      [
-        "scripts/sign-windows-installers.mjs",
-        `--profile=${options.profile}`,
-        `--bundles=${options.bundles}`,
-      ],
-      "Windows installer signing",
-    );
-  }
-  if (options.installSmoke) {
-    run(
-      "node",
-      [
-        "scripts/smoke-windows-installers.mjs",
-        `--profile=${options.profile}`,
-        `--bundles=${options.bundles}`,
-      ],
-      "Windows installer install smoke",
-    );
-  }
 }
 
 console.log("Windows runtime smoke completed.");
@@ -195,11 +149,10 @@ function printHelp() {
 
 Options:
   --allow-non-windows     Allow non-Windows script preflight.
-  --build-direct          Build direct .msi/.exe installers with Tauri.
+  --build-direct          Reserved for GPUI unsigned MSI/NSIS direct packaging (Batch 4).
   --profile=<profile>     release or debug, defaults to release.
-  --bundles=<list>        Comma-separated Tauri bundles, defaults to msi,nsis.
-  --sign-direct           Sign direct installers after --build-direct.
-  --install-smoke         Install built installers and run hidden app smoke.
+  --bundles=<list>        Comma-separated Windows installer bundles, defaults to msi,nsis.
+  --install-smoke         Install built installers and run hidden app smoke (Batch 4).
   --skip-convert-smoke    Skip hidden package conversion smoke.
 `);
 }

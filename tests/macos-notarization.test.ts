@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,6 +12,7 @@ const {
   normalizeNotarizationStatus,
   notaryCredentials,
   parseOptions,
+  prepareNotarySession,
   validateNotarizationReceipt,
   withRetries,
 } = notarizationModule;
@@ -117,21 +118,48 @@ describe("macOS notarization receipt", () => {
     expect(() => normalizeNotarizationStatus("Unknown")).toThrow(/unexpected/);
   });
 
-  it("never places plaintext APPLE_PASSWORD into notarytool argv and rejects --password=", () => {
-    const args = notaryCredentials({
-      appleId: "publisher@example.com",
-      password: "super-secret-password",
-      teamId: "TEAM123456",
-    });
-    expect(args).toEqual([
-      "--apple-id",
-      "publisher@example.com",
-      "--password",
-      "@env:APPLE_PASSWORD",
-      "--team-id",
-      "TEAM123456",
+  it("stores Apple ID credentials in an ephemeral notarytool keychain profile instead of @env: or repeated argv passwords", () => {
+    const calls: Array<{ command: string; args: string[]; label: string }> = [];
+    const session = prepareNotarySession(
+      {
+        appleId: "publisher@example.com",
+        password: "super-secret-password",
+        teamId: "TEAM123456",
+      },
+      (command: string, args: string[], label: string) => {
+        calls.push({ command, args, label });
+      },
+    );
+
+    expect(calls.map((c) => `${c.command} ${c.args[0]}`)).toEqual([
+      "security create-keychain",
+      "security set-keychain-settings",
+      "security unlock-keychain",
+      "xcrun notarytool",
     ]);
-    expect(args.join(" ")).not.toContain("super-secret-password");
+    expect(calls[3].args).toContain("store-credentials");
+    expect(calls[3].args).toContain("--keychain");
+    expect(session.args[0]).toBe("--keychain-profile");
+    expect(session.args[2]).toBe("--keychain");
+    const keychainPath = session.args[3];
+    expect(session.args.join(" ")).not.toContain("super-secret-password");
+    expect(session.args.join(" ")).not.toContain("@env:");
+    expect(existsSync(path.dirname(keychainPath))).toBe(true);
+
+    session.cleanup();
+    expect(calls.at(-1)).toMatchObject({
+      command: "security",
+      args: ["delete-keychain", keychainPath],
+    });
+    expect(existsSync(path.dirname(keychainPath))).toBe(false);
+
+    expect(() =>
+      notaryCredentials({
+        appleId: "publisher@example.com",
+        password: "super-secret-password",
+        teamId: "TEAM123456",
+      }),
+    ).toThrow(/ephemeral notarytool keychain profile/);
     expect(() => parseOptions(["--password=secret"], {})).toThrow(/unknown argument/);
   });
 });

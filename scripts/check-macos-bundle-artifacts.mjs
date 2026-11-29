@@ -112,10 +112,12 @@ function main() {
 
   packageJson = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
   const expectedName = "ImgConvert";
-  // The GPUI app is versioned by its workspace crate; packaging may pass the short
-  // numeric bundle version through IMGCONVERT_EXPECTED_BUNDLE_VERSION.
+  // Artifact filenames carry the full release version (e.g. 0.4.0-alpha.1), while
+  // Apple Info.plist CFBundleShortVersionString only accepts numeric components (0.4.0).
+  const expectedReleaseVersion =
+    process.env.IMGCONVERT_EXPECTED_RELEASE_VERSION || packageJson.version;
   const expectedBundleVersion =
-    process.env.IMGCONVERT_EXPECTED_BUNDLE_VERSION || packageJson.version;
+    process.env.IMGCONVERT_EXPECTED_BUNDLE_VERSION || shortNumericVersion(expectedReleaseVersion);
   expectedArchitectures = resolveExpectedArchitectures();
   const bundleRoot = path.join(
     cargoTargetRoot(),
@@ -148,7 +150,7 @@ function main() {
         failures.push(`explicit artifact does not exist: ${artifact}`);
         continue;
       }
-      verifyArtifact(bundle, artifact, expectedName, expectedBundleVersion);
+      verifyArtifact(bundle, artifact, expectedName, expectedReleaseVersion, expectedBundleVersion);
     }
   }
 
@@ -167,7 +169,17 @@ function main() {
   console.log(`macOS bundle artifact check passed (${verified.length} artifact(s)).`);
 }
 
-function verifyArtifact(bundle, artifact, expectedName, expectedVersion) {
+export function shortNumericVersion(version) {
+  return String(version ?? "").replace(/[-+].*$/, "");
+}
+
+function verifyArtifact(
+  bundle,
+  artifact,
+  expectedName,
+  expectedReleaseVersion,
+  expectedBundleVersion,
+) {
   const basename = path.basename(artifact);
   const size = statSync(artifact).size;
   if (size <= 0) {
@@ -180,19 +192,19 @@ function verifyArtifact(bundle, artifact, expectedName, expectedVersion) {
     );
     return;
   }
-  if (bundle === "dmg" && !basename.includes(expectedVersion)) {
+  if (bundle === "dmg" && !basename.includes(expectedReleaseVersion)) {
     failures.push(
-      `DMG artifact name does not contain version ${expectedVersion}: ${path.relative(repoRoot, artifact)}`,
+      `DMG artifact name does not contain release version ${expectedReleaseVersion}: ${path.relative(repoRoot, artifact)}`,
     );
     return;
   }
   if (bundle === "app") {
-    verifyAppBundle(artifact, expectedName, expectedVersion);
+    verifyAppBundle(artifact, expectedName, expectedBundleVersion);
   }
   if (bundle === "dmg") {
     verifyDmgEnvelope(artifact);
     if (process.platform === "darwin") {
-      verifyAppsInsideMountedDmg(artifact, expectedName, expectedVersion);
+      verifyAppsInsideMountedDmg(artifact, expectedName, expectedBundleVersion);
     }
   }
   if (options.requireSigned && bundle !== "dmg") {

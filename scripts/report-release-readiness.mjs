@@ -388,9 +388,9 @@ function updaterManifestReadiness() {
   } catch (error) {
     return {
       id: "updater-latest-json",
-      label: "Tauri updater latest.json",
+      label: "GPUI updater latest-v2.json",
       status: "missing",
-      description: "Tauri updater latest.json generated release file.",
+      description: "GPUI updater latest-v2.json generated release file.",
       command,
       detail: `invalid JSON: ${error.message}`,
     };
@@ -416,9 +416,9 @@ function updaterManifestReadiness() {
 
   return {
     id: "updater-latest-json",
-    label: "Tauri updater latest.json",
+    label: "GPUI updater latest-v2.json",
     status: ready ? "ready" : "missing",
-    description: "Tauri updater latest.json generated release file.",
+    description: "GPUI updater latest-v2.json generated release file.",
     command,
     detail: ready
       ? `${path.relative(repoRoot, file)} version=${manifest.version} platforms=${platforms
@@ -782,8 +782,9 @@ function isCurrentVersionAppBundle(candidate) {
     return false;
   }
   const plistText = readFileSync(plist, "utf8");
+  const expectedBundleVersion = packageJson.version.replace(/[-+].*$/, "");
   const versionPattern = new RegExp(
-    `<key>CFBundleShortVersionString</key>\\s*<string>\\s*${escapeRegExp(packageJson.version)}\\s*</string>`,
+    `<key>CFBundleShortVersionString</key>\\s*<string>\\s*${escapeRegExp(expectedBundleVersion)}\\s*</string>`,
   );
   if (!versionPattern.test(plistText)) {
     return false;
