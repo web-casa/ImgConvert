@@ -240,3 +240,80 @@ fn before_quit_hooks_run_once_across_overlapping_quit_paths(cx: &mut TestAppCont
     });
     assert_eq!(runs.load(Ordering::SeqCst), 1);
 }
+
+#[gpui_kit::test]
+fn quit_during_active_batch_closes_existing_dialog_and_clears_overlay(cx: &mut TestAppContext) {
+    use gpui_kit::component::WindowExt as _;
+    use gpui_kit::test::TestWindowExt as _;
+
+    let (handle, _) = open_workspace(cx);
+    // Open an existing modal (Privacy) before requesting Quit during a batch.
+    cx.update_window(handle, |_, window, cx| {
+        imgconvert_gpui_app_settings::legal::open_privacy(window, cx);
+        window.render_frame(cx);
+        assert!(window.find("legal-dialog").visible());
+    })
+    .unwrap();
+
+    // Hold the backend execution gate so the started batch stays active while
+    // we step through Confirming -> Stopping.
+    let gate = cx.update(|cx| {
+        imgconvert_gpui_shared::Services::global(cx)
+            .batch()
+            .execution_gate()
+            .handle()
+    });
+    let held_gate = gate.lock().unwrap();
+    cx.update(|cx| {
+        let options = imgconvert_backend::convert::default_conversion_options(
+            "/nonexistent/input.png".into(),
+            None,
+            "webp".into(),
+        );
+        progress_bridge::start_batch(vec!["k".into()], vec![options], None, cx)
+            .expect("batch starts and parks on execution gate");
+        lifecycle::request_quit(cx);
+    });
+    cx.run_until_parked();
+
+    // Existing Privacy dialog must have been closed before the quit confirmation
+    // opened, so only the confirmation is shown.
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(lifecycle::phase(cx), Phase::Confirming);
+        assert!(
+            window.try_find("legal-dialog").is_none(),
+            "existing dialog must be closed before quit confirmation"
+        );
+        assert!(window.has_active_dialog(cx));
+        window.click("ok", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+
+    // Once Stop and Quit is chosen, no dialog may remain interactive above the
+    // workspace stopping overlay.
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(lifecycle::phase(cx), Phase::Stopping);
+        assert!(
+            !window.has_active_dialog(cx),
+            "no dialog may remain above the stopping overlay"
+        );
+        assert!(window.find("workspace-stopping").visible());
+    })
+    .unwrap();
+
+    drop(held_gate);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while cx.update(|cx| lifecycle::phase(cx) != Phase::Exiting) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "stopping phase must exit once gate is released"
+        );
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(50));
+        cx.run_until_parked();
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
