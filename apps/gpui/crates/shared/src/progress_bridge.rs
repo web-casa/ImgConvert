@@ -38,6 +38,8 @@ pub enum StartError {
     Settling,
     #[error("the application is quitting")]
     Quitting,
+    #[error("an update is being installed")]
+    Updating,
     #[error(transparent)]
     Batch(#[from] BatchError),
 }
@@ -59,6 +61,9 @@ pub fn start_batch(
 ) -> Result<BatchId, StartError> {
     if crate::lifecycle::is_quitting(cx) {
         return Err(StartError::Quitting);
+    }
+    if crate::lifecycle::is_updating(cx) {
+        return Err(StartError::Updating);
     }
     if jobs.is_empty() || jobs.len() != options.len() {
         return Err(StartError::Empty);

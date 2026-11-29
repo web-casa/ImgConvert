@@ -21,7 +21,7 @@ use imgconvert_gpui_shared::a11y::DisabledForAll as _;
 use imgconvert_gpui_shared::i18n::{tr, tr_count, tr_with};
 use imgconvert_gpui_shared::theme::{ActiveGlass as _, GlassStyled as _};
 use imgconvert_gpui_shared::{
-    AppModels, BatchModel, BatchPhase, ItemStatus, QueueItem, QueueModel, SettingsModel,
+    AppModels, BatchModel, BatchPhase, ItemStatus, QueueItem, QueueModel, SettingsModel, lifecycle,
     progress_bridge,
 };
 
@@ -321,7 +321,8 @@ impl Render for ActionBar {
             && !queue.is_importing()
             && !active
             && !planning
-            && !progress_bridge::is_busy(cx);
+            && !progress_bridge::is_busy(cx)
+            && !lifecycle::is_updating(cx);
         let output_dir = self.panel.read(cx).output_dir(cx);
         let output_path: SharedString = output_dir.as_ref().map_or_else(
             || tr("workflow.output_not_chosen"),
@@ -403,7 +404,7 @@ impl Render for ActionBar {
                     .bg(glass.chip())
                     .tooltip(output_path.clone())
                     .accessibility_label(choose_output_name)
-                    .disabled_for_all(active)
+                    .disabled_for_all(active || lifecycle::is_updating(cx))
                     .child(
                         h_flex()
                             .gap_2p5()

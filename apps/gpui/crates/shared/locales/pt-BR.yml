@@ -151,6 +151,8 @@ workflow.failed:
   pt-BR: "Falha no lote: %{detail}"
 workflow.already_running:
   pt-BR: Já há um lote em andamento
+workflow.updating:
+  pt-BR: Uma atualização está sendo instalada. Aguarde a conclusão antes de iniciar um lote.
 workflow.output_not_folder:
   pt-BR: Escolha uma pasta para a saída, não um arquivo
 workflow.nothing_to_convert:
@@ -775,6 +777,24 @@ update.close:
   pt-BR: Fechar
 update.batch_active:
   pt-BR: Aguarde o lote atual terminar antes de instalar.
+update.error_network:
+  pt-BR: Não foi possível conectar ao servidor de atualizações ou a conexão expirou.
+update.error_invalid_url:
+  pt-BR: O endereço de download da atualização não é um host HTTPS permitido.
+update.error_manifest:
+  pt-BR: O manifesto de atualização é inválido ou incompatível com este sistema.
+update.error_too_large:
+  pt-BR: O pacote de atualização excede o limite de tamanho permitido.
+update.error_signature:
+  pt-BR: Não foi possível verificar a assinatura da atualização ou o formato não é compatível.
+update.error_metadata:
+  pt-BR: Os metadados assinados não correspondem à versão, arquitetura ou formato anunciados.
+update.error_package_format:
+  pt-BR: O pacote baixado não é um AppImage válido para a arquitetura deste sistema.
+update.error_install_target:
+  pt-BR: O caminho atual do AppImage não pode ser substituído com segurança.
+update.error_install_io:
+  pt-BR: Não foi possível gravar ou substituir o pacote de atualização no disco.
 queue.import_partial:
   pt-BR: "%{added} arquivos adicionados. %{detail}"
 queue.import_partial_one:

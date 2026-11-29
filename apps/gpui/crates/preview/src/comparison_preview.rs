@@ -35,7 +35,9 @@ use imgconvert_gpui_shared::images::{decode_png, format_bytes};
 use imgconvert_gpui_shared::progress_bridge;
 use imgconvert_gpui_shared::tasks;
 use imgconvert_gpui_shared::theme::{ActiveGlass as _, GlassStyled as _};
-use imgconvert_gpui_shared::{AppModels, BatchModel, QueueModel, Services, SettingsModel};
+use imgconvert_gpui_shared::{
+    AppModels, BatchModel, QueueModel, Services, SettingsModel, lifecycle,
+};
 
 /// Longest edge of the preview images, as the Svelte shell requests.
 pub const PREVIEW_MAX_EDGE: u32 = 1200;
@@ -247,6 +249,7 @@ impl ComparisonPreview {
     fn is_busy(&self, cx: &App) -> bool {
         self.batch.read(cx).is_active()
             || progress_bridge::is_busy(cx)
+            || lifecycle::is_updating(cx)
             || self.queue.read(cx).is_importing()
     }
 
@@ -868,7 +871,12 @@ pub fn open_comparison_preview(
 ) -> Option<Entity<ComparisonPreview>> {
     let models = AppModels::global(cx).clone();
     let item = models.queue().read(cx).item(&key)?.clone();
-    if models.batch().read(cx).is_active() || models.queue().read(cx).is_importing() {
+    if models.batch().read(cx).is_active()
+        || progress_bridge::is_busy(cx)
+        || lifecycle::is_updating(cx)
+        || lifecycle::is_quitting(cx)
+        || models.queue().read(cx).is_importing()
+    {
         return None;
     }
     let preview =

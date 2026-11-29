@@ -151,6 +151,8 @@ workflow.failed:
   de: "Stapel fehlgeschlagen: %{detail}"
 workflow.already_running:
   de: Ein Stapel läuft bereits
+workflow.updating:
+  de: Ein Update wird installiert. Warte, bis es abgeschlossen ist, bevor du einen Stapel startest.
 workflow.output_not_folder:
   de: Wähle für die Ausgabe einen Ordner, keine Datei
 workflow.nothing_to_convert:
@@ -775,6 +777,24 @@ update.close:
   de: Schließen
 update.batch_active:
   de: Warte, bis der aktuelle Stapel fertig ist, bevor du installierst.
+update.error_network:
+  de: Der Updateserver konnte nicht erreicht werden oder die Verbindung wurde abgebrochen.
+update.error_invalid_url:
+  de: Die Download-Adresse des Updates ist kein zulässiger HTTPS-Release-Host.
+update.error_manifest:
+  de: Das Update-Manifest ist ungültig oder nicht mit diesem System kompatibel.
+update.error_too_large:
+  de: Das Update-Paket überschreitet die zulässige Download-Größe.
+update.error_signature:
+  de: Die Update-Signatur konnte nicht geprüft werden oder nutzt ein nicht unterstütztes Format.
+update.error_metadata:
+  de: Die signierten Update-Metadaten stimmen nicht mit Version, Architektur oder Paketformat überein.
+update.error_package_format:
+  de: Das heruntergeladene Paket ist kein gültiges AppImage für diese Systemarchitektur.
+update.error_install_target:
+  de: Der aktuelle AppImage-Pfad kann nicht sicher ersetzt werden.
+update.error_install_io:
+  de: Das Update-Paket konnte nicht auf dem Datenträger geschrieben oder ersetzt werden.
 queue.import_partial:
   de: "%{added} Dateien hinzugefügt. %{detail}"
 queue.import_partial_one:

@@ -31,7 +31,7 @@ use imgconvert_gpui_shared::i18n::{tr, tr_count, tr_with};
 use imgconvert_gpui_shared::queue_model::{ImportFeedback, ThumbnailTicket};
 use imgconvert_gpui_shared::theme::ActiveGlass as _;
 use imgconvert_gpui_shared::{
-    AppModels, BatchModel, ItemStatus, QueueItem, QueueModel, Services, ThumbnailState,
+    AppModels, BatchModel, ItemStatus, QueueItem, QueueModel, Services, ThumbnailState, lifecycle,
     progress_bridge, tasks,
 };
 
@@ -173,6 +173,7 @@ impl QueueView {
         // Re-check at the command entry: the toolbar state may be one frame old.
         if self.batch.read(cx).is_active()
             || progress_bridge::is_busy(cx)
+            || lifecycle::is_updating(cx)
             || self.queue.read(cx).is_importing()
         {
             return;
@@ -288,7 +289,9 @@ impl QueueView {
         let queue = self.queue.read(cx);
         let count = queue.len();
         let importing = queue.is_importing();
-        let batch_busy = self.batch.read(cx).is_active() || progress_bridge::is_busy(cx);
+        let batch_busy = self.batch.read(cx).is_active()
+            || progress_bridge::is_busy(cx)
+            || lifecycle::is_updating(cx);
         let glass = cx.glass();
         let pill = ButtonRounded::Size(cx.theme().radius_full());
         // One band: the title with its count, the quiet queue commands, then
@@ -678,7 +681,8 @@ impl QueueView {
                 this.on_visible_range(range.clone(), window, cx);
                 let busy = queue.read(cx).is_importing()
                     || AppModels::global(cx).batch().read(cx).is_active()
-                    || progress_bridge::is_busy(cx);
+                    || progress_bridge::is_busy(cx)
+                    || lifecycle::is_updating(cx);
                 let items: Vec<QueueItem> = {
                     let queue = queue.read(cx);
                     range.filter_map(|ix| queue.item_at(ix).cloned()).collect()
@@ -911,6 +915,7 @@ fn format_edit_busy(cx: &App) -> bool {
     models.queue().read(cx).is_importing()
         || models.batch().read(cx).is_active()
         || progress_bridge::is_busy(cx)
+        || lifecycle::is_updating(cx)
 }
 
 fn set_item_format(key: &SharedString, format: Option<&str>, cx: &mut App) {

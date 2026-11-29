@@ -4,9 +4,85 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+export const ALLOWED_UPDATE_HOSTS = Object.freeze([
+  "github.com",
+  "api.github.com",
+  "objects.githubusercontent.com",
+  "release-assets.githubusercontent.com",
+]);
+
 export function assertLegacyUpdaterVersion(version) {
   if (!/^v?0\.3\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)) {
     throw new Error("The legacy latest.json endpoint must never advertise GPUI 0.4.x or later");
+  }
+}
+
+export function assertAllowedUpdateUrl(rawUrl) {
+  const url = new URL(rawUrl);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.hash ||
+    url.port ||
+    !ALLOWED_UPDATE_HOSTS.includes(url.hostname.toLowerCase())
+  ) {
+    throw new Error(
+      "Package URLs must use credential-free HTTPS on an allowed GitHub release host",
+    );
+  }
+  return url;
+}
+
+export function assertTrustedSignatureMetadata(encodedSignature, expected) {
+  if (typeof encodedSignature !== "string" || !encodedSignature.trim()) {
+    throw new Error("An updater signature is required");
+  }
+  const outer = Buffer.from(encodedSignature.trim(), "base64").toString("utf8");
+  const lines = outer.replace(/\r\n/g, "\n").trimEnd().split("\n");
+  if (lines.length < 4) {
+    throw new Error("Updater signature must be a base64-wrapped Minisign signature");
+  }
+  const bin1 = Buffer.from(lines[1].trim(), "base64");
+  if (bin1.length !== 74) {
+    throw new Error("Updater signature payload has invalid length");
+  }
+  // Minisign prehashed Ed25519 algorithm identifier is "ED" (0x45, 0x44).
+  // Legacy non-prehashed "Ed" (0x45, 0x64) is rejected on latest-v2.json.
+  if (bin1[0] !== 0x45 || bin1[1] !== 0x44) {
+    throw new Error("Updater signature must use prehashed Minisign (ED) mode");
+  }
+  const bin2 = Buffer.from(lines[3].trim(), "base64");
+  if (bin2.length !== 64) {
+    throw new Error("Updater global signature has invalid length");
+  }
+  const trustedPrefix = "trusted comment: ";
+  if (!lines[2].startsWith(trustedPrefix)) {
+    throw new Error("Updater signature is missing trusted comment");
+  }
+  const trustedComment = lines[2].slice(trustedPrefix.length);
+  const parsed = new Map();
+  for (const token of trustedComment.split(/[;\s]+/)) {
+    const eq = token.indexOf("=");
+    if (eq <= 0) continue;
+    const key = token.slice(0, eq);
+    const value = token.slice(eq + 1);
+    if (!value) throw new Error(`Updater signature trusted comment has empty ${key}`);
+    if (key === "version" || key === "target" || key === "format") {
+      if (parsed.has(key)) {
+        throw new Error(`Updater signature trusted comment duplicates ${key}`);
+      }
+      parsed.set(key, value);
+    }
+  }
+  if (parsed.get("version") !== expected.version) {
+    throw new Error("Updater signature trusted comment version does not match manifest version");
+  }
+  if (parsed.get("target") !== expected.target) {
+    throw new Error("Updater signature trusted comment target does not match manifest target");
+  }
+  if ((parsed.get("format") ?? "").toLowerCase() !== expected.format.toLowerCase()) {
+    throw new Error("Updater signature trusted comment format does not match manifest format");
   }
 }
 
@@ -46,14 +122,16 @@ export function createGpuiManifest(input) {
     const match = /^(linux|macos|darwin|windows)-(x86_64|aarch64)$/.exec(target);
     if (!match) throw new Error(`Unsupported updater target: ${target}`);
     const os = match[1] === "darwin" ? "macos" : match[1];
+    const canonicalTarget = `${os}-${match[2]}`;
     numericVersion(minimum[os]);
     const formats = { linux: ["appimage"], macos: ["app"], windows: ["nsis", "wix"] };
     if (!formats[os].includes(entry.format)) throw new Error(`Invalid update format for ${target}`);
-    const url = new URL(entry.url);
-    if (url.protocol !== "https:" || url.username || url.password || url.hash)
-      throw new Error("Package URLs must use credential-free HTTPS");
-    if (typeof entry.signature !== "string" || !entry.signature.trim())
-      throw new Error("An updater signature is required");
+    const url = assertAllowedUpdateUrl(entry.url);
+    assertTrustedSignatureMetadata(entry.signature, {
+      version: input.version,
+      target: canonicalTarget,
+      format: entry.format,
+    });
     const normalized = { url: url.href, signature: entry.signature.trim(), format: entry.format };
     // Tauri uses darwin-*; cargo-packager-updater uses macos-*.
     const aliases = os === "macos" ? [`macos-${match[2]}`, `darwin-${match[2]}`] : [target];

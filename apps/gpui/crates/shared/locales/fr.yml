@@ -151,6 +151,8 @@ workflow.failed:
   fr: "Échec du lot : %{detail}"
 workflow.already_running:
   fr: Un lot est déjà en cours
+workflow.updating:
+  fr: Une mise à jour est en cours d’installation. Attendez sa fin avant de lancer un lot.
 workflow.output_not_folder:
   fr: Choisissez un dossier pour la sortie, pas un fichier
 workflow.nothing_to_convert:
@@ -775,6 +777,24 @@ update.close:
   fr: Fermer
 update.batch_active:
   fr: Attendez la fin du lot en cours avant d’installer.
+update.error_network:
+  fr: Impossible de joindre le serveur de mise à jour ou le délai de connexion a expiré.
+update.error_invalid_url:
+  fr: L’adresse de téléchargement ne correspond pas à un hôte HTTPS autorisé.
+update.error_manifest:
+  fr: Le manifeste de mise à jour est invalide ou incompatible avec ce système.
+update.error_too_large:
+  fr: Le paquet de mise à jour dépasse la taille maximale autorisée.
+update.error_signature:
+  fr: La signature de la mise à jour n’a pas pu être vérifiée ou utilise un format non pris en charge.
+update.error_metadata:
+  fr: Les métadonnées signées ne correspondent pas à la version, à l’architecture ou au format annoncés.
+update.error_package_format:
+  fr: Le paquet téléchargé n’est pas une AppImage valide pour l’architecture de ce système.
+update.error_install_target:
+  fr: Le chemin actuel de l’AppImage ne peut pas être remplacé en toute sécurité.
+update.error_install_io:
+  fr: Impossible d’écrire ou de remplacer le paquet de mise à jour sur le disque.
 queue.import_partial:
   fr: "%{added} fichiers ajoutés. %{detail}"
 queue.import_partial_one:
