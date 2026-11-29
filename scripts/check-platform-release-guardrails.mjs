@@ -188,10 +188,41 @@ function checkFuzzCorpusGuardrails() {
   }
 }
 
+function parseCargoFeaturesSection(tomlText) {
+  const features = new Map();
+  let inFeatures = false;
+  for (const rawLine of tomlText.split(/\r?\n/)) {
+    const line = rawLine.replace(/#.*$/, "").trim();
+    if (!line) continue;
+    if (line.startsWith("[")) {
+      inFeatures = line === "[features]";
+      continue;
+    }
+    if (!inFeatures) continue;
+    const eq = line.indexOf("=");
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    const value = line.slice(eq + 1).trim();
+    if (value.startsWith("[") && value.endsWith("]")) {
+      const inner = value.slice(1, -1).trim();
+      const items = inner
+        ? inner
+            .split(",")
+            .map((item) => item.trim().replace(/^"(.*)"$/, "$1"))
+            .filter(Boolean)
+        : [];
+      features.set(key, items);
+    }
+  }
+  return features;
+}
+
 function checkGpuiUpdaterGuardrails() {
-  const shellCargo = readText(path.join(repoRoot, "apps", "gpui", "crates", "shell", "Cargo.toml"));
-  const appSettingsCargo = readText(
-    path.join(repoRoot, "apps", "gpui", "crates", "app-settings", "Cargo.toml"),
+  const shellFeatures = parseCargoFeaturesSection(
+    readText(path.join(repoRoot, "apps", "gpui", "crates", "shell", "Cargo.toml")),
+  );
+  const appSettingsFeatures = parseCargoFeaturesSection(
+    readText(path.join(repoRoot, "apps", "gpui", "crates", "app-settings", "Cargo.toml")),
   );
   const appSettingsLib = readText(
     path.join(repoRoot, "apps", "gpui", "crates", "app-settings", "src", "lib.rs"),
@@ -199,16 +230,26 @@ function checkGpuiUpdaterGuardrails() {
   const appSettingsService = readText(
     path.join(repoRoot, "apps", "gpui", "crates", "app-settings", "src", "service.rs"),
   );
+  const shellDefault = shellFeatures.get("default");
+  const shellUpdater = shellFeatures.get("updater");
   if (
-    !shellCargo.includes("default = []") ||
-    shellCargo.includes('default = ["updater"]') ||
-    !shellCargo.includes('updater = ["imgconvert-gpui-app-settings/updater"]')
+    !Array.isArray(shellDefault) ||
+    shellDefault.length !== 0 ||
+    !Array.isArray(shellUpdater) ||
+    !shellUpdater.includes("imgconvert-gpui-app-settings/updater")
   ) {
     failures.push(
       "apps/gpui/crates/shell/Cargo.toml must fail closed with default = [] and opt-in updater feature",
     );
   }
-  if (!appSettingsCargo.includes("default = []") || !appSettingsCargo.includes("updater = [")) {
+  const appSettingsDefault = appSettingsFeatures.get("default");
+  const appSettingsUpdater = appSettingsFeatures.get("updater");
+  if (
+    !Array.isArray(appSettingsDefault) ||
+    appSettingsDefault.length !== 0 ||
+    !Array.isArray(appSettingsUpdater) ||
+    appSettingsUpdater.length === 0
+  ) {
     failures.push(
       "apps/gpui/crates/app-settings/Cargo.toml must fail closed with default = [] and optional updater feature",
     );

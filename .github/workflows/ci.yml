@@ -173,7 +173,7 @@ jobs:
       - run: cargo test --manifest-path apps/gpui/Cargo.toml --workspace --locked -- --test-threads=1
       - run: cargo clippy --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui-app-settings -p imgconvert-gpui --all-targets --features imgconvert-gpui/updater --locked -- -D warnings
       - run: cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui-app-settings --features updater --locked -- --test-threads=1
-      - run: cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --features updater --test ui --test quit --locked -- --test-threads=1
+      - run: cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --features updater --locked -- --test-threads=1
       - run: cargo clippy --manifest-path tools/updater-signature-verifier/Cargo.toml --all-targets --locked -- -D warnings
       - run: cargo test --manifest-path tools/updater-signature-verifier/Cargo.toml --locked
       - name: Run GPUI headless package conversion smoke

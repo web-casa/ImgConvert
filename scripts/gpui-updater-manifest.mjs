@@ -99,7 +99,9 @@ function numericVersion(value) {
 export function createGpuiManifest(input) {
   const parsed =
     typeof input?.version === "string" &&
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:[-+][0-9A-Za-z.-]+)?$/.exec(input.version);
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(
+      input.version,
+    );
   if (!parsed || (Number(parsed[1]) === 0 && Number(parsed[2]) < 4)) {
     throw new Error("GPUI manifests must use SemVer 0.4.0 or later");
   }

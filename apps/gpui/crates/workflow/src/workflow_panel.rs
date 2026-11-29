@@ -439,7 +439,12 @@ impl WorkflowPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if lifecycle::is_quitting(cx) || lifecycle::is_updating(cx) {
+        if lifecycle::is_quitting(cx) {
+            return;
+        }
+        if lifecycle::is_updating(cx) {
+            self.notice = Some(Notice::Updating);
+            cx.notify();
             return;
         }
         let (keys, options, concurrency) = self.prepare_jobs(&dir, &format, cx);

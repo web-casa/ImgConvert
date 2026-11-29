@@ -335,8 +335,13 @@ fn installing_update_defers_user_quit_and_refuses_new_batches(cx: &mut TestAppCo
             lifecycle::should_terminate(TerminateReason::UserQuit, cx),
             TerminateReply::Cancel
         );
+        let sample = imgconvert_backend::convert::default_conversion_options(
+            "/nonexistent/input.png".into(),
+            None,
+            "webp".into(),
+        );
         assert_eq!(
-            progress_bridge::start_batch(vec!["during-update".into()], Vec::new(), None, cx),
+            progress_bridge::start_batch(vec!["during-update".into()], vec![sample], None, cx),
             Err(StartError::Updating)
         );
 

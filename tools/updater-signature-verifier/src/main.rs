@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! Verify GPUI updater artifacts with the exact prehashed Minisign streaming
-//! and `trusted_comment` rules enforced by `imgconvert-gpui-app-settings`.
+//! Verify GPUI Linux AppImage updater artifacts with the exact prehashed
+//! Minisign streaming, `trusted_comment`, and ELF target architecture rules
+//! enforced by `imgconvert-gpui-app-settings`.
 //!
 //! Public keys and `.sig` files use an outer base64 wrapper around the
 //! Minisign text. Streaming verification (`PublicKey::verify_stream`) rejects
@@ -20,6 +21,7 @@ use std::{
 
 const DEFAULT_PROFILE: &str = "release";
 const DEFAULT_BUNDLE_SUBDIR: [&str; 5] = ["apps", "gpui", "target", "release", "bundle"];
+// Current direct in-app updater channel targets Linux AppImages only.
 const ALLOWED_TARGETS: [&str; 2] = ["linux-x86_64", "linux-aarch64"];
 
 struct Options {
@@ -55,7 +57,7 @@ fn main() {
 
 fn run() -> Result<(), String> {
     let options = parse_options()?;
-    let public_key = read_public_key()?;
+    let (key_source, public_key) = read_public_key()?;
     let artifact_directory = options
         .bundle_root
         .clone()
@@ -64,7 +66,10 @@ fn run() -> Result<(), String> {
 
     for artifact in &artifacts {
         verify_artifact(&public_key, artifact, &options)?;
-        println!("Verified updater signature: {}", artifact.display());
+        println!(
+            "Verified updater signature ({key_source}): {}",
+            artifact.display()
+        );
     }
 
     Ok(())
@@ -133,56 +138,117 @@ fn parse_options() -> Result<Options, String> {
 
 fn is_safe_profile(profile: &str) -> bool {
     !profile.is_empty()
+        && !profile.starts_with('.')
+        && !profile.contains("..")
         && profile
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-'))
 }
 
+fn is_valid_numeric_ident(ident: &str) -> bool {
+    ident == "0"
+        || (!ident.is_empty()
+            && !ident.starts_with('0')
+            && ident.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn is_valid_prerelease(pre: &str) -> bool {
+    !pre.is_empty()
+        && pre.split('.').all(|ident| {
+            if ident.is_empty() {
+                return false;
+            }
+            if ident.bytes().all(|b| b.is_ascii_digit()) {
+                return is_valid_numeric_ident(ident);
+            }
+            ident
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        })
+}
+
+fn is_valid_build(build: &str) -> bool {
+    !build.is_empty()
+        && build.split('.').all(|ident| {
+            !ident.is_empty()
+                && ident
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        })
+}
+
+/// Validates strict SemVer 2.0.0 syntax (`MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]`).
 fn is_valid_semver(value: &str) -> bool {
-    let (core, rest) = match value.split_once(['-', '+']) {
-        Some((core, rest)) if !rest.is_empty() => (core, Some(rest)),
-        Some(_) => return false,
+    let (without_build, build) = match value.split_once('+') {
+        Some((head, tail)) => (head, Some(tail)),
         None => (value, None),
     };
-    let mut parts = core.split('.');
-    let valid_part = |part: Option<&str>| {
-        let Some(part) = part else {
-            return false;
-        };
-        if part.is_empty() || (part.len() > 1 && part.starts_with('0')) {
-            return false;
-        }
-        part.bytes().all(|b| b.is_ascii_digit())
+    let (core, pre) = match without_build.split_once('-') {
+        Some((head, tail)) => (head, Some(tail)),
+        None => (without_build, None),
     };
-    if !(valid_part(parts.next())
-        && valid_part(parts.next())
-        && valid_part(parts.next())
-        && parts.next().is_none())
-    {
+    let mut parts = core.split('.');
+    let valid_core = parts.next().is_some_and(is_valid_numeric_ident)
+        && parts.next().is_some_and(is_valid_numeric_ident)
+        && parts.next().is_some_and(is_valid_numeric_ident)
+        && parts.next().is_none();
+    if !valid_core {
         return false;
     }
-    if let Some(rest) = rest {
-        return rest
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'+'));
+    if let Some(pre) = pre {
+        if !is_valid_prerelease(pre) {
+            return false;
+        }
+    }
+    if let Some(build) = build {
+        if !is_valid_build(build) {
+            return false;
+        }
     }
     true
 }
 
-fn read_public_key() -> Result<PublicKey, String> {
-    let (label, encoded) = match env::var("IMGCONVERT_UPDATER_PUBKEY") {
-        Ok(value) if !value.trim().is_empty() => ("IMGCONVERT_UPDATER_PUBKEY", value),
-        _ => (
-            "TAURI_UPDATER_PUBKEY",
-            env::var("TAURI_UPDATER_PUBKEY").map_err(|_| {
-                "IMGCONVERT_UPDATER_PUBKEY or TAURI_UPDATER_PUBKEY is required to verify updater signatures"
-                    .to_string()
-            })?,
+fn resolve_public_key_env(
+    primary: Result<String, env::VarError>,
+    legacy: Result<String, env::VarError>,
+) -> Result<(&'static str, String), String> {
+    match primary {
+        Ok(value) => {
+            if value.trim().is_empty() {
+                return Err(
+                    "IMGCONVERT_UPDATER_PUBKEY is set but empty; refusing to fall back to TAURI_UPDATER_PUBKEY"
+                        .to_string(),
+                );
+            }
+            Ok(("IMGCONVERT_UPDATER_PUBKEY", value))
+        }
+        Err(env::VarError::NotUnicode(_)) => Err(
+            "IMGCONVERT_UPDATER_PUBKEY is not valid UTF-8; refusing to fall back to TAURI_UPDATER_PUBKEY"
+                .to_string(),
         ),
-    };
+        Err(env::VarError::NotPresent) => match legacy {
+            Ok(value) if !value.trim().is_empty() => Ok(("TAURI_UPDATER_PUBKEY", value)),
+            Ok(_) => Err("TAURI_UPDATER_PUBKEY is set but empty".to_string()),
+            Err(env::VarError::NotUnicode(_)) => {
+                Err("TAURI_UPDATER_PUBKEY is not valid UTF-8".to_string())
+            }
+            Err(env::VarError::NotPresent) => Err(
+                "IMGCONVERT_UPDATER_PUBKEY or TAURI_UPDATER_PUBKEY is required to verify updater signatures"
+                    .to_string(),
+            ),
+        },
+    }
+}
+
+fn read_public_key() -> Result<(&'static str, PublicKey), String> {
+    let (label, encoded) = resolve_public_key_env(
+        env::var("IMGCONVERT_UPDATER_PUBKEY"),
+        env::var("TAURI_UPDATER_PUBKEY"),
+    )?;
     let decoded = base64_to_string(&encoded, label)?;
-    PublicKey::decode(&decoded)
-        .map_err(|error| format!("cannot decode updater public key: {error}"))
+    let key = PublicKey::decode(&decoded)
+        .map_err(|error| format!("cannot decode updater public key: {error}"))?;
+    Ok((label, key))
 }
 
 fn updater_artifacts(directory: &Path) -> Result<Vec<PathBuf>, String> {
@@ -284,6 +350,27 @@ fn parse_trusted_metadata(trusted_comment: &str) -> Result<TrustedMetadata, Stri
     })
 }
 
+fn validate_appimage_header(header: &[u8; 20], target: &str) -> Result<(), String> {
+    if &header[..4] != b"\x7fELF" || &header[8..11] != b"AI\x02" {
+        return Err("updater artifact is not a type-2 AppImage ELF binary".to_string());
+    }
+    let expected_machine: u16 = match target {
+        "linux-x86_64" => 62,
+        "linux-aarch64" => 183,
+        _ => return Err(format!("unsupported updater target {target}")),
+    };
+    let elf_type = u16::from_le_bytes([header[16], header[17]]);
+    if header[4..7] != [2, 1, 1] || !matches!(elf_type, 2 | 3) {
+        return Err("updater artifact has an invalid 64-bit little-endian ELF header".to_string());
+    }
+    if header[18..20] != expected_machine.to_le_bytes() {
+        return Err(format!(
+            "updater artifact ELF architecture does not match signed target {target}"
+        ));
+    }
+    Ok(())
+}
+
 fn verify_artifact(
     public_key: &PublicKey,
     artifact: &Path,
@@ -341,7 +428,9 @@ fn verify_artifact(
             artifact.display()
         )
     })?;
-    let mut chunk = [0u8; 64 * 1024];
+    let mut chunk = vec![0u8; 64 * 1024];
+    let mut header = [0u8; 20];
+    let mut header_len = 0usize;
     loop {
         let count = file.read(&mut chunk).map_err(|error| {
             format!(
@@ -352,8 +441,21 @@ fn verify_artifact(
         if count == 0 {
             break;
         }
-        verifier.update(&chunk[..count]);
+        let slice = &chunk[..count];
+        if header_len < header.len() {
+            let copy = (header.len() - header_len).min(slice.len());
+            header[header_len..header_len + copy].copy_from_slice(&slice[..copy]);
+            header_len += copy;
+        }
+        verifier.update(slice);
     }
+    if header_len < header.len() {
+        return Err(format!(
+            "updater artifact {} is too small to be an AppImage",
+            artifact.display()
+        ));
+    }
+    validate_appimage_header(&header, &meta.target)?;
     verifier.finalize().map_err(|error| {
         format!(
             "updater signature does not verify for {}: {error}",
@@ -371,14 +473,28 @@ fn base64_to_string(encoded: &str, label: &str) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{verify_artifact, Options, PublicKey, DEFAULT_PROFILE, STANDARD};
+    use super::{
+        is_safe_profile, is_valid_semver, resolve_public_key_env, verify_artifact, Options,
+        PublicKey, DEFAULT_PROFILE, STANDARD,
+    };
     use base64::Engine as _;
-    use std::{fs, path::PathBuf};
+    use std::{env, fs, path::PathBuf};
 
-    const PUBLIC_KEY: &str = "untrusted comment: minisign public key: 5453455443474D49\nRWRJTUdDVEVTVG6MOW7KG71wGpFn+Pn4AZq95x0/0P44sF985REuQJ17";
-    const PREHASHED_SIGNATURE: &str = "untrusted comment: signature from imgconvert test key\nRURJTUdDVEVTVBUqcw9tgZhNrSpiPvOcNSLHOhK2hmv9Hmxh3nd9hZQ6KSUuBUlLwBVGZVq+/5KvXZHN4cnkNkqaxhWOz8KYFws=\ntrusted comment: timestamp:1792315702\tfile:ImgConvert.AppImage\tversion=99.0.0\ttarget=linux-x86_64\tformat=appimage\nCcD9fSPt4o+asYKYB3UjHMH7odNNfVoOJq3H+VNaROaywUz9rThHhWGgfdDtN0A6PLBRcTh30Jb+U4ADhMnkBQ==";
-    const LEGACY_SIGNATURE: &str = "untrusted comment: signature from imgconvert test key\nRWRJTUdDVEVTVP7N0/fUE6liu89+/GaVyWRfjK6Q505Qm6gKKkWg+VZYNhmaz97g3X6x5rmiUP1bYS2jDy+FK5nrfPAL6TOcAww=\ntrusted comment: timestamp:1792315702\tfile:ImgConvert.AppImage\tversion=99.0.0\ttarget=linux-x86_64\tformat=appimage\nVupIs+Zx3iit2zvLMRg0tJ4XR5v3Zierxra8rhPIZ0OMFJtu1XHl00yGITLSIhkYJ5tbby7JkW3J3IPmgKSFDQ==";
-    const MISSING_METADATA_SIGNATURE: &str = "untrusted comment: signature from imgconvert test key\nRURJTUdDVEVTVBUqcw9tgZhNrSpiPvOcNSLHOhK2hmv9Hmxh3nd9hZQ6KSUuBUlLwBVGZVq+/5KvXZHN4cnkNkqaxhWOz8KYFws=\ntrusted comment: timestamp:1792315702\tfile:ImgConvert.AppImage\n4+uromZiwdU5Hb4ZZ+pdLtviJ8+IQ30O/fba7nBRvRUYKKeP9sF+nj6GqpBhJBd8QknTUk4WH6gY3WA1bJ4mDQ==";
+    const PUBLIC_KEY: &str = "untrusted comment: minisign public key: 5453455443474D49\nRWRJTUdDVEVTVOQQLGhPqmf3j1Tb7OsnWcTdZB3beQIGxHGQtUYzsz/v";
+    const PREHASHED_SIGNATURE: &str = "untrusted comment: signature from imgconvert test key\nRURJTUdDVEVTVIcq7eKBAotfimLt/Lrolh/SJ2iOc1b1qrtqWaccCUGJvpmnlAbD1Ly8wrPvw3BLWmolktt0axpDR4XgMZvNiwk=\ntrusted comment: timestamp:1792315702\tfile:ImgConvert.AppImage\tversion=99.0.0\ttarget=linux-x86_64\tformat=appimage\niswgpSh971riIW+w8nikWA5MOml6o5aovHk/sUs0WsaR0m/+Q05iKrG85zYuNirNCDOodzsrf9F1Vb1X0lBCDw==";
+    const LEGACY_SIGNATURE: &str = "untrusted comment: signature from imgconvert test key\nRWRJTUdDVEVTVDzRTI+fRgshCrXG5o1ZfGhituo7yDVoJEJC3QQ2a2WgrTubrrluhnA0S8QttSMYQEuq4Db3eOn8I9wZAQfGmA0=\ntrusted comment: timestamp:1792315702\tfile:ImgConvert.AppImage\tversion=99.0.0\ttarget=linux-x86_64\tformat=appimage\naX3+7sycF+3o2xIzdwA5Oa9HoCy5J6yLIwumv59nKnGCQH7+LozBH4UAQCnROsg573+Jy5jO0P2IDYEopnNZDg==";
+    const MISSING_METADATA_SIGNATURE: &str = "untrusted comment: signature from imgconvert test key\nRURJTUdDVEVTVIcq7eKBAotfimLt/Lrolh/SJ2iOc1b1qrtqWaccCUGJvpmnlAbD1Ly8wrPvw3BLWmolktt0axpDR4XgMZvNiwk=\ntrusted comment: timestamp:1792315702\tfile:ImgConvert.AppImage\ntPnT91ZG/qTJlIayAYXh4Shr8O/+BQBE+Z8d6VCoNkAvuGLeTmvwFdkfOhY6JqdsvNOESnegDMHdHJ/0/gUhAQ==";
+    const ARM_SIGNED_AS_X86_SIGNATURE: &str = "untrusted comment: signature from imgconvert test key\nRURJTUdDVEVTVACGO8I7o4r90hZUhcuwF7/2H95u1ae65JUFc9JEG5F/7PgTHuy+3JBO1iuMTknV1sL15WgqeJVk3nua9JFiIAg=\ntrusted comment: timestamp:1792315702\tfile:ImgConvert.AppImage\tversion=99.0.0\ttarget=linux-x86_64\tformat=appimage\nDBP2Hs1pqo4bjorTCFIuBCzbatt4eynF6p+PaLQV0YpyXaBtCQxzrJ2KWme2sWNW54vvLFDlNEbOaQ2bShIOBQ==";
+
+    fn synthetic_appimage(machine: u16) -> Vec<u8> {
+        let mut hdr = vec![0u8; 24];
+        hdr[0..4].copy_from_slice(b"\x7fELF");
+        hdr[4..7].copy_from_slice(&[2, 1, 1]);
+        hdr[8..11].copy_from_slice(b"AI\x02");
+        hdr[16..18].copy_from_slice(&2u16.to_le_bytes());
+        hdr[18..20].copy_from_slice(&machine.to_le_bytes());
+        hdr
+    }
 
     fn default_options() -> Options {
         Options {
@@ -391,10 +507,10 @@ mod tests {
     }
 
     #[test]
-    fn verifies_prehashed_signature_and_trusted_metadata() {
+    fn verifies_prehashed_signature_trusted_metadata_and_elf_target() {
         let directory = temp_test_directory();
         let artifact = directory.join("ImgConvert.AppImage");
-        fs::write(&artifact, b"test").unwrap();
+        fs::write(&artifact, synthetic_appimage(62)).unwrap();
         fs::write(
             format!("{}.sig", artifact.display()),
             STANDARD.encode(PREHASHED_SIGNATURE),
@@ -414,7 +530,9 @@ mod tests {
     fn rejects_a_changed_updater_artifact() {
         let directory = temp_test_directory();
         let artifact = directory.join("ImgConvert.AppImage");
-        fs::write(&artifact, b"changed").unwrap();
+        let mut tampered = synthetic_appimage(62);
+        tampered[23] ^= 1;
+        fs::write(&artifact, tampered).unwrap();
         fs::write(
             format!("{}.sig", artifact.display()),
             STANDARD.encode(PREHASHED_SIGNATURE),
@@ -432,7 +550,7 @@ mod tests {
     fn rejects_legacy_non_prehashed_signature() {
         let directory = temp_test_directory();
         let artifact = directory.join("ImgConvert.AppImage");
-        fs::write(&artifact, b"test").unwrap();
+        fs::write(&artifact, synthetic_appimage(62)).unwrap();
         fs::write(
             format!("{}.sig", artifact.display()),
             STANDARD.encode(LEGACY_SIGNATURE),
@@ -450,7 +568,7 @@ mod tests {
     fn rejects_missing_or_mismatched_trusted_comment_metadata() {
         let directory = temp_test_directory();
         let artifact = directory.join("ImgConvert.AppImage");
-        fs::write(&artifact, b"test").unwrap();
+        fs::write(&artifact, synthetic_appimage(62)).unwrap();
         let public_key = PublicKey::decode(PUBLIC_KEY).unwrap();
 
         fs::write(
@@ -472,6 +590,52 @@ mod tests {
         assert!(error.contains("does not match expected 99.0.1"), "{error}");
 
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn rejects_aarch64_binary_signed_with_x86_64_target() {
+        let directory = temp_test_directory();
+        let artifact = directory.join("ImgConvert.AppImage");
+        fs::write(&artifact, synthetic_appimage(183)).unwrap();
+        fs::write(
+            format!("{}.sig", artifact.display()),
+            STANDARD.encode(ARM_SIGNED_AS_X86_SIGNATURE),
+        )
+        .unwrap();
+        let public_key = PublicKey::decode(PUBLIC_KEY).unwrap();
+
+        let error = verify_artifact(&public_key, &artifact, &default_options()).unwrap_err();
+        assert!(error.contains("ELF architecture does not match"), "{error}");
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn rejects_traversal_profiles_malformed_semver_and_empty_primary_pubkey_env() {
+        assert!(is_safe_profile("release"));
+        assert!(is_safe_profile("release-lto_1"));
+        assert!(!is_safe_profile("."));
+        assert!(!is_safe_profile(".."));
+        assert!(!is_safe_profile(".hidden"));
+        assert!(!is_safe_profile("a..b"));
+
+        assert!(is_valid_semver("0.4.0-alpha.1"));
+        assert!(is_valid_semver("1.2.3+build.45"));
+        assert!(!is_valid_semver("1.2.3-+"));
+        assert!(!is_valid_semver("1.2.3-.."));
+        assert!(!is_valid_semver("1.2.3-01"));
+        assert!(!is_valid_semver("1.2.3+"));
+
+        // Explicit empty IMGCONVERT_UPDATER_PUBKEY must fail closed, never fall back.
+        let err = resolve_public_key_env(Ok("   ".to_string()), Ok("legacy-key".to_string()))
+            .unwrap_err();
+        assert!(err.contains("refusing to fall back"), "{err}");
+
+        // Only NotPresent falls back to legacy TAURI_UPDATER_PUBKEY.
+        let (label, val) =
+            resolve_public_key_env(Err(env::VarError::NotPresent), Ok("legacy-key".to_string()))
+                .unwrap();
+        assert_eq!(label, "TAURI_UPDATER_PUBKEY");
+        assert_eq!(val, "legacy-key");
     }
 
     fn temp_test_directory() -> PathBuf {
