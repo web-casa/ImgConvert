@@ -108,13 +108,18 @@ pub fn start_batch(
     let queue = models.queue().clone();
     let batch = models.batch().clone();
     // Keeps App Nap from throttling the batch and idle sleep from cutting it
-    // short; released when the task ends, after the batch has settled.
+    // short without delaying event pumping if the platform inhibitor takes
+    // time (for example D-Bus on Linux). Dropping the child task after settle
+    // releases the guard.
     let activity = cx.prevent_idle_sleep("Converting images");
     let task = cx.spawn(async move |cx: &mut AsyncApp| {
-        let _activity = activity.await.ok();
+        let sleep_guard = cx.spawn(async move |_cx: &mut AsyncApp| {
+            let _activity = activity.await.ok();
+            std::future::pending::<()>().await;
+        });
         let result = pump_events(receiver, running, &queue, &batch, id, &jobs, cx).await;
-        settle(result, &queue, &batch, &jobs, cx);
-        settled_in_task.set(true);
+        settle(result, &queue, &batch, &jobs, &settled_in_task, cx);
+        drop(sleep_guard);
     });
     cx.set_global(ActiveBridge {
         settled,
@@ -161,24 +166,41 @@ async fn pump_events(
     cx: &mut AsyncApp,
 ) -> Result<imgconvert_backend::convert::BatchSummary, BatchError> {
     loop {
-        let mut burst = Vec::new();
-        while let Some(item) = receiver.try_recv() {
-            burst.push(item);
-            if burst.len() >= 512 {
-                break;
-            }
-        }
-        if !burst.is_empty() {
-            apply_burst(&burst, queue, batch, id, jobs, cx);
+        if drain_burst(&receiver, queue, batch, id, jobs, cx) {
             continue;
         }
-        // The coordinator sends its last event before it returns, so an empty
-        // queue plus a result means everything has been applied.
         if let Some(result) = running.try_wait() {
+            // The coordinator may have pushed its final events between our
+            // last empty poll and `try_wait()` returning `Some`. Drain every
+            // remaining event before settling so tail completions are never
+            // lost.
+            while drain_burst(&receiver, queue, batch, id, jobs, cx) {}
             return result;
         }
         cx.background_executor().timer(POLL_INTERVAL).await;
     }
+}
+
+fn drain_burst(
+    receiver: &ProgressReceiver,
+    queue: &Entity<QueueModel>,
+    batch: &Entity<BatchModel>,
+    id: BatchId,
+    jobs: &[SharedString],
+    cx: &mut AsyncApp,
+) -> bool {
+    let mut burst = Vec::new();
+    while let Some(item) = receiver.try_recv() {
+        burst.push(item);
+        if burst.len() >= 512 {
+            break;
+        }
+    }
+    if burst.is_empty() {
+        return false;
+    }
+    apply_burst(&burst, queue, batch, id, jobs, cx);
+    true
 }
 
 fn apply_burst(
@@ -219,6 +241,7 @@ fn settle(
     queue: &Entity<QueueModel>,
     batch: &Entity<BatchModel>,
     jobs: &[SharedString],
+    settled: &Cell<bool>,
     cx: &mut AsyncApp,
 ) {
     cx.update(|cx| match result {
@@ -231,6 +254,9 @@ fn settle(
                 "batch_failed"
             };
             perf_probe::mark_count(mark, summary.completed);
+            // Flip the bridge latch before notifying observers so views
+            // reacting to the settled batch immediately see `is_busy == false`.
+            settled.set(true);
             batch.update(cx, |batch, cx| {
                 batch.finish_without_summary(Some(summary));
                 cx.notify();
@@ -240,6 +266,7 @@ fn settle(
             let error =
                 imgconvert_backend::command_error::CommandError::batch_failed(error.to_string());
             perf_probe::mark_count("batch_failed", batch.read(cx).completed());
+            settled.set(true);
             queue.update(cx, |queue, cx| {
                 queue.fail_unfinished(jobs, &error);
                 cx.notify();

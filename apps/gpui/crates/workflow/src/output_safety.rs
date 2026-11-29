@@ -169,13 +169,16 @@ fn next_prompt(pending: &mut PendingStart) -> Option<Prompt> {
 pub fn advance(
     panel: WeakEntity<WorkflowPanel>,
     pending: Rc<RefCell<Option<PendingStart>>>,
+    dialog_open: Rc<Cell<bool>>,
     window: &mut Window,
     cx: &mut App,
 ) {
     let Some(mut state) = pending.borrow_mut().take() else {
+        dialog_open.set(false);
         return;
     };
     let Some(prompt) = next_prompt(&mut state) else {
+        dialog_open.set(false);
         let _ = panel.update(cx, |panel, cx| panel.start_decided(state, cx));
         return;
     };
@@ -261,17 +264,21 @@ pub fn advance(
     // One answer per dialog: the close handler aborts only when neither
     // button answered (close button, Escape).
     let answered = Rc::new(Cell::new(false));
+    dialog_open.set(true);
     window.open_alert_dialog(cx, move |dialog, _, cx| {
         let ok_panel = panel.clone();
         let ok_pending = Rc::clone(&pending);
+        let ok_dialog_open = Rc::clone(&dialog_open);
         let ok_answered = Rc::clone(&answered);
         let ok_apply = Rc::clone(&on_ok);
         let cancel_panel = panel.clone();
         let cancel_pending = Rc::clone(&pending);
+        let cancel_dialog_open = Rc::clone(&dialog_open);
         let cancel_answered = Rc::clone(&answered);
         let cancel_apply = on_cancel.clone();
         let close_panel = panel.clone();
         let close_pending = Rc::clone(&pending);
+        let close_dialog_open = Rc::clone(&dialog_open);
         let close_answered = Rc::clone(&answered);
         dialog
             .glass_dialog(cx)
@@ -283,6 +290,7 @@ pub fn advance(
             .ok_variant(ok_variant)
             .cancel_text(cancel_text.clone())
             .on_ok(move |_, window, cx| {
+                ok_dialog_open.set(false);
                 if ok_answered.replace(true) {
                     return true;
                 }
@@ -291,11 +299,15 @@ pub fn advance(
                 }
                 let panel = ok_panel.clone();
                 let pending = Rc::clone(&ok_pending);
+                let dialog_open = Rc::clone(&ok_dialog_open);
                 // Let this dialog close before the next one opens.
-                window.defer(cx, move |window, cx| advance(panel, pending, window, cx));
+                window.defer(cx, move |window, cx| {
+                    advance(panel, pending, dialog_open, window, cx);
+                });
                 true
             })
             .on_cancel(move |_, window, cx| {
+                cancel_dialog_open.set(false);
                 if cancel_answered.replace(true) {
                     return true;
                 }
@@ -306,13 +318,17 @@ pub fn advance(
                         }
                         let panel = cancel_panel.clone();
                         let pending = Rc::clone(&cancel_pending);
-                        window.defer(cx, move |window, cx| advance(panel, pending, window, cx));
+                        let dialog_open = Rc::clone(&cancel_dialog_open);
+                        window.defer(cx, move |window, cx| {
+                            advance(panel, pending, dialog_open, window, cx);
+                        });
                     }
                     None => abort(&cancel_panel, &cancel_pending, cx),
                 }
                 true
             })
             .on_close(move |_, _, cx| {
+                close_dialog_open.set(false);
                 if !close_answered.get() {
                     abort(&close_panel, &close_pending, cx);
                 }

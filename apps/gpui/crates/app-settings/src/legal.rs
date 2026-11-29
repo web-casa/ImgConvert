@@ -4,6 +4,9 @@
 //! Offline documents owned by app-settings. Text stays selectable and copyable;
 //! opening a document never starts a request or accesses user files.
 
+use std::ops::Range;
+use std::sync::{Arc, OnceLock};
+
 use gpui_kit::base::Link;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{IndentInline, OutdentInline, Textarea, TextareaState};
@@ -12,9 +15,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    TestSupportExt as _, Window, div,
+    Subscription, TestSupportExt as _, Window, div,
 };
 use gpui_kit::{Global, KeyBinding};
+use imgconvert_gpui_shared::AppModels;
 use imgconvert_gpui_shared::a11y::dialog_title;
 use imgconvert_gpui_shared::i18n::{Locale, tr, tr_with};
 use imgconvert_gpui_shared::theme::GlassStyled as _;
@@ -69,20 +73,100 @@ impl DocumentKind {
     }
 }
 
+/// Maximum byte span exposed per frame to assistive technology for huge
+/// documents like `THIRD_PARTY_LICENSES.md` (~2.3 MiB), preventing per-frame
+/// multi-megabyte copies while keeping the visible reading viewport spoken.
+const MAX_A11Y_WINDOW_BYTES: usize = 16 * 1024;
+const A11Y_CONTEXT_LINES: usize = 8;
+const INITIAL_A11Y_LINES: usize = 64;
+
+fn licenses_line_starts() -> &'static [usize] {
+    static STARTS: OnceLock<Vec<usize>> = OnceLock::new();
+    STARTS.get_or_init(|| {
+        let mut starts = vec![0];
+        for (idx, byte) in LICENSES.bytes().enumerate() {
+            if byte == b'\n' {
+                starts.push(idx + 1);
+            }
+        }
+        if starts.last().copied() != Some(LICENSES.len()) {
+            starts.push(LICENSES.len());
+        }
+        starts
+    })
+}
+
+fn a11y_byte_range(
+    kind: DocumentKind,
+    locale: Locale,
+    visible_rows: Option<Range<usize>>,
+) -> Range<usize> {
+    let text = kind.text(locale);
+    if text.len() <= MAX_A11Y_WINDOW_BYTES || !matches!(kind, DocumentKind::Licenses) {
+        return 0..text.len();
+    }
+    let starts = licenses_line_starts();
+    let line_count = starts.len().saturating_sub(1);
+    if line_count == 0 {
+        return 0..text.len().min(MAX_A11Y_WINDOW_BYTES);
+    }
+    let rows = visible_rows.unwrap_or(0..INITIAL_A11Y_LINES);
+    let start_line = rows
+        .start
+        .saturating_sub(A11Y_CONTEXT_LINES)
+        .min(line_count.saturating_sub(1));
+    let end_line = rows
+        .end
+        .saturating_add(A11Y_CONTEXT_LINES)
+        .max(start_line + 1)
+        .min(line_count);
+    let start = starts[start_line];
+    let mut end = starts[end_line];
+    if end.saturating_sub(start) > MAX_A11Y_WINDOW_BYTES {
+        end = text.floor_char_boundary(start + MAX_A11Y_WINDOW_BYTES);
+        if end <= start {
+            end = text.ceil_char_boundary((start + 1).min(text.len()));
+        }
+    }
+    start..end
+}
+
+struct A11yCache {
+    locale: Locale,
+    byte_range: Range<usize>,
+    value: SharedString,
+    char_lengths: Arc<[u8]>,
+}
+
 pub struct LegalDialog {
     kind: DocumentKind,
     document: Entity<TextareaState>,
     locale: Locale,
+    locale_sync_pending: bool,
+    a11y_cache: Option<A11yCache>,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl LegalDialog {
     fn new(kind: DocumentKind, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let locale = Locale::current();
         let document = cx.new(|cx| TextareaState::new(window, cx).default_value(kind.text(locale)));
+        let mut subscriptions = Vec::new();
+        if let Some(settings) = cx
+            .try_global::<AppModels>()
+            .map(|models| models.settings().clone())
+        {
+            subscriptions.push(cx.observe_in(&settings, window, |this, _, window, cx| {
+                this.sync_locale(window, cx);
+            }));
+        }
         Self {
             kind,
             document,
             locale,
+            locale_sync_pending: false,
+            a11y_cache: None,
+            _subscriptions: subscriptions,
         }
     }
 
@@ -92,11 +176,34 @@ impl LegalDialog {
             return;
         }
         self.locale = locale;
+        self.a11y_cache = None;
         if matches!(self.kind, DocumentKind::Privacy) {
             self.document.update(cx, |state, cx| {
                 state.set_value(self.kind.text(locale), window, cx);
             });
         }
+        cx.notify();
+    }
+
+    fn a11y_window(&mut self, cx: &App) -> (SharedString, Arc<[u8]>) {
+        let visible_rows = self.document.read(cx).visible_row_range();
+        let byte_range = a11y_byte_range(self.kind, self.locale, visible_rows);
+        if let Some(cache) = &self.a11y_cache
+            && cache.locale == self.locale
+            && cache.byte_range == byte_range
+        {
+            return (cache.value.clone(), Arc::clone(&cache.char_lengths));
+        }
+        let slice = &self.kind.text(self.locale)[byte_range.clone()];
+        let value = SharedString::from(slice.to_owned());
+        let char_lengths: Arc<[u8]> = slice.chars().map(|c| c.len_utf8() as u8).collect();
+        self.a11y_cache = Some(A11yCache {
+            locale: self.locale,
+            byte_range,
+            value: value.clone(),
+            char_lengths: Arc::clone(&char_lengths),
+        });
+        (value, char_lengths)
     }
 
     /// The exact bundled document retained by the read-only control.
@@ -107,14 +214,20 @@ impl LegalDialog {
 
 impl Render for LegalDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.sync_locale(window, cx);
+        if self.locale != Locale::current() && !self.locale_sync_pending {
+            self.locale_sync_pending = true;
+            cx.defer_in(window, |this, window, cx| {
+                this.locale_sync_pending = false;
+                this.sync_locale(window, cx);
+            });
+        }
         // Resolved window geometry bounds the reading surface at the minimum
         // window size, while rem bounds its comfortable size and follows zoom.
         let ring = cx.theme().ring;
         let height = (window.viewport_size().height * 0.45).min(window.rem_size() * 24.);
         let document_focus = self.document.focus_handle(cx);
-        let accessible_value = window.is_a11y_active().then(|| self.text(cx));
-        let synthetic_value = accessible_value.clone();
+        let a11y_window = window.is_a11y_active().then(|| self.a11y_window(cx));
+        let accessible_value = a11y_window.as_ref().map(|(value, _)| value.clone());
         v_flex()
             .id("legal-dialog")
             .test_support()
@@ -147,22 +260,17 @@ impl Render for LegalDialog {
                         document.aria_value(value)
                     })
                     // VoiceOver treats a value-only read-only text node as
-                    // empty. Expose the document as a synthetic text run so
-                    // its characters and UTF-8 offsets are available for
-                    // speech without making the field editable.
+                    // empty. Expose the visible reading window as a cached
+                    // synthetic text run so its characters and UTF-8 offsets
+                    // are available for speech without copying megabytes per frame.
                     .a11y_synthetic_children(move |builder| {
                         builder.parent_node().set_read_only();
-                        let Some(value) = synthetic_value else {
+                        let Some((value, char_lengths)) = a11y_window else {
                             return;
                         };
                         let mut run = gpui_kit::accesskit::Node::new(Role::TextRun);
-                        run.set_value(value.to_string());
-                        run.set_character_lengths(
-                            value
-                                .chars()
-                                .map(|c| c.len_utf8() as u8)
-                                .collect::<Vec<_>>(),
-                        );
+                        run.set_value(value.as_ref());
+                        run.set_character_lengths(char_lengths.as_ref());
                         let id = builder.synthetic_node_id(0);
                         builder.push_child(id, run);
                     })
@@ -325,6 +433,51 @@ mod tests {
             assert!(body.right() < window.viewport_size().width);
             assert!(body.bottom() < close.origin.y);
             assert!(close.bottom() < window.viewport_size().height);
+        })
+        .unwrap();
+    }
+
+    #[gpui_kit::test]
+    fn licenses_a11y_window_is_bounded_and_cached(cx: &mut TestAppContext) {
+        let first = a11y_byte_range(DocumentKind::Licenses, Locale::English, Some(0..20));
+        let later = a11y_byte_range(DocumentKind::Licenses, Locale::English, Some(500..520));
+        assert!(first.len() <= MAX_A11Y_WINDOW_BYTES);
+        assert!(later.len() <= MAX_A11Y_WINDOW_BYTES);
+        assert!(
+            later.start > first.start,
+            "scrolled viewport must advance the a11y slice"
+        );
+        let privacy = a11y_byte_range(DocumentKind::Privacy, Locale::English, Some(0..20));
+        assert_eq!(privacy, 0..PRIVACY_ENGLISH.len());
+
+        let (handle, view) = cx.update(|cx| {
+            imgconvert_gpui_shared::services::init_with_settings(cx, || {
+                imgconvert_gpui_shared::SettingsModel::in_memory(
+                    imgconvert_platform::settings::Settings::default(),
+                )
+            });
+            gpui_kit::init(cx);
+            imgconvert_gpui_shared::theme::install(cx);
+            let (handle, _) =
+                gpui_kit::open_window(WindowOptions::default(), cx, |_, cx| cx.new(|_| Host))
+                    .unwrap();
+            let view = handle
+                .update(cx, |_, window, cx| open_licenses(window, cx))
+                .unwrap();
+            (handle, view)
+        });
+        cx.update_window(handle, |_, window, cx| {
+            window.simulate_a11y_activation();
+            window.render_frame(cx);
+            let (v1, l1) = view.update(cx, |this, cx| this.a11y_window(cx));
+            let (v2, l2) = view.update(cx, |this, cx| this.a11y_window(cx));
+            assert!(v1.len() <= MAX_A11Y_WINDOW_BYTES);
+            assert!(v1.len() < LICENSES.len());
+            assert!(
+                Arc::ptr_eq(&l1, &l2),
+                "steady frames must reuse the cached character-length buffer"
+            );
+            assert_eq!(v1, v2);
         })
         .unwrap();
     }

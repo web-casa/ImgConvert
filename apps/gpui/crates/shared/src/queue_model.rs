@@ -227,9 +227,13 @@ pub struct QueueModel {
     /// evicted first. Touching is O(1); eviction scans ready entries only.
     thumbnail_last_shown: HashMap<SharedString, u64>,
     tick: u64,
-    /// Bumped on every structural change (import, clear) so views rebuild
-    /// row sizes and stale thumbnail results are rejected.
+    /// Bumped on every structural change (import, remove, clear) so views
+    /// rebuild row sizes and schedule new rows.
     revision: u64,
+    /// Bumped only on destructive changes (`remove`, `clear`) that invalidate
+    /// outstanding thumbnail tickets; appending files keeps existing in-flight
+    /// decodes valid so items are never stranded in `ThumbnailState::Loading`.
+    thumbnail_generation: u64,
     conversion_revision: u64,
 }
 
@@ -251,6 +255,7 @@ impl QueueModel {
             thumbnail_last_shown: HashMap::new(),
             tick: 0,
             revision: 0,
+            thumbnail_generation: 0,
             conversion_revision: 0,
         }
     }
@@ -418,7 +423,7 @@ impl QueueModel {
             self.thumbnail_bytes = self.thumbnail_bytes.saturating_sub(image_bytes(image));
         }
         self.thumbnail_last_shown.remove(key);
-        // Structural revision also invalidates existing tickets; make loading
+        // Destructive revision invalidates existing tickets; make loading
         // items requestable again so a removal cannot strand their thumbnails.
         for item in &mut self.items {
             if matches!(item.thumbnail, ThumbnailState::Loading) {
@@ -426,12 +431,13 @@ impl QueueModel {
             }
         }
         self.revision += 1;
+        self.thumbnail_generation += 1;
         self.conversion_revision += 1;
         Some(item)
     }
 
     /// Empties the queue and returns every decoded thumbnail for release.
-    /// Outstanding thumbnail requests become stale through the revision bump.
+    /// Outstanding thumbnail requests become stale through the generation bump.
     pub fn clear(&mut self) -> Vec<Arc<RenderImage>> {
         let released = self
             .items
@@ -446,6 +452,7 @@ impl QueueModel {
         self.thumbnail_bytes = 0;
         self.feedback = ImportFeedback::None;
         self.revision += 1;
+        self.thumbnail_generation += 1;
         self.conversion_revision += 1;
         released
     }
@@ -464,7 +471,7 @@ impl QueueModel {
     /// Claims a thumbnail request for `key`; `None` when one is already
     /// loading, ready or known to be unavailable.
     pub fn mark_thumbnail_loading(&mut self, key: &SharedString) -> Option<ThumbnailTicket> {
-        let generation = self.revision;
+        let generation = self.thumbnail_generation;
         let item = self.item_mut(key)?;
         if matches!(item.thumbnail, ThumbnailState::NotRequested) {
             item.thumbnail = ThumbnailState::Loading;
@@ -485,7 +492,7 @@ impl QueueModel {
         ticket: &ThumbnailTicket,
         image: Arc<RenderImage>,
     ) -> Vec<Arc<RenderImage>> {
-        if ticket.generation != self.revision {
+        if ticket.generation != self.thumbnail_generation {
             return vec![image];
         }
         let bytes = image_bytes(&image);
@@ -510,7 +517,7 @@ impl QueueModel {
     /// Records that a request ended without an image. Stale tickets are
     /// ignored so a re-imported item is not marked unavailable by an old scan.
     pub fn set_thumbnail_unavailable(&mut self, ticket: &ThumbnailTicket) {
-        if ticket.generation != self.revision {
+        if ticket.generation != self.thumbnail_generation {
             return;
         }
         if let Some(item) = self.item_mut(&ticket.key)
@@ -1043,5 +1050,21 @@ mod tests {
         model.set_thumbnail_unavailable(&ticket);
         assert_eq!(model.pending_thumbnail_count(), 0);
         assert!(model.mark_thumbnail_loading(&a).is_none());
+    }
+
+    #[test]
+    fn add_files_preserves_inflight_thumbnail_tickets() {
+        let mut model = QueueModel::with_thumbnail_budget(10_000);
+        model.add_files(vec![scan_file("a")]);
+        let ticket_a = claim(&mut model, "a");
+        // Appending more files bumps `revision` for layout sizing, but must not
+        // invalidate existing in-flight thumbnail tickets or strand "a" in Loading.
+        assert_eq!(model.add_files(vec![scan_file("b")]), 1);
+        assert!(model.set_thumbnail(&ticket_a, image(16)).is_empty());
+        assert!(matches!(
+            model.item(&"a".into()).unwrap().thumbnail,
+            ThumbnailState::Ready(_)
+        ));
+        assert_eq!(model.pending_thumbnail_count(), 0);
     }
 }

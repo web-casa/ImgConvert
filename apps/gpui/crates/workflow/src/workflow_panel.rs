@@ -10,7 +10,7 @@
 //! started here builds its options from that record through
 //! `conversion_request`, so it uses exactly what the Tauri shell would use.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -31,6 +31,7 @@ use imgconvert_backend::settings::Settings;
 use imgconvert_gpui_shared::conversion::options_for_item;
 use imgconvert_gpui_shared::file_prompt::{self, PromptKind};
 use imgconvert_gpui_shared::i18n::{tr, tr_count, tr_with};
+use imgconvert_gpui_shared::lifecycle;
 use imgconvert_gpui_shared::progress_bridge::{self, StartError};
 use imgconvert_gpui_shared::tasks;
 use imgconvert_gpui_shared::theme::ActiveGlass as _;
@@ -81,12 +82,36 @@ fn picked_output_dir(mut paths: Vec<PathBuf>) -> Result<PathBuf, Notice> {
     }
 }
 
+type PendingState = Rc<RefCell<Option<output_safety::PendingStart>>>;
+type PendingPrompt = (PendingState, Rc<Cell<bool>>);
+
 /// A start between planning and submission.
 struct PendingHandle {
-    state: Rc<RefCell<Option<output_safety::PendingStart>>>,
+    state: PendingState,
+    /// True only while an output-safety prompt owned by this handle is open,
+    /// so stale-plan cleanup never dismisses an unrelated dialog.
+    safety_dialog_open: Rc<Cell<bool>>,
     /// The queue and settings the jobs were built from.
     queue_revision: u64,
     settings: Settings,
+}
+
+/// Whether two settings records produce the same conversion plan and jobs.
+/// UI-only preferences (`theme`, `locale`, `reduce_motion`, saved presets)
+/// do not invalidate an in-flight plan or open safety prompts.
+fn conversion_settings_match(a: &Settings, b: &Settings) -> bool {
+    a.workflow_snapshot() == b.workflow_snapshot()
+        && a.result_cache == b.result_cache
+        && a.overwrite == b.overwrite
+        && a.out_dir == b.out_dir
+        && a.heic_helper_path == b.heic_helper_path
+        && a.file_name_template == b.file_name_template
+        && a.output_suffix_enabled == b.output_suffix_enabled
+        && a.output_suffix == b.output_suffix
+        && a.preserve_metadata == b.preserve_metadata
+        && a.pdf_dpi == b.pdf_dpi
+        && a.pdf_page_range == b.pdf_page_range
+        && a.concurrency == b.concurrency
 }
 
 pub struct WorkflowPanel {
@@ -96,6 +121,10 @@ pub struct WorkflowPanel {
     formats: Vec<SharedString>,
     /// Output paths are being planned or confirmed; Start is disabled.
     planning: bool,
+    /// An output-folder picker is currently open; prevents re-entrant prompts.
+    picking_output_dir: bool,
+    /// A background write-journal retry is already running.
+    retry_in_flight: bool,
     /// Whether the batch was active at its last change, to see it end.
     batch_was_active: bool,
     output_session_grant: Option<PathBuf>,
@@ -149,6 +178,8 @@ impl WorkflowPanel {
             settings_form,
             formats,
             planning: false,
+            picking_output_dir: false,
+            retry_in_flight: false,
             batch_was_active: false,
             output_session_grant: None,
             pending_start: None,
@@ -192,12 +223,32 @@ impl WorkflowPanel {
             self.notice = None;
         }
         self.output_session_grant = Some(dir.clone());
-        retry_interrupted_writes(cx);
+        self.schedule_retry_interrupted_writes(cx);
         let dir = dir.to_string_lossy().into_owned();
         self.settings.update(cx, |settings, cx| {
             settings.update(cx, |settings| settings.out_dir = Some(dir));
         });
         cx.notify();
+    }
+
+    /// Retries what startup recovery had to leave unresolved on a background
+    /// worker thread so UI clicks never block on filesystem I/O. Deduplicated
+    /// and skipped while a batch is busy so retries never race output writes.
+    fn schedule_retry_interrupted_writes(&mut self, cx: &mut Context<Self>) {
+        if self.retry_in_flight || progress_bridge::is_busy(cx) || lifecycle::is_quitting(cx) {
+            return;
+        }
+        self.retry_in_flight = true;
+        let retry = tasks::run_blocking("imgconvert-journal-retry", cx, || {
+            imgconvert_backend::write_journal::retry_retained();
+        });
+        cx.spawn(async move |this, cx| {
+            let _ = retry.await;
+            let _ = this.update(cx, |this, _| {
+                this.retry_in_flight = false;
+            });
+        })
+        .detach();
     }
 
     /// The persisted output format when the core can write it, else the
@@ -220,24 +271,41 @@ impl WorkflowPanel {
 
     /// Opens the folder picker and persists the choice.
     pub fn choose_output_dir(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.picking_output_dir
+            || self.settings_form.read(cx).is_busy(cx)
+            || lifecycle::is_quitting(cx)
+        {
+            return;
+        }
+        self.picking_output_dir = true;
         let picker =
             file_prompt::prompt_paths(PromptKind::OutputFolder, tr("workflow.choose_output"), cx);
         cx.spawn_in(window, async move |this, cx| {
-            if let Some(paths) = picker.await {
-                let _ = this.update(cx, |this, cx| match picked_output_dir(paths) {
-                    Ok(dir) => this.set_output_dir(dir, cx),
-                    Err(notice) => {
-                        this.notice = Some(notice);
-                        cx.notify();
+            let selection = picker.await;
+            let _ = this.update(cx, |this, cx| {
+                this.picking_output_dir = false;
+                if lifecycle::is_quitting(cx) || this.settings_form.read(cx).is_busy(cx) {
+                    return;
+                }
+                if let Some(paths) = selection {
+                    match picked_output_dir(paths) {
+                        Ok(dir) => this.set_output_dir(dir, cx),
+                        Err(notice) => {
+                            this.notice = Some(notice);
+                            cx.notify();
+                        }
                     }
-                });
-            }
+                }
+            });
         })
         .detach();
     }
 
     /// Starts the batch, asking for an output folder first when none is set.
     pub fn start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if lifecycle::is_quitting(cx) || self.picking_output_dir {
+            return;
+        }
         if self.queue.read(cx).is_empty() {
             self.notice = Some(Notice::NothingToConvert);
             cx.notify();
@@ -256,7 +324,6 @@ impl WorkflowPanel {
         if self.planning {
             return;
         }
-        retry_interrupted_writes(cx);
         let access = imgconvert_backend::access::runtime_file_access();
         if let Some(dir) = self.output_dir(cx).filter(|dir| {
             output_grant_valid(
@@ -269,26 +336,33 @@ impl WorkflowPanel {
             self.start_with_safety_checks(dir, format, window, cx);
             return;
         }
+        self.picking_output_dir = true;
         let picker =
             file_prompt::prompt_paths(PromptKind::OutputFolder, tr("workflow.choose_output"), cx);
         cx.spawn_in(window, async move |this, cx| {
-            if let Some(paths) = picker.await {
-                let _ = cx.update(|window, cx| {
-                    this.update(cx, |this, cx| {
-                        let dir = match picked_output_dir(paths) {
-                            Ok(dir) => dir,
-                            Err(notice) => {
-                                this.notice = Some(notice);
-                                cx.notify();
-                                return;
-                            }
-                        };
-                        this.set_output_dir(dir.clone(), cx);
-                        let format = this.selected_format(cx).to_string();
-                        this.start_with_safety_checks(dir, format, window, cx);
-                    })
-                });
-            }
+            let selection = picker.await;
+            let _ = cx.update(|window, cx| {
+                this.update(cx, |this, cx| {
+                    this.picking_output_dir = false;
+                    if lifecycle::is_quitting(cx) || progress_bridge::is_busy(cx) || this.planning {
+                        return;
+                    }
+                    let Some(paths) = selection else {
+                        return;
+                    };
+                    let dir = match picked_output_dir(paths) {
+                        Ok(dir) => dir,
+                        Err(notice) => {
+                            this.notice = Some(notice);
+                            cx.notify();
+                            return;
+                        }
+                    };
+                    this.set_output_dir(dir.clone(), cx);
+                    let format = this.selected_format(cx).to_string();
+                    this.start_with_safety_checks(dir, format, window, cx);
+                })
+            });
         })
         .detach();
     }
@@ -302,6 +376,9 @@ impl WorkflowPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if lifecycle::is_quitting(cx) {
+            return;
+        }
         let (keys, options, concurrency) = self.prepare_jobs(&dir, &format, cx);
         if keys.is_empty() {
             self.notice = Some(Notice::NothingToConvert);
@@ -313,8 +390,10 @@ impl WorkflowPanel {
         let revision = self.queue.read(cx).conversion_revision();
         self.planning = true;
         let request = Rc::new(RefCell::new(None));
+        let safety_dialog_open = Rc::new(Cell::new(false));
         self.pending_start = Some(PendingHandle {
             state: Rc::clone(&request),
+            safety_dialog_open: Rc::clone(&safety_dialog_open),
             queue_revision: revision,
             settings,
         });
@@ -329,6 +408,10 @@ impl WorkflowPanel {
             .map(|item| item.path.to_string())
             .collect();
         let planned = tasks::run_blocking("imgconvert-plan", cx, move || {
+            // Retry retained interrupted writes on this worker before planning
+            // and starting the batch so recovery completes off the UI thread
+            // and never races new output writes.
+            imgconvert_backend::write_journal::retry_retained();
             convert::conversion_plan_with_protected_inputs(&plan_options, &protected_inputs)
         });
         cx.spawn_in(window, async move |this, cx| {
@@ -348,8 +431,8 @@ impl WorkflowPanel {
                     });
                     panel.finish_plan(&request, result, cx)
                 });
-                if let Ok(Some(pending)) = next {
-                    output_safety::advance(this.clone(), pending, window, cx);
+                if let Ok(Some((pending, dialog_open))) = next {
+                    output_safety::advance(this.clone(), pending, dialog_open, window, cx);
                 }
             });
         })
@@ -360,18 +443,26 @@ impl WorkflowPanel {
     /// A stale worker may finish after a format edit and a second Start.
     fn finish_plan(
         &mut self,
-        request: &Rc<RefCell<Option<output_safety::PendingStart>>>,
+        request: &PendingState,
         result: Result<output_safety::PendingStart, String>,
         cx: &mut Context<Self>,
-    ) -> Option<Rc<RefCell<Option<output_safety::PendingStart>>>> {
+    ) -> Option<PendingPrompt> {
         let handle = self.pending_start.as_ref()?;
         if !Rc::ptr_eq(request, &handle.state) {
+            return None;
+        }
+        if lifecycle::is_quitting(cx) {
+            self.planning = false;
+            self.pending_start = None;
             return None;
         }
         match result {
             Ok(plan) => {
                 *handle.state.borrow_mut() = Some(plan);
-                Some(Rc::clone(&handle.state))
+                Some((
+                    Rc::clone(&handle.state),
+                    Rc::clone(&handle.safety_dialog_open),
+                ))
             }
             Err(detail) => {
                 self.planning = false;
@@ -384,22 +475,24 @@ impl WorkflowPanel {
     }
 
     /// Drops a pending start when the jobs it planned no longer match the
-    /// queue or the settings; an open prompt is closed.
+    /// queue or conversion-affecting settings; only an open safety prompt
+    /// owned by this handle is closed.
     fn abort_pending_if_stale(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(handle) = self.pending_start.as_ref() else {
             return;
         };
         let stale = self.queue.read(cx).conversion_revision() != handle.queue_revision
             || self.queue.read(cx).is_importing()
-            || *self.settings.read(cx).settings() != handle.settings;
+            || !conversion_settings_match(self.settings.read(cx).settings(), &handle.settings);
         if !stale {
             return;
         }
+        let close_safety_dialog = handle.safety_dialog_open.replace(false);
         handle.state.borrow_mut().take();
         self.pending_start = None;
         self.planning = false;
         self.notice = Some(Notice::RestartNeeded);
-        if window.has_active_dialog(cx) {
+        if close_safety_dialog && window.has_active_dialog(cx) {
             window.close_dialog(cx);
         }
         cx.notify();
@@ -445,7 +538,7 @@ impl WorkflowPanel {
         self.planning = false;
         if self.queue.read(cx).conversion_revision() != handle.queue_revision
             || self.queue.read(cx).is_importing()
-            || *self.settings.read(cx).settings() != handle.settings
+            || !conversion_settings_match(self.settings.read(cx).settings(), &handle.settings)
         {
             self.notice = Some(Notice::RestartNeeded);
             cx.notify();
@@ -679,17 +772,6 @@ pub fn build_options(
     )
 }
 
-/// Retries what startup recovery had to leave unresolved: a folder grant
-/// (the Mac App Store sandbox keeps no access across launches) or a volume
-/// mounted again may make it reachable. Runs only while no batch can write,
-/// on this thread, so it never races an output write. It reads the journal
-/// folder and, almost always, finds nothing to do.
-fn retry_interrupted_writes(cx: &App) {
-    if !progress_bridge::is_busy(cx) {
-        imgconvert_backend::write_journal::retry_retained();
-    }
-}
-
 #[cfg(test)]
 mod tests {
     #[test]
@@ -809,6 +891,7 @@ mod tests {
                 panel.planning = true;
                 panel.pending_start = Some(PendingHandle {
                     state: current.clone(),
+                    safety_dialog_open: Rc::new(Cell::new(false)),
                     queue_revision: 2,
                     settings: Settings::default(),
                 });
@@ -830,13 +913,88 @@ mod tests {
                 );
                 assert!(panel.planning);
                 assert!(panel.notice.is_none());
-                assert!(Rc::ptr_eq(
-                    &panel.finish_plan(&current, Ok(plan()), cx).unwrap(),
-                    &current
-                ));
+                let (returned, _) = panel.finish_plan(&current, Ok(plan()), cx).unwrap();
+                assert!(Rc::ptr_eq(&returned, &current));
                 assert!(current.borrow().is_some());
             });
         });
+    }
+
+    #[test]
+    fn non_conversion_settings_do_not_invalidate_pending_start() {
+        let base = Settings::default();
+        let mut ui_only = base.clone();
+        ui_only.theme = imgconvert_backend::settings::Theme::Dark;
+        ui_only.reduce_motion = !base.reduce_motion;
+        ui_only.locale = imgconvert_backend::settings::AppLocale::ZhCn;
+        assert!(conversion_settings_match(&base, &ui_only));
+
+        let mut quality_changed = base.clone();
+        quality_changed.quality = base.quality.saturating_sub(5);
+        assert!(!conversion_settings_match(&base, &quality_changed));
+
+        let mut dir_changed = base.clone();
+        dir_changed.out_dir = Some("/tmp/out".into());
+        assert!(!conversion_settings_match(&base, &dir_changed));
+    }
+
+    #[gpui_kit::test]
+    fn abort_pending_if_stale_preserves_unrelated_dialog(cx: &mut gpui_kit::TestAppContext) {
+        let (handle, panel) = cx.update(|cx| {
+            imgconvert_gpui_shared::services::init_with_settings(cx, || {
+                SettingsModel::in_memory(Settings::default())
+            });
+            gpui_kit::init(cx);
+            imgconvert_gpui_shared::theme::install(cx);
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, |window, cx| {
+                cx.new(|cx| WorkflowPanel::new(window, cx))
+            })
+            .unwrap()
+        });
+        cx.update_window(handle, |_, window, cx| {
+            window.open_dialog(cx, |dialog, _, _| dialog.title("Unrelated"));
+            assert!(window.has_active_dialog(cx));
+            panel.update(cx, |panel, cx| {
+                panel.planning = true;
+                panel.pending_start = Some(PendingHandle {
+                    state: Rc::new(RefCell::new(None)),
+                    safety_dialog_open: Rc::new(Cell::new(false)),
+                    queue_revision: panel.queue.read(cx).conversion_revision(),
+                    settings: panel.settings.read(cx).settings().clone(),
+                });
+            });
+            // A UI-only theme edit must not abort the pending plan or touch dialogs.
+            AppModels::global(cx)
+                .settings()
+                .clone()
+                .update(cx, |model, cx| {
+                    model.update(cx, |s| s.theme = imgconvert_backend::settings::Theme::Dark);
+                });
+        })
+        .unwrap();
+        cx.run_until_parked();
+        cx.update_window(handle, |_, window, cx| {
+            assert!(panel.read(cx).is_planning());
+            assert!(window.has_active_dialog(cx));
+            // A conversion-affecting edit aborts the plan, but must NOT close
+            // an unrelated dialog that the safety flow did not open.
+            AppModels::global(cx)
+                .settings()
+                .clone()
+                .update(cx, |model, cx| {
+                    model.update(cx, |s| s.quality = 42);
+                });
+        })
+        .unwrap();
+        cx.run_until_parked();
+        cx.update_window(handle, |_, window, cx| {
+            assert!(!panel.read(cx).is_planning());
+            assert!(
+                window.has_active_dialog(cx),
+                "unrelated dialog must remain open when safety_dialog_open is false"
+            );
+        })
+        .unwrap();
     }
 
     #[test]

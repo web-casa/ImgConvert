@@ -9,15 +9,16 @@
 //! navigation rail is gone; theme and reduced motion live in the header's
 //! Appearance popover.
 
-use crate::{OpenSettings, lifecycle, window_state};
+use crate::{CloseWindow, OpenSettings, Quit, lifecycle, window_state};
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
+use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle, Focusable, FontWeight,
-    Image, ImageFormat, ImageSource, InteractiveElement as _, IntoElement, ObjectFit,
+    Image, ImageFormat, ImageSource, InteractiveElement as _, IntoElement, MouseButton, ObjectFit,
     ParentElement as _, Render, Role, StatefulInteractiveElement as _, Styled as _,
     StyledImage as _, Subscription, TestSupportExt as _, TitlebarOptions, Window, WindowBounds,
     WindowOptions, div, img, px, rems, size,
@@ -165,7 +166,12 @@ impl Workspace {
         &self.action_bar
     }
 
-    fn render_header(&self, compact: bool, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_header(
+        &self,
+        compact: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let pill = ButtonRounded::Size(cx.theme().radius_full());
         h_flex()
             .id("workspace-header")
@@ -247,7 +253,7 @@ impl Workspace {
                             imgconvert_gpui_app_settings::legal::open_licenses(window, cx);
                         }),
                     )
-                    .child(crate::language::language_popover(compact, cx))
+                    .child(crate::language::language_popover(compact, window, cx))
                     .child(crate::appearance::appearance_popover(cx)),
             )
     }
@@ -262,6 +268,7 @@ impl Focusable for Workspace {
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let compact = window.viewport_size().width < window.rem_size() * COMPACT_WIDTH_REM;
+        let stopping = lifecycle::is_stopping(cx);
         div()
             .id("workspace")
             .test_support()
@@ -275,7 +282,18 @@ impl Render for Workspace {
                     })
             })
             .key_context("Workspace")
+            .on_action(|_: &Quit, window, cx| {
+                window_state::note_window(window, cx);
+                lifecycle::request_quit(cx);
+            })
+            .on_action(|_: &CloseWindow, window, cx| {
+                window_state::note_window(window, cx);
+                lifecycle::window_should_close(cx);
+            })
             .on_action(|_: &gpui_kit::component::input::Paste, window, cx| {
+                if imgconvert_gpui_shared::lifecycle::is_quitting(cx) {
+                    return;
+                }
                 // A read-only or disabled text field has no paste handler of
                 // its own; Edit > Paste there must not import files.
                 if window
@@ -288,6 +306,9 @@ impl Render for Workspace {
                 imgconvert_gpui_queue::clipboard::paste(cx);
             })
             .on_action(cx.listener(|this, _: &OpenSettings, window, cx| {
+                if imgconvert_gpui_shared::lifecycle::is_quitting(cx) {
+                    return;
+                }
                 this.workflow.update(cx, |workflow, cx| {
                     workflow.focus_conversion_settings(window, cx);
                 });
@@ -307,9 +328,17 @@ impl Render for Workspace {
             )
             .child(
                 v_flex()
+                    .id("workspace-body")
                     .size_full()
                     .relative()
-                    .child(self.render_header(compact, cx))
+                    .when(stopping, |content| {
+                        content
+                            .role(Role::Group)
+                            .a11y_synthetic_children(|builder| {
+                                builder.parent_node().set_hidden();
+                            })
+                    })
+                    .child(self.render_header(compact, window, cx))
                     .child(
                         h_flex()
                             .id("workspace-content")
@@ -347,6 +376,37 @@ impl Render for Workspace {
                             ),
                     ),
             )
+            .when(stopping, |this| {
+                this.child(
+                    div()
+                        .id("workspace-stopping")
+                        .test_support()
+                        .role(Role::Status)
+                        .aria_label(tr("workflow.cancelling"))
+                        .absolute()
+                        .inset_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .bg(cx.theme().background.opacity(0.65))
+                        .occlude()
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+                        .on_scroll_wheel(|_, _, cx| cx.stop_propagation())
+                        .child(
+                            h_flex()
+                                .glass_panel(cx)
+                                .px_5()
+                                .py_3()
+                                .gap_2p5()
+                                .items_center()
+                                .text_sm()
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(Spinner::new().small())
+                                .child(tr("workflow.cancelling")),
+                        ),
+                )
+            })
     }
 }
 
@@ -369,7 +429,7 @@ pub fn open_main_window(cx: &mut App) -> gpui_kit::Result<(AnyWindowHandle, Enti
         cx,
         |window, cx| {
             window.on_window_should_close(cx, |window, cx| {
-                window_state::note_mode(window, cx);
+                window_state::note_window(window, cx);
                 lifecycle::window_should_close(cx)
             });
             let workspace = cx.new(|cx| Workspace::new(window, cx));

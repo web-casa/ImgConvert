@@ -168,6 +168,7 @@ fn the_menus_follow_the_macos_layout(cx: &mut TestAppContext) {
             })
             .collect()
     };
+    #[cfg(target_os = "macos")]
     assert_eq!(
         items(0),
         [
@@ -179,6 +180,11 @@ fn the_menus_follow_the_macos_layout(cx: &mut TestAppContext) {
             "Show All",
             "Quit ImgConvert"
         ]
+    );
+    #[cfg(not(target_os = "macos"))]
+    assert_eq!(
+        items(0),
+        ["About ImgConvert", "Settings…", "Quit ImgConvert"]
     );
     assert_eq!(
         items(2),
@@ -195,4 +201,42 @@ fn close_window_quits_like_the_close_button(cx: &mut TestAppContext) {
     })
     .unwrap();
     cx.update(|cx| assert_eq!(lifecycle::phase(cx), Phase::Exiting));
+}
+
+#[gpui_kit::test]
+fn blocked_app_init_only_installs_minimal_quit_menu(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        services::init_with_settings(cx, || SettingsModel::in_memory(Settings::default()));
+        imgconvert_gpui::init_blocked_app(cx);
+        let menus = cx.get_menus().expect("minimal menu installed");
+        assert_eq!(menus.len(), 1);
+        assert_eq!(menus[0].items.len(), 1);
+        lifecycle::request_quit(cx);
+        assert_eq!(lifecycle::phase(cx), Phase::Exiting);
+    });
+}
+
+#[gpui_kit::test]
+fn before_quit_hooks_run_once_across_overlapping_quit_paths(cx: &mut TestAppContext) {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    open_workspace(cx);
+    let runs = Arc::new(AtomicUsize::new(0));
+    let runs_in_hook = Arc::clone(&runs);
+    cx.update(|cx| {
+        imgconvert_gpui_shared::lifecycle::on_before_quit(
+            move |_| {
+                runs_in_hook.fetch_add(1, Ordering::SeqCst);
+            },
+            cx,
+        );
+        lifecycle::request_quit(cx);
+        assert_eq!(
+            lifecycle::should_terminate(TerminateReason::UserQuit, cx),
+            TerminateReply::Now
+        );
+        lifecycle::window_should_close(cx);
+    });
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
 }

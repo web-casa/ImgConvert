@@ -27,8 +27,8 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, Write};
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Condvar, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use imgconvert_platform::atomic_output;
@@ -42,6 +42,38 @@ static JOURNAL: OnceLock<Journal> = OnceLock::new();
 /// files.
 static RECOVERY: Mutex<()> = Mutex::new(());
 static NEXT_OP: AtomicU64 = AtomicU64::new(1);
+/// Fast-path flag while startup background recovery is running.
+static INIT_IN_PROGRESS: AtomicBool = AtomicBool::new(false);
+static INIT_DONE: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
+
+fn wait_for_init() {
+    if !INIT_IN_PROGRESS.load(Ordering::Acquire) {
+        return;
+    }
+    let (lock, cvar) = &INIT_DONE;
+    let mut active = lock
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    while *active {
+        active = cvar
+            .wait(active)
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+    }
+}
+
+struct InitGuard;
+
+impl Drop for InitGuard {
+    fn drop(&mut self) {
+        let (lock, cvar) = &INIT_DONE;
+        let mut active = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *active = false;
+        INIT_IN_PROGRESS.store(false, Ordering::Release);
+        cvar.notify_all();
+    }
+}
 
 thread_local! {
     /// The write in progress on this thread (writes are synchronous).
@@ -130,6 +162,7 @@ pub(crate) struct Op {
 impl Op {
     /// Starts a write on this thread.
     pub(crate) fn start() -> Self {
+        wait_for_init();
         let Some(journal) = JOURNAL.get() else {
             return Self {
                 id: None,
@@ -262,10 +295,55 @@ pub fn recover_and_install(dir: &Path) -> io::Result<RecoveryReport> {
     Ok(report)
 }
 
+/// Runs [`recover_and_install`] on a dedicated background thread so UI startup
+/// never blocks on filesystem I/O. Any output write ([`Op::start`]) or manual
+/// retry ([`retry_retained`]) automatically waits for initialization to finish
+/// before touching the journal.
+pub fn recover_and_install_in_background(
+    dir: PathBuf,
+    on_done: impl FnOnce(io::Result<RecoveryReport>) + Send + 'static,
+) {
+    {
+        let (lock, _) = &INIT_DONE;
+        let mut active = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *active = true;
+        INIT_IN_PROGRESS.store(true, Ordering::Release);
+    }
+    let callback = std::sync::Arc::new(Mutex::new(Some(on_done)));
+    let thread_callback = std::sync::Arc::clone(&callback);
+    let spawned = std::thread::Builder::new()
+        .name("imgconvert-journal-init".into())
+        .spawn(move || {
+            let guard = InitGuard;
+            let result = recover_and_install(&dir);
+            drop(guard);
+            if let Some(cb) = thread_callback
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take()
+            {
+                cb(result);
+            }
+        });
+    if let Err(error) = spawned {
+        drop(InitGuard);
+        if let Some(cb) = callback
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+        {
+            cb(Err(error));
+        }
+    }
+}
+
 /// Retries what earlier runs left unresolved, for example after the user
 /// grants access to an output folder again (the Mac App Store sandbox keeps
 /// no access across launches). This run's own journal is never touched.
 pub fn retry_retained() -> RecoveryReport {
+    wait_for_init();
     match JOURNAL.get() {
         Some(journal) => recover(&journal.dir, Some(&journal.path)),
         None => RecoveryReport::default(),
@@ -286,7 +364,12 @@ fn recover(dir: &Path, own: Option<&Path>) -> RecoveryReport {
         .filter(|path| path.extension().is_some_and(|ext| ext == "jsonl"))
         .filter(|path| Some(path.as_path()) != own)
         .collect();
+    if journals.is_empty() {
+        return report;
+    }
     journals.sort();
+    let single_journal = journals.len() == 1;
+    let mut single_journal_records: Option<Vec<Record>> = None;
     let mut ops: BTreeMap<String, Vec<Record>> = BTreeMap::new();
     let mut ended = BTreeSet::new();
     let mut consumed = Vec::new();
@@ -294,6 +377,9 @@ fn recover(dir: &Path, own: Option<&Path>) -> RecoveryReport {
     for journal in &journals {
         let records = match read_journal(journal) {
             Ok(records) => {
+                if single_journal {
+                    single_journal_records = Some(records.clone());
+                }
                 consumed.push(journal.clone());
                 records
             }
@@ -324,6 +410,17 @@ fn recover(dir: &Path, own: Option<&Path>) -> RecoveryReport {
             report.retained += 1;
             retained.append(&mut keep);
         }
+    }
+    // Avoid rewriting and fsyncing disk when a single consolidated journal
+    // yielded zero progress and its retained records are unchanged.
+    if consumed.len() == 1
+        && damaged.is_empty()
+        && ended.is_empty()
+        && report.restored.is_empty()
+        && report.removed.is_empty()
+        && single_journal_records.as_deref() == Some(retained.as_slice())
+    {
+        return report;
     }
     // Carry unresolved entries forward before removing the sources, so a
     // crash here loses nothing; a source that cannot be removed only
@@ -1139,6 +1236,40 @@ mod tests {
         assert_eq!(report.removed, vec![backup.clone()]);
         assert!(!backup.exists());
         assert!(!target.exists());
+        let _ = fs::remove_dir_all(journal.parent().unwrap());
+    }
+
+    #[test]
+    fn noop_retry_does_not_rewrite_consolidated_retained_journal() {
+        let (journal, out) = scratch("noop-retry");
+        let gone = out.join("unmounted");
+        journal_with(
+            &journal,
+            &[Record::Backup {
+                op: "j:1".into(),
+                out: gone.join("photo.avif"),
+                path: gone.join("imgconvert-backup-1-1-1"),
+            }],
+        );
+        // First recovery consolidates into a retained journal (or keeps it as-is
+        // since it is already a single file with identical retained records).
+        assert_eq!(recover(&journal, None).retained, 1);
+        let before: Vec<PathBuf> = fs::read_dir(&journal)
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .collect();
+        assert_eq!(before.len(), 1);
+        let before_bytes = fs::read(&before[0]).unwrap();
+        // Second recovery with zero progress must leave the exact file untouched.
+        assert_eq!(recover(&journal, None).retained, 1);
+        let after: Vec<PathBuf> = fs::read_dir(&journal)
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .collect();
+        assert_eq!(before, after, "no-op retry must not rewrite journal files");
+        assert_eq!(fs::read(&after[0]).unwrap(), before_bytes);
         let _ = fs::remove_dir_all(journal.parent().unwrap());
     }
 }

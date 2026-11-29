@@ -745,6 +745,28 @@ fn comparison_preview_generates_marks_stale_and_releases(cx: &mut TestAppContext
         assert!(preview.has_images());
         assert!(!preview.is_stale());
     });
+    // The reveal divider exposes Slider role, percentage value, and native
+    // Increment/Decrement accessibility actions.
+    cx.update_window(handle, |_, window, cx| {
+        window.simulate_a11y_activation();
+        window.render_frame(cx);
+        let slider = window.find("preview-reveal");
+        assert_eq!(slider.role(), Some(gpui_kit::Role::Slider));
+        assert_eq!(slider.value(), Some("50%"));
+        assert!(window.simulate_a11y_action(
+            "preview-reveal",
+            gpui_kit::AccessibleAction::Increment,
+            cx
+        ));
+        assert!((preview.read(cx).reveal() - 51.).abs() < f32::EPSILON);
+        assert!(window.simulate_a11y_action(
+            "preview-reveal",
+            gpui_kit::AccessibleAction::Decrement,
+            cx
+        ));
+        assert!((preview.read(cx).reveal() - 50.).abs() < f32::EPSILON);
+    })
+    .unwrap();
 
     // An output-affecting settings change marks the result stale; a refresh
     // regenerates and clears the flag.

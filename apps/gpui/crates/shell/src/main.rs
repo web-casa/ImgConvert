@@ -8,7 +8,7 @@ use imgconvert_backend::instance_lock::{self, AcquireOutcome, InstanceInfo, Inst
 use imgconvert_backend::settings::Settings;
 use imgconvert_backend::{paths, write_journal};
 use imgconvert_gpui::{
-    init_app, open_blocked_window, open_main_window, probe_driver, window_state,
+    init_app, init_blocked_app, open_blocked_window, open_main_window, probe_driver, window_state,
 };
 use imgconvert_gpui_shared::i18n::Locale;
 use imgconvert_gpui_shared::{SettingsModel, perf_probe, services};
@@ -53,7 +53,7 @@ fn main() {
                         Locale::from_environment().app_locale(),
                     ))
                 });
-                init_app(cx);
+                init_blocked_app(cx);
                 match open_blocked_window(other, cx) {
                     Ok(_) => cx.activate(true),
                     Err(error) => {
@@ -88,13 +88,15 @@ fn main() {
 }
 
 /// Resolves output writes a previous run left unfinished (a forced quit, a
-/// crash) and starts this run's write journal.
+/// crash) and starts this run's write journal on a background thread so window
+/// creation never stalls on filesystem I/O. Any conversion write waits for this
+/// recovery to complete before recording or touching outputs.
 fn recover_interrupted_writes() {
     let Some(dir) = paths::app_data_dir().map(|dir| dir.join(write_journal::JOURNAL_DIR_NAME))
     else {
         return;
     };
-    match write_journal::recover_and_install(&dir) {
+    write_journal::recover_and_install_in_background(dir, |result| match result {
         Ok(report) => {
             for path in &report.restored {
                 eprintln!(
@@ -111,7 +113,7 @@ fn recover_interrupted_writes() {
             }
         }
         Err(error) => eprintln!("imgconvert: cannot start the write journal: {error}"),
-    }
+    });
 }
 
 /// Takes the single-instance marker. Without a data directory or on an I/O

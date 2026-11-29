@@ -27,15 +27,55 @@ actions!(
         OpenFiles,
         About,
         OpenSettings,
-        HideApp,
-        HideOtherApps,
-        ShowAllApps,
         Minimize,
         Zoom,
         ToggleFullScreen,
         CloseWindow,
     ]
 );
+
+#[cfg(target_os = "macos")]
+actions!(imgconvert, [HideApp, HideOtherApps, ShowAllApps]);
+
+/// Minimal initialization for the secondary-instance blocked window: sets up
+/// Kit, theme, locale, quit handling and Quit/Close shortcuts without
+/// installing file-import, settings, About or updater actions.
+pub fn init_blocked_app(cx: &mut App) {
+    gpui_kit::init(cx);
+    theme::install(cx);
+    let locale = AppModels::global(cx).settings().read(cx).settings().locale;
+    i18n::set_locale(Locale::from_app_locale(locale));
+    lifecycle::install(cx);
+
+    cx.on_action(|_: &Quit, cx| lifecycle::request_quit(cx));
+    cx.on_action(|_: &CloseWindow, cx| {
+        lifecycle::window_should_close(cx);
+    });
+    #[cfg(target_os = "macos")]
+    {
+        cx.on_action(|_: &HideApp, cx| cx.hide());
+        cx.on_action(|_: &HideOtherApps, cx| cx.hide_other_apps());
+        cx.on_action(|_: &ShowAllApps, cx| cx.unhide_other_apps());
+        cx.on_action(|_: &Minimize, cx| in_active_window(cx, |window, _| window.minimize_window()));
+    }
+
+    #[cfg(target_os = "macos")]
+    let bindings = vec![
+        KeyBinding::new("secondary-q", Quit, None),
+        KeyBinding::new("secondary-h", HideApp, None),
+        KeyBinding::new("alt-secondary-h", HideOtherApps, None),
+        KeyBinding::new("secondary-m", Minimize, None),
+        KeyBinding::new("secondary-w", CloseWindow, None),
+    ];
+    #[cfg(not(target_os = "macos"))]
+    let bindings = vec![KeyBinding::new("secondary-q", Quit, None)];
+    cx.bind_keys(bindings);
+    cx.set_menus(vec![Menu {
+        name: tr("app.title"),
+        items: vec![MenuItem::action(tr("app.quit"), Quit)],
+        disabled: false,
+    }]);
+}
 
 /// Initializes Kit, services (which load the persisted settings), the product
 /// theme and locale from those settings, key bindings, menus and global actions. Call once
@@ -47,13 +87,22 @@ pub fn init_app(cx: &mut App) {
     imgconvert_gpui_app_settings::init(cx);
     let locale = AppModels::global(cx).settings().read(cx).settings().locale;
     i18n::set_locale(Locale::from_app_locale(locale));
-    // A fallback: the coordinator flushes on every path it controls.
-    settings_model::flush_on_quit(cx);
+    // Install the quit coordinator before the settings flush fallback so
+    // `on_app_quit` commits drafts and saves window state before flushing.
     lifecycle::install(cx);
+    settings_model::flush_on_quit(cx);
 
     cx.on_action(|_: &Quit, cx| lifecycle::request_quit(cx));
-    cx.on_action(|_: &OpenFiles, cx| imgconvert_gpui_queue::import::pick_and_import(cx));
+    cx.on_action(|_: &OpenFiles, cx| {
+        if imgconvert_gpui_shared::lifecycle::is_quitting(cx) {
+            return;
+        }
+        imgconvert_gpui_queue::import::pick_and_import(cx);
+    });
     cx.on_action(|_: &About, cx| {
+        if imgconvert_gpui_shared::lifecycle::is_quitting(cx) {
+            return;
+        }
         in_active_window(cx, |window, cx| {
             // Choosing About again must not stack a second copy.
             if gpui_kit::component::WindowExt::has_active_dialog(window, cx) {
@@ -62,9 +111,12 @@ pub fn init_app(cx: &mut App) {
             imgconvert_gpui_app_settings::legal::open_licenses(window, cx);
         });
     });
-    cx.on_action(|_: &HideApp, cx| cx.hide());
-    cx.on_action(|_: &HideOtherApps, cx| cx.hide_other_apps());
-    cx.on_action(|_: &ShowAllApps, cx| cx.unhide_other_apps());
+    #[cfg(target_os = "macos")]
+    {
+        cx.on_action(|_: &HideApp, cx| cx.hide());
+        cx.on_action(|_: &HideOtherApps, cx| cx.hide_other_apps());
+        cx.on_action(|_: &ShowAllApps, cx| cx.unhide_other_apps());
+    }
     cx.on_action(|_: &Minimize, cx| in_active_window(cx, |window, _| window.minimize_window()));
     cx.on_action(|_: &Zoom, cx| in_active_window(cx, |window, _| window.zoom_window()));
     cx.on_action(|_: &ToggleFullScreen, cx| {
@@ -76,21 +128,27 @@ pub fn init_app(cx: &mut App) {
     });
 
     // Bind before building the menus so shortcuts show next to their items.
-    cx.bind_keys([
+    let mut bindings = vec![
         KeyBinding::new("secondary-q", Quit, None),
         KeyBinding::new("secondary-o", OpenFiles, None),
         KeyBinding::new("secondary-,", OpenSettings, None),
-        KeyBinding::new("secondary-h", HideApp, None),
-        KeyBinding::new("alt-secondary-h", HideOtherApps, None),
-        KeyBinding::new("secondary-m", Minimize, None),
-        KeyBinding::new("ctrl-secondary-f", ToggleFullScreen, None),
-        KeyBinding::new("secondary-w", CloseWindow, None),
         KeyBinding::new(
             "secondary-v",
             gpui_kit::component::input::Paste,
             Some("Workspace"),
         ),
+    ];
+    #[cfg(target_os = "macos")]
+    bindings.extend([
+        KeyBinding::new("secondary-h", HideApp, None),
+        KeyBinding::new("alt-secondary-h", HideOtherApps, None),
+        KeyBinding::new("secondary-m", Minimize, None),
+        KeyBinding::new("ctrl-secondary-f", ToggleFullScreen, None),
+        KeyBinding::new("secondary-w", CloseWindow, None),
     ]);
+    #[cfg(not(target_os = "macos"))]
+    bindings.push(KeyBinding::new("f11", ToggleFullScreen, None));
+    cx.bind_keys(bindings);
     install_menus(cx);
 }
 
@@ -123,27 +181,42 @@ fn in_active_window(cx: &mut App, f: impl FnOnce(&mut Window, &mut App) + 'stati
     });
 }
 
-/// The standard macOS menus. The Window menu keeps a translated title, so
-/// AppKit does not add its window list to it; ImgConvert has one window.
+/// The application menus. macOS includes Services and Hide/Show items; on
+/// Linux and Windows those platform-only actions are omitted because GPUI's
+/// Windows platform leaves `hide_other_apps`/`unhide_other_apps` unimplemented.
 fn install_menus(cx: &mut App) {
+    use gpui_kit::OsAction;
+    #[cfg(target_os = "macos")]
+    use gpui_kit::SystemMenuType;
     use gpui_kit::component::input::{Copy, Cut, Paste, Redo, SelectAll, Undo};
-    use gpui_kit::{OsAction, SystemMenuType};
+
+    #[cfg(target_os = "macos")]
+    let app_items = vec![
+        MenuItem::action(tr("menu.about"), About),
+        MenuItem::separator(),
+        MenuItem::action(tr("menu.settings"), OpenSettings),
+        MenuItem::separator(),
+        MenuItem::os_submenu(tr("menu.services"), SystemMenuType::Services),
+        MenuItem::separator(),
+        MenuItem::action(tr("menu.hide"), HideApp),
+        MenuItem::action(tr("menu.hide_others"), HideOtherApps),
+        MenuItem::action(tr("menu.show_all"), ShowAllApps),
+        MenuItem::separator(),
+        MenuItem::action(tr("app.quit"), Quit),
+    ];
+    #[cfg(not(target_os = "macos"))]
+    let app_items = vec![
+        MenuItem::action(tr("menu.about"), About),
+        MenuItem::separator(),
+        MenuItem::action(tr("menu.settings"), OpenSettings),
+        MenuItem::separator(),
+        MenuItem::action(tr("app.quit"), Quit),
+    ];
+
     cx.set_menus(vec![
         Menu {
             name: tr("app.title"),
-            items: vec![
-                MenuItem::action(tr("menu.about"), About),
-                MenuItem::separator(),
-                MenuItem::action(tr("menu.settings"), OpenSettings),
-                MenuItem::separator(),
-                MenuItem::os_submenu(tr("menu.services"), SystemMenuType::Services),
-                MenuItem::separator(),
-                MenuItem::action(tr("menu.hide"), HideApp),
-                MenuItem::action(tr("menu.hide_others"), HideOtherApps),
-                MenuItem::action(tr("menu.show_all"), ShowAllApps),
-                MenuItem::separator(),
-                MenuItem::action(tr("app.quit"), Quit),
-            ],
+            items: app_items,
             disabled: false,
         },
         Menu {
