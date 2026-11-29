@@ -200,6 +200,18 @@ fn resume(cx: &mut App) {
 /// have finished or [`SHUTDOWN_TIMEOUT`] has passed.
 fn stop_and_exit(cx: &mut App) {
     set_phase(Phase::Stopping, cx);
+    if let Some(handle) = cx
+        .try_global::<Coordinator>()
+        .and_then(|coordinator| coordinator.main_window)
+    {
+        // Close any lingering dialogs once the current update finishes so no
+        // dialog can sit interactively above the workspace stopping overlay.
+        cx.defer(move |cx| {
+            let _ = handle.update(cx, |_, window, cx| {
+                window.close_all_dialogs(cx);
+            });
+        });
+    }
     cx.refresh_windows();
     progress_bridge::cancel_batch(cx);
     let Some(service) = cx
@@ -231,6 +243,9 @@ fn open_confirmation(cx: &mut App) -> bool {
     handle
         .update(cx, |_, window, cx| {
             window.activate_window();
+            // Clear existing dialogs before opening the quit confirmation so
+            // they do not stack beneath it or survive above the stopping scrim.
+            window.close_all_dialogs(cx);
             window.open_alert_dialog(cx, |dialog, _, cx| {
                 dialog
                     .glass_dialog(cx)

@@ -35,7 +35,7 @@ use imgconvert_gpui_shared::lifecycle;
 use imgconvert_gpui_shared::progress_bridge::{self, StartError};
 use imgconvert_gpui_shared::tasks;
 use imgconvert_gpui_shared::theme::ActiveGlass as _;
-use imgconvert_gpui_shared::{AppModels, QueueItem, QueueModel, SettingsModel};
+use imgconvert_gpui_shared::{AppModels, QueueItem, QueueModel, Services, SettingsModel};
 
 use crate::output_safety;
 use crate::settings_form::{SettingsForm, SettingsTab};
@@ -97,11 +97,33 @@ struct PendingHandle {
 }
 
 /// Whether two settings records produce the same conversion plan and jobs.
-/// UI-only preferences (`theme`, `locale`, `reduce_motion`, saved presets)
-/// do not invalidate an in-flight plan or open safety prompts.
+/// Compares raw conversion-affecting fields directly (not `workflow_snapshot()`,
+/// which normalizes options like `target_size_enabled` against the global format
+/// even when per-item format overrides permit them). UI-only preferences
+/// (`theme`, `locale`, `reduce_motion`, saved presets) do not invalidate a plan.
 fn conversion_settings_match(a: &Settings, b: &Settings) -> bool {
-    a.workflow_snapshot() == b.workflow_snapshot()
+    a.format == b.format
+        && a.quality == b.quality
+        && a.jpeg_quality_floor == b.jpeg_quality_floor
+        && a.webp_quality_floor == b.webp_quality_floor
+        && a.avif_quality_floor == b.avif_quality_floor
+        && a.lossless == b.lossless
+        && a.jpeg_progressive == b.jpeg_progressive
+        && a.png_oxipng_level == b.png_oxipng_level
+        && a.png_lossy_quantize == b.png_lossy_quantize
+        && a.png_quant_colors == b.png_quant_colors
+        && a.webp_method == b.webp_method
+        && a.avif_speed == b.avif_speed
+        && a.avif_subsample == b.avif_subsample
+        && a.webp_near_lossless == b.webp_near_lossless
+        && a.webp_sharp_yuv == b.webp_sharp_yuv
+        && a.jpeg_trellis == b.jpeg_trellis
+        && a.auto_quality == b.auto_quality
+        && a.auto_quality_score == b.auto_quality_score
+        && a.generation_loss_protection == b.generation_loss_protection
         && a.result_cache == b.result_cache
+        && a.skip_if_larger == b.skip_if_larger
+        && a.multi_candidate == b.multi_candidate
         && a.overwrite == b.overwrite
         && a.out_dir == b.out_dir
         && a.heic_helper_path == b.heic_helper_path
@@ -109,9 +131,30 @@ fn conversion_settings_match(a: &Settings, b: &Settings) -> bool {
         && a.output_suffix_enabled == b.output_suffix_enabled
         && a.output_suffix == b.output_suffix
         && a.preserve_metadata == b.preserve_metadata
+        && a.metadata_policy == b.metadata_policy
+        && a.resize_mode == b.resize_mode
+        && a.resize_width == b.resize_width
+        && a.resize_height == b.resize_height
+        && a.resize_value == b.resize_value
+        && a.resize_allow_upscale == b.resize_allow_upscale
+        && a.target_size_enabled == b.target_size_enabled
+        && a.target_size_kib == b.target_size_kib
+        && a.color_management_policy == b.color_management_policy
         && a.pdf_dpi == b.pdf_dpi
         && a.pdf_page_range == b.pdf_page_range
         && a.concurrency == b.concurrency
+}
+
+/// Retries retained interrupted writes only while holding the shared workflow
+/// execution gate so background retries never overlap active conversion writes
+/// and never stall if a batch or preview already holds the gate.
+fn retry_retained_under_gate(gate: &std::sync::Mutex<()>) {
+    let _guard = match gate.try_lock() {
+        Ok(guard) => guard,
+        Err(std::sync::TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+        Err(std::sync::TryLockError::WouldBlock) => return,
+    };
+    imgconvert_backend::write_journal::retry_retained();
 }
 
 pub struct WorkflowPanel {
@@ -238,9 +281,10 @@ impl WorkflowPanel {
         if self.retry_in_flight || progress_bridge::is_busy(cx) || lifecycle::is_quitting(cx) {
             return;
         }
+        let gate = Services::global(cx).batch().execution_gate().handle();
         self.retry_in_flight = true;
-        let retry = tasks::run_blocking("imgconvert-journal-retry", cx, || {
-            imgconvert_backend::write_journal::retry_retained();
+        let retry = tasks::run_blocking("imgconvert-journal-retry", cx, move || {
+            retry_retained_under_gate(&gate);
         });
         cx.spawn(async move |this, cx| {
             let _ = retry.await;
@@ -407,11 +451,12 @@ impl WorkflowPanel {
             .iter()
             .map(|item| item.path.to_string())
             .collect();
+        let gate = Services::global(cx).batch().execution_gate().handle();
         let planned = tasks::run_blocking("imgconvert-plan", cx, move || {
-            // Retry retained interrupted writes on this worker before planning
-            // and starting the batch so recovery completes off the UI thread
-            // and never races new output writes.
-            imgconvert_backend::write_journal::retry_retained();
+            // Retry retained interrupted writes under the batch execution gate
+            // so a stale planning worker can never overlap a newer batch's
+            // output writes.
+            retry_retained_under_gate(&gate);
             convert::conversion_plan_with_protected_inputs(&plan_options, &protected_inputs)
         });
         cx.spawn_in(window, async move |this, cx| {
@@ -936,6 +981,28 @@ mod tests {
         let mut dir_changed = base.clone();
         dir_changed.out_dir = Some("/tmp/out".into());
         assert!(!conversion_settings_match(&base, &dir_changed));
+
+        // Even when global format is AVIF (where `workflow_snapshot()` would
+        // normalize `target_size_enabled` to false), toggling raw
+        // `target_size_enabled` must invalidate a plan for per-item JPEG jobs.
+        let mut avif_with_target = Settings::default();
+        avif_with_target.format = "avif".into();
+        avif_with_target.target_size_enabled = true;
+        let mut avif_without_target = avif_with_target.clone();
+        avif_without_target.target_size_enabled = false;
+        assert!(!conversion_settings_match(
+            &avif_with_target,
+            &avif_without_target
+        ));
+    }
+
+    #[test]
+    fn retry_retained_under_gate_skips_while_gate_is_held() {
+        let gate = std::sync::Mutex::new(());
+        let _held = gate.lock().unwrap();
+        // Must return immediately without blocking or deadlocking when a batch
+        // or preview holds the workflow execution gate.
+        retry_retained_under_gate(&gate);
     }
 
     #[gpui_kit::test]

@@ -15,7 +15,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, TestSupportExt as _, Window, div,
+    Subscription, TestSupportExt as _, Window, canvas, div,
 };
 use gpui_kit::{Global, KeyBinding};
 use imgconvert_gpui_shared::AppModels;
@@ -151,7 +151,11 @@ impl LegalDialog {
     fn new(kind: DocumentKind, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let locale = Locale::current();
         let document = cx.new(|cx| TextareaState::new(window, cx).default_value(kind.text(locale)));
-        let mut subscriptions = Vec::new();
+        let mut subscriptions = vec![cx.observe(&document, |this, _, cx| {
+            if this.a11y_cache_stale(cx) {
+                cx.notify();
+            }
+        })];
         if let Some(settings) = cx
             .try_global::<AppModels>()
             .map(|models| models.settings().clone())
@@ -185,25 +189,38 @@ impl LegalDialog {
         cx.notify();
     }
 
-    fn a11y_window(&mut self, cx: &App) -> (SharedString, Arc<[u8]>) {
+    fn a11y_cache_stale(&self, cx: &App) -> bool {
+        let Some(cache) = &self.a11y_cache else {
+            return false;
+        };
+        let visible_rows = self.document.read(cx).visible_row_range();
+        let byte_range = a11y_byte_range(self.kind, self.locale, visible_rows);
+        cache.locale != self.locale || cache.byte_range != byte_range
+    }
+
+    fn a11y_window(&mut self, cx: &App) -> (Range<usize>, SharedString, Arc<[u8]>) {
         let visible_rows = self.document.read(cx).visible_row_range();
         let byte_range = a11y_byte_range(self.kind, self.locale, visible_rows);
         if let Some(cache) = &self.a11y_cache
             && cache.locale == self.locale
             && cache.byte_range == byte_range
         {
-            return (cache.value.clone(), Arc::clone(&cache.char_lengths));
+            return (
+                cache.byte_range.clone(),
+                cache.value.clone(),
+                Arc::clone(&cache.char_lengths),
+            );
         }
         let slice = &self.kind.text(self.locale)[byte_range.clone()];
         let value = SharedString::from(slice.to_owned());
         let char_lengths: Arc<[u8]> = slice.chars().map(|c| c.len_utf8() as u8).collect();
         self.a11y_cache = Some(A11yCache {
             locale: self.locale,
-            byte_range,
+            byte_range: byte_range.clone(),
             value: value.clone(),
             char_lengths: Arc::clone(&char_lengths),
         });
-        (value, char_lengths)
+        (byte_range, value, char_lengths)
     }
 
     /// The exact bundled document retained by the read-only control.
@@ -227,7 +244,32 @@ impl Render for LegalDialog {
         let height = (window.viewport_size().height * 0.45).min(window.rem_size() * 24.);
         let document_focus = self.document.focus_handle(cx);
         let a11y_window = window.is_a11y_active().then(|| self.a11y_window(cx));
-        let accessible_value = a11y_window.as_ref().map(|(value, _)| value.clone());
+        let published_range = a11y_window.as_ref().map(|(range, _, _)| range.clone());
+        let accessible_value = a11y_window.as_ref().map(|(_, value, _)| value.clone());
+        let a11y_probe = published_range.map(|published_range| {
+            let kind = self.kind;
+            let locale = self.locale;
+            let document = self.document.clone();
+            let view = cx.entity().downgrade();
+            // Runs after `Textarea`'s prepaint has updated `visible_row_range()`.
+            // If scrolling moved the viewport during this frame, schedule a
+            // single follow-up render so the published a11y text matches the
+            // newly laid-out viewport instead of lagging one frame behind.
+            canvas(
+                |_, _, _| {},
+                move |_, (), _, cx| {
+                    let actual_range =
+                        a11y_byte_range(kind, locale, document.read(cx).visible_row_range());
+                    if actual_range != published_range {
+                        let view = view.clone();
+                        cx.defer(move |cx| {
+                            let _ = view.update(cx, |_, cx| cx.notify());
+                        });
+                    }
+                },
+            )
+            .size_0()
+        });
         v_flex()
             .id("legal-dialog")
             .test_support()
@@ -265,7 +307,7 @@ impl Render for LegalDialog {
                     // are available for speech without copying megabytes per frame.
                     .a11y_synthetic_children(move |builder| {
                         builder.parent_node().set_read_only();
-                        let Some((value, char_lengths)) = a11y_window else {
+                        let Some((_, value, char_lengths)) = a11y_window else {
                             return;
                         };
                         let mut run = gpui_kit::accesskit::Node::new(Role::TextRun);
@@ -295,7 +337,8 @@ impl Render for LegalDialog {
                             .readonly(true)
                             .h(height)
                             .role(None::<Role>),
-                    ),
+                    )
+                    .children(a11y_probe),
             )
             .child(
                 // The locked Component Link predates keyboard activation;
@@ -469,8 +512,9 @@ mod tests {
         cx.update_window(handle, |_, window, cx| {
             window.simulate_a11y_activation();
             window.render_frame(cx);
-            let (v1, l1) = view.update(cx, |this, cx| this.a11y_window(cx));
-            let (v2, l2) = view.update(cx, |this, cx| this.a11y_window(cx));
+            let (r1, v1, l1) = view.update(cx, |this, cx| this.a11y_window(cx));
+            let (r2, v2, l2) = view.update(cx, |this, cx| this.a11y_window(cx));
+            assert_eq!(r1, r2);
             assert!(v1.len() <= MAX_A11Y_WINDOW_BYTES);
             assert!(v1.len() < LICENSES.len());
             assert!(
@@ -478,6 +522,76 @@ mod tests {
                 "steady frames must reuse the cached character-length buffer"
             );
             assert_eq!(v1, v2);
+        })
+        .unwrap();
+    }
+
+    #[gpui_kit::test]
+    fn scrolling_licenses_publishes_updated_a11y_text_after_layout(cx: &mut TestAppContext) {
+        let (handle, view) = cx.update(|cx| {
+            imgconvert_gpui_shared::services::init_with_settings(cx, || {
+                imgconvert_gpui_shared::SettingsModel::in_memory(
+                    imgconvert_platform::settings::Settings::default(),
+                )
+            });
+            gpui_kit::init(cx);
+            imgconvert_gpui_shared::theme::install(cx);
+            let (handle, _) = gpui_kit::open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+                        gpui_kit::Point::default(),
+                        size(px(760.), px(480.)),
+                    ))),
+                    ..Default::default()
+                },
+                cx,
+                |_, cx| cx.new(|_| Host),
+            )
+            .unwrap();
+            let view = handle
+                .update(cx, |_, window, cx| open_licenses(window, cx))
+                .unwrap();
+            (handle, view)
+        });
+        let initial_value = cx
+            .update_window(handle, |_, window, cx| {
+                window.simulate_a11y_activation();
+                window.render_frame(cx);
+                window.find("legal-document").value().unwrap().to_owned()
+            })
+            .unwrap();
+        // Scroll via mouse wheel so `Textarea` updates `last_layout.visible_range`
+        // during prepaint after `LegalDialog::render` has already run.
+        cx.update_window(handle, |_, window, cx| {
+            let bounds = window.find("legal-document").bounds();
+            let event = gpui_kit::ScrollWheelEvent {
+                position: bounds.center(),
+                delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(px(0.), px(-24_000.))),
+                ..Default::default()
+            };
+            window.dispatch_event(gpui_kit::PlatformInput::ScrollWheel(event), cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        // Let the post-layout probe's deferred refresh render and settle.
+        cx.run_until_parked();
+        cx.update_window(handle, |_, window, cx| {
+            window.render_frame(cx);
+            let visible_rows = view
+                .read(cx)
+                .document
+                .read(cx)
+                .visible_row_range()
+                .expect("laid out after wheel scroll");
+            assert!(visible_rows.start > 0, "wheel scroll must move viewport");
+            let expected_range =
+                a11y_byte_range(DocumentKind::Licenses, Locale::English, Some(visible_rows));
+            let published = window.find("legal-document").value().unwrap().to_owned();
+            assert_ne!(
+                published, initial_value,
+                "published a11y value must not lag behind the scrolled viewport"
+            );
+            assert_eq!(published, &LICENSES[expected_range]);
         })
         .unwrap();
     }
