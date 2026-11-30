@@ -16,6 +16,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { windowsPowerShellEnv } from "./windows-packaging-tools.mjs";
+
 const scriptPath = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const isWindows = os.platform() === "win32";
@@ -442,7 +444,12 @@ function assertSingleAddRemoveEntry(label) {
   const result = spawnSync(
     "powershell.exe",
     ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
-    { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    {
+      cwd: repoRoot,
+      env: windowsPowerShellEnv(),
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    },
   );
   if (result.error || result.status !== 0) {
     fail(`${label}: failed to query Add/Remove Programs uninstall entries`);

@@ -16,6 +16,7 @@ import {
   semverToMsiProductVersion,
   semverToMsiVersionRank,
   windowsArchDescriptor,
+  windowsPowerShellEnv,
 } from "./windows-packaging-tools.mjs";
 
 const scriptPath = fileURLToPath(import.meta.url);
@@ -206,7 +207,7 @@ $result | ConvertTo-Json -Depth 6 -Compress
     ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
     {
       cwd: repoRoot,
-      env: { ...process.env, IMGCONVERT_MSI_PATH: msiPath },
+      env: windowsPowerShellEnv({ IMGCONVERT_MSI_PATH: msiPath }),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     },

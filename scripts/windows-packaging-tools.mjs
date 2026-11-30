@@ -447,6 +447,26 @@ async function downloadVerifiedFile(url, expectedSha256, destination, label) {
   return destination;
 }
 
+export function windowsPowerShellEnv(extraEnv = {}, baseEnv = process.env) {
+  const env = { ...baseEnv, ...extraEnv };
+  for (const key of Object.keys(env)) {
+    if (key.toLowerCase() === "psmodulepath") {
+      delete env[key];
+    }
+  }
+  // GitHub Actions runs steps under PowerShell 7 (`pwsh`) and exports PS 7's
+  // module paths in PSModulePath. When Node spawns Windows PowerShell 5.1
+  // (`powershell.exe`), inheriting PS 7 modules breaks Expand-Archive (3-arg
+  // ZipFile::ExtractToDirectory) and Security/PKI autoloading.
+  const windows = env.WINDIR ?? env.SystemRoot ?? "C:\\Windows";
+  const programFiles = env.ProgramFiles ?? "C:\\Program Files";
+  env.PSModulePath = [
+    path.win32.join(windows, "System32", "WindowsPowerShell", "v1.0", "Modules"),
+    path.win32.join(programFiles, "WindowsPowerShell", "Modules"),
+  ].join(";");
+  return env;
+}
+
 function expandZipOnWindows(archivePath, destinationDir, label) {
   mkdirSync(destinationDir, { recursive: true });
   const script = [
@@ -458,11 +478,10 @@ function expandZipOnWindows(archivePath, destinationDir, label) {
     "powershell.exe",
     ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
     {
-      env: {
-        ...process.env,
+      env: windowsPowerShellEnv({
         IMGCONVERT_ZIP_SRC: archivePath,
         IMGCONVERT_ZIP_DEST: destinationDir,
-      },
+      }),
       stdio: "inherit",
     },
   );
