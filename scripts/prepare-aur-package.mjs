@@ -13,6 +13,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import { expectedAurPkgver } from "./linux-packaging-tools.mjs";
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const packageJson = readJson(path.join(repoRoot, "package.json"));
 const aurSource = path.join(repoRoot, "packaging", "aur");
@@ -50,8 +52,11 @@ const hashes = {
   wrapper: sha256(wrapper),
   license: sha256(license),
 };
+const releaseVersion = packageJson.version;
+const pkgver = expectedAurPkgver(releaseVersion);
 const replacements = new Map([
-  ["@VERSION@", packageJson.version],
+  ["@PKGVER@", pkgver],
+  ["@RELEASE_VERSION@", releaseVersion],
   ["@PACKAGE_URL@", packageUrl],
   ["@APPIMAGE_SHA256@", hashes.appImage],
   ["@WRAPPER_SHA256@", hashes.wrapper],
@@ -73,7 +78,11 @@ mkdirSync(options.output, { recursive: true });
 writeFileSync(path.join(options.output, "PKGBUILD"), pkgbuild, "utf8");
 copyFileSync(wrapper, path.join(options.output, "imgconvert"));
 copyFileSync(license, path.join(options.output, "LICENSE"));
-writeFileSync(path.join(options.output, ".SRCINFO"), srcinfo(packageJson.version, hashes), "utf8");
+writeFileSync(
+  path.join(options.output, ".SRCINFO"),
+  srcinfo(pkgver, releaseVersion, hashes),
+  "utf8",
+);
 
 const syntax = spawnSync("bash", ["-n", path.join(options.output, "PKGBUILD")], {
   cwd: repoRoot,
@@ -86,24 +95,30 @@ if (syntax.status !== 0) {
 
 console.log(`AUR package prepared: ${path.relative(repoRoot, options.output)}`);
 
-function srcinfo(version, checksums) {
+function srcinfo(aurPkgver, upstreamVersion, checksums) {
   return `pkgbase = imgconvert-bin
 \tpkgdesc = Local-first batch image converter (prebuilt AppImage)
-\tpkgver = ${version}
+\tpkgver = ${aurPkgver}
 \tpkgrel = 1
 \turl = ${packageUrl}
 \tarch = x86_64
 \tlicense = Apache-2.0
 \tdepends = bash
 \tdepends = glibc
-\tprovides = imgconvert=${version}
+\tdepends = vulkan-icd-loader
+\tdepends = libxkbcommon
+\tdepends = libxkbcommon-x11
+\tdepends = fontconfig
+\tdepends = wayland
+\toptdepends = noto-fonts-cjk: CJK font rendering
+\tprovides = imgconvert=${aurPkgver}
 \tconflicts = imgconvert
 \toptions = !strip
 \tsource = imgconvert
 \tsource = LICENSE
 \tsha256sums = ${checksums.wrapper}
 \tsha256sums = ${checksums.license}
-\tsource_x86_64 = ImgConvert-${version}-x86_64.AppImage::https://github.com/web-casa/ImgConvert/releases/download/v${version}/ImgConvert-${version}-x86_64.AppImage
+\tsource_x86_64 = ImgConvert-${upstreamVersion}-x86_64.AppImage::https://github.com/web-casa/ImgConvert/releases/download/v${upstreamVersion}/ImgConvert-${upstreamVersion}-x86_64.AppImage
 \tsha256sums_x86_64 = ${checksums.appImage}
 
 pkgname = imgconvert-bin

@@ -10,10 +10,15 @@ const toolsModule = await import("../scripts/linux-packaging-tools.mjs");
 const {
   APPIMAGETOOL_ARTIFACTS,
   APPIMAGETOOL_VERSION,
+  APPIMAGE_RUNTIME_ARTIFACTS,
+  APPIMAGE_RUNTIME_VERSION,
   CARGO_DEB_VERSION,
   CARGO_GENERATE_RPM_VERSION,
   MINISIGN_ARCHIVE,
+  MINISIGN_BINARY_SHA256,
   MINISIGN_VERSION,
+  ensureMinisign,
+  expectedAurPkgver,
   expectedDebVersion,
   expectedRpmVersion,
   isForbiddenAppImageLibrary,
@@ -25,6 +30,10 @@ const {
 // @ts-expect-error -- Production AppImage scrub helper is plain ESM.
 const scrubModule = await import("../scripts/scrub-linux-appimage.mjs");
 const { scrubAppDirLibraries } = scrubModule;
+
+// @ts-expect-error -- Production Linux install smoke helpers are plain ESM.
+const smokeModule = await import("../scripts/smoke-linux-package-install.mjs");
+const { conversionSmokeCommand, launchCommand } = smokeModule;
 
 // @ts-expect-error -- Production updater script is plain ESM.
 const updaterModule = await import("../scripts/release-linux-updater.mjs");
@@ -43,32 +52,51 @@ afterEach(() => {
 });
 
 describe("Linux GPUI packaging contract and tool pinning", () => {
-  it("pins packager versions and valid SHA-256 digests for x86_64 and aarch64", () => {
+  it("pins packager, AppImage runtime, and Minisign binary SHA-256 digests for x86_64 and aarch64", () => {
     expect(CARGO_DEB_VERSION).toBe("3.8.0");
     expect(CARGO_GENERATE_RPM_VERSION).toBe("0.21.1");
     expect(APPIMAGETOOL_VERSION).toBe("1.9.1");
+    expect(APPIMAGE_RUNTIME_VERSION).toBe("20251108");
     expect(MINISIGN_VERSION).toBe("0.12");
     for (const arch of ["x86_64", "aarch64"]) {
       expect(APPIMAGETOOL_ARTIFACTS[arch].url).toContain(`/download/${APPIMAGETOOL_VERSION}/`);
       expect(APPIMAGETOOL_ARTIFACTS[arch].sha256).toMatch(/^[0-9a-f]{64}$/u);
+      expect(APPIMAGE_RUNTIME_ARTIFACTS[arch].url).toContain(
+        `/download/${APPIMAGE_RUNTIME_VERSION}/runtime-${arch}`,
+      );
+      expect(APPIMAGE_RUNTIME_ARTIFACTS[arch].sha256).toMatch(/^[0-9a-f]{64}$/u);
+      expect(MINISIGN_BINARY_SHA256[arch]).toMatch(/^[0-9a-f]{64}$/u);
     }
     expect(MINISIGN_ARCHIVE.url).toContain(`/download/${MINISIGN_VERSION}/`);
     expect(MINISIGN_ARCHIVE.sha256).toMatch(/^[0-9a-f]{64}$/u);
   });
 
-  it("normalizes prerelease versions for Debian and RPM upgrade ordering", () => {
+  it("normalizes prerelease versions for Debian, RPM, and Arch AUR upgrade ordering", () => {
     expect(expectedDebVersion("0.4.0-alpha.1")).toBe("0.4.0~alpha.1");
     expect(expectedDebVersion("0.4.0")).toBe("0.4.0");
     expect(expectedDebVersion("0.4.0-rc.1+build.2")).toBe("0.4.0~rc.1");
     expect(expectedRpmVersion("0.4.0-alpha.1")).toBe("0.4.0~alpha.1");
+    expect(expectedAurPkgver("0.4.0-alpha.1")).toBe("0.4.0alpha.1");
+    expect(expectedAurPkgver("0.4.0-beta.2+meta")).toBe("0.4.0beta.2");
+    expect(expectedAurPkgver("0.4.0-1")).toBe("0.4.0pre.1");
+    expect(expectedAurPkgver("0.4.0")).toBe("0.4.0");
+    expect(expectedAurPkgver("0.4.0-alpha.1")).not.toContain("-");
   });
 
-  it("maps x64 and arm64 bundle names identically to the GitHub release contract", () => {
+  it("maps x64, arm64, and generated amd64/aarch64 AppImage filenames cleanly", () => {
     expect(linuxArchDescriptor("x86_64")).toMatchObject({
       debArch: "amd64",
       rpmArch: "x86_64",
       appImageArch: "amd64",
       updaterTarget: "linux-x86_64",
+    });
+    expect(linuxArchDescriptor("ImgConvert_0.4.0-alpha.1_amd64.AppImage")).toMatchObject({
+      debArch: "amd64",
+      appImageToolArch: "x86_64",
+    });
+    expect(linuxArchDescriptor("ImgConvert_0.4.0-alpha.1_aarch64.AppImage")).toMatchObject({
+      debArch: "arm64",
+      appImageToolArch: "aarch64",
     });
     expect(linuxArchDescriptor("aarch64")).toMatchObject({
       debArch: "arm64",
@@ -164,33 +192,135 @@ describe("Linux GPUI packaging contract and tool pinning", () => {
     );
   });
 
+  it("rejects tampered IMGCONVERT_MINISIGN_BIN overrides before signing", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "imgconvert-minisign-tamper-"));
+    tempDirs.push(dir);
+    const fakeMinisign = path.join(dir, "minisign");
+    writeFileSync(fakeMinisign, "#!/bin/sh\necho tampered\n", { mode: 0o755 });
+    const previous = process.env.IMGCONVERT_MINISIGN_BIN;
+    process.env.IMGCONVERT_MINISIGN_BIN = fakeMinisign;
+    try {
+      await expect(ensureMinisign("x86_64")).rejects.toThrow(/SHA-256 mismatch/);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.IMGCONVERT_MINISIGN_BIN;
+      } else {
+        process.env.IMGCONVERT_MINISIGN_BIN = previous;
+      }
+    }
+  });
+
+  it("omits desktop MIME associations and %F until GPUI supports CLI file arguments", () => {
+    const desktop = readFileSync("packaging/linux/ImgConvert.desktop", "utf8");
+    expect(desktop).toContain("Exec=imgconvert\n");
+    expect(desktop).not.toContain("%F");
+    expect(desktop).not.toContain("MimeType=");
+  });
+
+  it.skipIf(process.platform !== "linux")(
+    "runs conversion smoke after launch smoke in compound scripts and preserves host conversion failures",
+    () => {
+      const root = mkdtempSync(path.join(tmpdir(), "imgconvert-smoke-shell-"));
+      tempDirs.push(root);
+      const markerFile = path.join(root, "convert-ran.txt");
+      const fakeBin = path.join(root, "imgconvert-fake");
+      writeFileSync(
+        fakeBin,
+        `#!/bin/sh
+if [ "\${IMGCONVERT_PACKAGE_CONVERT_SMOKE:-}" = "1" ]; then
+  echo "ran" > "${markerFile}"
+  if [ "\${FAKE_CONVERT_FAIL:-0}" = "1" ]; then
+    exit 70
+  fi
+  for ext in jpg webp png avif; do echo ok > "$IMGCONVERT_PACKAGE_CONVERT_SMOKE_DIR/smoke.$ext"; done
+  echo "imgconvert package conversion smoke passed: jpeg,webp,png,avif"
+  exit 0
+fi
+exit 0
+`,
+        { mode: 0o755 },
+      );
+      const fakeXvfbRun = path.join(root, "xvfb-run");
+      writeFileSync(fakeXvfbRun, '#!/bin/sh\nshift\nexec "$@"\n', { mode: 0o755 });
+      const fakeXauth = path.join(root, "xauth");
+      writeFileSync(fakeXauth, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+
+      const launch = launchCommand(fakeBin, { bundle: "deb", timeoutSeconds: 5 });
+      const convert = conversionSmokeCommand(fakeBin, { bundle: "deb", timeoutSeconds: 5 });
+      const env = { ...process.env, PATH: `${root}:${process.env.PATH}` };
+
+      // Compound launch + convert must NOT short-circuit after launch exits 0.
+      const compoundPass = spawnSync("sh", ["-lc", `set -e; ${launch}; ${convert}`], {
+        encoding: "utf8",
+        env,
+      });
+      expect(compoundPass.status, compoundPass.stderr).toBe(0);
+      expect(existsSync(markerFile)).toBe(true);
+
+      // Failing host conversion must return non-zero (cleanup trap must not mask exit code).
+      const hostFail = spawnSync("sh", ["-lc", convert], {
+        encoding: "utf8",
+        env: { ...env, FAKE_CONVERT_FAIL: "1" },
+      });
+      expect(hostFail.status).not.toBe(0);
+    },
+  );
+
   it
     .skipIf(process.platform !== "linux")
-    .each(["success", "error", "timeout", "no-marker", "no-output", "bad-vulkan-probe"])(
-    "Snap finite conversion and Vulkan probe smoke handles %s",
-    (mode) => {
-      const root = mkdtempSync(path.join(tmpdir(), "imgconvert-snap-smoke-"));
-      tempDirs.push(root);
-      const workflow = readFileSync(".github/workflows/snap-store-release.yml", "utf8");
-      const stepStart = workflow.indexOf("name: Install and smoke built snap");
-      expect(stepStart).toBeGreaterThan(-1);
-      const runStart = workflow.indexOf("run: |\n", stepStart);
-      const nextStep = workflow.indexOf("\n      - uses:", runStart);
-      const script = workflow
-        .slice(runStart + "run: |\n".length, nextStep)
-        .split("\n")
-        .map((line) => line.replace(/^ {10}/u, ""))
-        .join("\n");
+    .each([
+      "success",
+      "error",
+      "timeout",
+      "no-marker",
+      "no-output",
+      "bad-vulkan-probe",
+      "unavailable-positive-probe",
+      "bad-negative-probe",
+      "missing-gpu-interface",
+    ])("Snap finite conversion and Vulkan probe smoke handles %s", (mode) => {
+    const root = mkdtempSync(path.join(tmpdir(), "imgconvert-snap-smoke-"));
+    tempDirs.push(root);
+    const workflow = readFileSync(".github/workflows/snap-store-release.yml", "utf8");
+    const stepStart = workflow.indexOf("name: Install and smoke built snap");
+    expect(stepStart).toBeGreaterThan(-1);
+    const runStart = workflow.indexOf("run: |\n", stepStart);
+    const nextStep = workflow.indexOf("\n      - uses:", runStart);
+    const script = workflow
+      .slice(runStart + "run: |\n".length, nextStep)
+      .split("\n")
+      .map((line) => line.replace(/^ {10}/u, ""))
+      .join("\n");
 
-      for (const [name, body] of Object.entries({
-        sudo: 'exec "$@"',
-        "xvfb-run": 'shift; exec "$@"',
-        snap: `
+    for (const [name, body] of Object.entries({
+      sudo: 'exec "$@"',
+      "xvfb-run": 'shift; exec "$@"',
+      snap: `
+if [ "$1" = connections ]; then
+  if [ "$REVIEW_MODE" = "missing-gpu-interface" ]; then
+    echo "content  imgconvert:home  :home  -"
+  else
+    echo "content[gpu-2404]  imgconvert:gpu-2404  mesa-2404:gpu-2404  -"
+  fi
+  exit 0
+fi
 if [ "$1" != run ]; then exit 0; fi
 if [ "\${IMGCONVERT_VULKAN_PROBE_ONLY:-}" = "1" ]; then
+  if [ "\${VK_DRIVER_FILES:-}" = "/nonexistent-vulkan-icd.json" ]; then
+    if [ "$REVIEW_MODE" = "bad-negative-probe" ]; then
+      echo "imgconvert vulkan probe: software adapters=llvmpipe"
+      exit 0
+    fi
+    echo "imgconvert vulkan probe: unavailable reason=no driver"
+    exit 71
+  fi
   if [ "$REVIEW_MODE" = "bad-vulkan-probe" ]; then
     echo "segfaulted"
     exit 139
+  fi
+  if [ "$REVIEW_MODE" = "unavailable-positive-probe" ]; then
+    echo "imgconvert vulkan probe: unavailable reason=no driver"
+    exit 71
   fi
   echo "imgconvert vulkan probe: software adapters=llvmpipe (Vulkan 1.3.0)"
   exit 0
@@ -204,40 +334,39 @@ for ext in jpg webp png avif; do
 done
 if [ "$REVIEW_MODE" != no-marker ]; then echo 'imgconvert package conversion smoke passed: jpeg,webp,png,avif'; fi
 exit 0`,
-      })) {
-        writeFileSync(path.join(root, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-      }
+    })) {
+      writeFileSync(path.join(root, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+    }
 
-      const result = spawnSync(
-        "bash",
-        [
-          "-c",
-          script
-            .replace(
-              'smoke_dir="$HOME/snap/imgconvert/common/release-smoke"',
-              'smoke_dir="$REVIEW_SMOKE_DIR"',
-            )
-            .replaceAll("timeout 20s", "timeout 0.2s"),
-        ],
-        {
-          cwd: root,
-          encoding: "utf8",
-          env: {
-            ...process.env,
-            PATH: `${root}:${process.env.PATH}`,
-            IMGCONVERT_SNAP: "fixture.snap",
-            REVIEW_MODE: mode,
-            REVIEW_SMOKE_DIR: path.join(root, "results"),
-          },
-          timeout: 5_000,
+    const result = spawnSync(
+      "bash",
+      [
+        "-c",
+        script
+          .replace(
+            'smoke_dir="$HOME/snap/imgconvert/common/release-smoke"',
+            'smoke_dir="$REVIEW_SMOKE_DIR"',
+          )
+          .replaceAll("timeout 20s", "timeout 0.2s"),
+      ],
+      {
+        cwd: root,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PATH: `${root}:${process.env.PATH}`,
+          IMGCONVERT_SNAP: "fixture.snap",
+          REVIEW_MODE: mode,
+          REVIEW_SMOKE_DIR: path.join(root, "results"),
         },
-      );
-      expect(result.error).toBeUndefined();
-      if (mode === "success") {
-        expect(result.status, result.stderr).toBe(0);
-      } else {
-        expect(result.status).not.toBe(0);
-      }
-    },
-  );
+        timeout: 5_000,
+      },
+    );
+    expect(result.error).toBeUndefined();
+    if (mode === "success") {
+      expect(result.status, result.stderr).toBe(0);
+    } else {
+      expect(result.status).not.toBe(0);
+    }
+  });
 });

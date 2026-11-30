@@ -69,22 +69,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          sudo snap install mesa-2404 || true
           sudo snap install --dangerous "$IMGCONVERT_SNAP"
+          sudo snap connect imgconvert:gpu-2404 mesa-2404:gpu-2404 || true
           sudo snap connect imgconvert:removable-media || true
+          snap connections imgconvert | grep -Fq "gpu-2404" || {
+            echo "Snap gpu-2404 graphics interface is not connected" >&2
+            exit 1
+          }
           smoke_dir="$HOME/snap/imgconvert/common/release-smoke"
           rm -rf "$smoke_dir"
           mkdir -p "$smoke_dir"
-          probe_out="$(timeout 20s env IMGCONVERT_VULKAN_PROBE_ONLY=1 snap run imgconvert)" || probe_rc=$?
-          probe_rc="${probe_rc:-0}"
-          echo "Snap Vulkan probe (exit=$probe_rc): $probe_out"
+          probe_out="$(timeout 20s env IMGCONVERT_VULKAN_PROBE_ONLY=1 snap run imgconvert)"
+          echo "Snap positive Vulkan probe: $probe_out"
           case "$probe_out" in
-            "imgconvert vulkan probe: hardware "*|"imgconvert vulkan probe: software "*|"imgconvert vulkan probe: unavailable "*) ;;
-            *) echo "unexpected Snap Vulkan probe output: $probe_out" >&2; exit 1 ;;
+            "imgconvert vulkan probe: hardware "*|"imgconvert vulkan probe: software "*) ;;
+            *) echo "unexpected positive Snap Vulkan probe output: $probe_out" >&2; exit 1 ;;
           esac
-          if [ "$probe_rc" != "0" ] && [ "$probe_rc" != "71" ]; then
-            echo "unexpected Snap Vulkan probe exit code: $probe_rc" >&2
+          set +e
+          neg_out="$(timeout 20s env VK_DRIVER_FILES=/nonexistent-vulkan-icd.json VK_ICD_FILENAMES=/nonexistent-vulkan-icd.json IMGCONVERT_VULKAN_PROBE_ONLY=1 snap run imgconvert)"
+          neg_rc=$?
+          set -e
+          echo "Snap negative Vulkan probe (exit=$neg_rc): $neg_out"
+          test "$neg_rc" = "71" || {
+            echo "expected Snap Vulkan unavailable exit code 71, got $neg_rc" >&2
             exit 1
-          fi
+          }
+          case "$neg_out" in
+            "imgconvert vulkan probe: unavailable "*) ;;
+            *) echo "unexpected negative Snap Vulkan probe output: $neg_out" >&2; exit 1 ;;
+          esac
           smoke_out="$(timeout 20s xvfb-run -a env \
             IMGCONVERT_PACKAGE_CONVERT_SMOKE=1 \
             IMGCONVERT_PACKAGE_CONVERT_SMOKE_FORMATS=jpeg,webp,png,avif \

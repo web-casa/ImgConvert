@@ -6,16 +6,36 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const packageJson = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 const packageDir = path.join(repoRoot, "target", "aur", "imgconvert-bin");
 const failures = [];
 let dockerValidation = false;
+let installSmoke = false;
+let appImageArtifact = path.join(
+  repoRoot,
+  "target",
+  "appimagehub",
+  `ImgConvert-${packageJson.version}-x86_64.AppImage`,
+);
 
 for (const arg of process.argv.slice(2)) {
-  if (arg === "--" || arg === "--docker") {
-    dockerValidation ||= arg === "--docker";
+  if (arg === "--") {
+    continue;
+  } else if (arg === "--docker") {
+    dockerValidation = true;
+    continue;
+  } else if (arg === "--install-smoke") {
+    installSmoke = true;
+    continue;
+  } else if (arg.startsWith("--artifact=")) {
+    appImageArtifact = path.resolve(repoRoot, arg.slice("--artifact=".length));
     continue;
   }
   fail(`unknown argument: ${arg}`);
+}
+
+if (installSmoke && !dockerValidation) {
+  fail("--install-smoke requires --docker");
 }
 
 for (const name of ["PKGBUILD", ".SRCINFO", "imgconvert", "LICENSE"]) {
@@ -57,6 +77,9 @@ if (failures.length === 0) {
 
   if (dockerValidation) {
     validateWithArchMakepkg(srcinfo);
+    if (installSmoke && failures.length === 0) {
+      smokeInstallInArchDocker();
+    }
   }
 }
 
@@ -107,6 +130,70 @@ function validateWithArchMakepkg(expected) {
   if (normalize(result.stdout) !== normalize(expected)) {
     failures.push("generated .SRCINFO differs from makepkg --printsrcinfo");
   }
+}
+
+function smokeInstallInArchDocker() {
+  if (!existsSync(appImageArtifact) || statSync(appImageArtifact).size === 0) {
+    failures.push(
+      `--install-smoke requires canonical x86_64 AppImage: ${path.relative(repoRoot, appImageArtifact)}`,
+    );
+    return;
+  }
+  const docker = resolveDockerCommand();
+  const appImageName = path.basename(appImageArtifact);
+  const script = [
+    "set -euo pipefail",
+    "pacman -Sy --noconfirm --needed vulkan-swrast",
+    "useradd --create-home builder",
+    "cp -a /input /home/builder/pkg",
+    `cp /artifact ${quoteShell(`/home/builder/pkg/${appImageName}`)}`,
+    "chown -R builder:builder /home/builder/pkg",
+    'deps="$(runuser -u builder -- bash -lc "cd /home/builder/pkg && makepkg --printsrcinfo" | awk \'/^[[:space:]]*depends = / { print $3 }\')"',
+    "pacman -S --noconfirm --needed $deps",
+    'runuser -u builder -- bash -lc "cd /home/builder/pkg && makepkg --nodeps --noconfirm"',
+    "pacman -U --noconfirm /home/builder/pkg/imgconvert-bin-*.pkg.tar.*",
+    'probe_out="$(IMGCONVERT_VULKAN_PROBE_ONLY=1 imgconvert)"',
+    'echo "$probe_out"',
+    'case "$probe_out" in "imgconvert vulkan probe: hardware "*|"imgconvert vulkan probe: software "*) ;; *) echo "unexpected AUR Vulkan probe output: $probe_out" >&2; exit 1 ;; esac',
+    'smoke_dir="$(mktemp -d /tmp/imgconvert-aur-smoke-XXXXXX)"',
+    "trap 'rm -rf \"$smoke_dir\"' EXIT",
+    'smoke_out="$(IMGCONVERT_DISABLE_EXTERNAL_CODECS=1 IMGCONVERT_PACKAGE_CONVERT_SMOKE=1 IMGCONVERT_PACKAGE_CONVERT_SMOKE_FORMATS=jpeg,webp,png,avif IMGCONVERT_PACKAGE_CONVERT_SMOKE_DIR="$smoke_dir" imgconvert)"',
+    'echo "$smoke_out"',
+    'printf "%s\\n" "$smoke_out" | grep -Fq "imgconvert package conversion smoke passed: jpeg,webp,png,avif"',
+    'for ext in jpg webp png avif; do test -s "$smoke_dir/smoke.$ext"; done',
+  ].join("\n");
+  const result = spawnSync(
+    docker.command,
+    [
+      ...docker.prefixArgs,
+      "run",
+      "--rm",
+      "--platform",
+      "linux/amd64",
+      "--volume",
+      `${packageDir}:/input:ro`,
+      "--volume",
+      `${appImageArtifact}:/artifact:ro`,
+      "archlinux:base-devel",
+      "bash",
+      "-lc",
+      script,
+    ],
+    {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  if (result.status !== 0) {
+    failures.push(
+      `Arch AUR install smoke failed: ${(result.stderr || result.stdout || "").trim()}`,
+    );
+  }
+}
+
+function quoteShell(value) {
+  return `'${String(value).replaceAll("'", "'\\''")}'`;
 }
 
 function resolveDockerCommand() {

@@ -2,25 +2,27 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pkgname=imgconvert-bin
-pkgver=@VERSION@
+pkgver=@PKGVER@
+_release_version='@RELEASE_VERSION@'
 pkgrel=1
 pkgdesc='Local-first batch image converter (prebuilt AppImage)'
 arch=('x86_64')
 url='@PACKAGE_URL@'
 license=('Apache-2.0')
-depends=('bash' 'glibc')
+depends=('bash' 'glibc' 'vulkan-icd-loader' 'libxkbcommon' 'libxkbcommon-x11' 'fontconfig' 'wayland')
+optdepends=('noto-fonts-cjk: CJK font rendering')
 provides=("imgconvert=${pkgver}")
 conflicts=('imgconvert')
 options=('!strip')
 source=('imgconvert' 'LICENSE')
-source_x86_64=("ImgConvert-${pkgver}-x86_64.AppImage::https://github.com/web-casa/ImgConvert/releases/download/v${pkgver}/ImgConvert-${pkgver}-x86_64.AppImage")
+source_x86_64=("ImgConvert-${_release_version}-x86_64.AppImage::https://github.com/web-casa/ImgConvert/releases/download/v${_release_version}/ImgConvert-${_release_version}-x86_64.AppImage")
 sha256sums=('@WRAPPER_SHA256@' '@LICENSE_SHA256@')
 sha256sums_x86_64=('@APPIMAGE_SHA256@')
 
 package() {
-  chmod 0755 "${srcdir}/ImgConvert-${pkgver}-x86_64.AppImage"
+  chmod 0755 "${srcdir}/ImgConvert-${_release_version}-x86_64.AppImage"
   cd "${srcdir}"
-  "${srcdir}/ImgConvert-${pkgver}-x86_64.AppImage" --appimage-extract >/dev/null
+  "${srcdir}/ImgConvert-${_release_version}-x86_64.AppImage" --appimage-extract >/dev/null
 
   install -d "${pkgdir}/opt/imgconvert"
   cp -a "${srcdir}/squashfs-root/." "${pkgdir}/opt/imgconvert/"

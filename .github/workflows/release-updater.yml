@@ -76,6 +76,8 @@ jobs:
             squashfs-tools \
             xdg-utils \
             xvfb \
+            xauth \
+            mesa-vulkan-drivers \
             libxkbcommon-dev \
             libxkbcommon-x11-dev \
             libwayland-dev \
@@ -118,9 +120,9 @@ jobs:
         run: pnpm run release:appimagehub:prepare
       - name: Prepare AUR imgconvert-bin sources
         run: pnpm run release:aur:prepare
-      - name: Verify AUR metadata with Arch makepkg
-        run: pnpm run release:aur:verify:docker
-      - name: Updater AppImage runtime and Vulkan probe smoke
+      - name: Verify AUR metadata and package install with Arch makepkg
+        run: pnpm run release:aur:verify:docker -- --install-smoke
+      - name: Updater AppImage GUI startup, Vulkan probe, and conversion smoke
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
         shell: bash
@@ -129,17 +131,34 @@ jobs:
           appimage="$(find apps/gpui/target/release/bundle/appimage -maxdepth 1 -type f -name '*.AppImage' | head -n 1)"
           test -n "$appimage"
           chmod +x "$appimage"
-          probe_out="$(IMGCONVERT_VULKAN_PROBE_ONLY=1 "$appimage")" || probe_rc=$?
-          probe_rc="${probe_rc:-0}"
-          echo "Updater AppImage Vulkan probe (exit=$probe_rc): $probe_out"
+
+          probe_out="$(IMGCONVERT_VULKAN_PROBE_ONLY=1 "$appimage")"
+          echo "Updater AppImage positive Vulkan probe: $probe_out"
           case "$probe_out" in
-            "imgconvert vulkan probe: hardware "*|"imgconvert vulkan probe: software "*|"imgconvert vulkan probe: unavailable "*) ;;
-            *) echo "unexpected Vulkan probe output: $probe_out" >&2; exit 1 ;;
+            "imgconvert vulkan probe: hardware "*|"imgconvert vulkan probe: software "*) ;;
+            *) echo "unexpected positive Vulkan probe output: $probe_out" >&2; exit 1 ;;
           esac
-          if [ "$probe_rc" != "0" ] && [ "$probe_rc" != "71" ]; then
-            echo "unexpected Vulkan probe exit code: $probe_rc" >&2
-            exit 1
+
+          set +e
+          neg_out="$(VK_DRIVER_FILES=/nonexistent-vulkan-icd.json VK_ICD_FILENAMES=/nonexistent-vulkan-icd.json IMGCONVERT_VULKAN_PROBE_ONLY=1 "$appimage")"
+          neg_rc=$?
+          set -e
+          echo "Updater AppImage negative Vulkan probe (exit=$neg_rc): $neg_out"
+          test "$neg_rc" = "71" || { echo "expected exit 71 when Vulkan is unavailable, got $neg_rc" >&2; exit 1; }
+          case "$neg_out" in
+            "imgconvert vulkan probe: unavailable "*) ;;
+            *) echo "unexpected negative Vulkan probe output: $neg_out" >&2; exit 1 ;;
+          esac
+
+          set +e
+          timeout 12s xvfb-run -a env CI=true IMGCONVERT_DISABLE_EXTERNAL_CODECS=1 "$appimage"
+          launch_rc=$?
+          set -e
+          if [ "$launch_rc" != "0" ] && [ "$launch_rc" != "124" ]; then
+            echo "signed AppImage GUI startup smoke exited with $launch_rc" >&2
+            exit "$launch_rc"
           fi
+
           smoke_dir="$(mktemp -d)"
           trap 'rm -rf "$smoke_dir"' EXIT
           smoke_out="$(IMGCONVERT_DISABLE_EXTERNAL_CODECS=1 \
