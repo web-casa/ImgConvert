@@ -284,6 +284,7 @@ jobs:
               ('set(CMAKE_C_CREATE_STATIC_LIBRARY "\"{0}\" /nologo <LINK_FLAGS> /out:<TARGET> <OBJECTS>")' -f $llvmLibPath)
               ('set(CMAKE_CXX_CREATE_STATIC_LIBRARY "\"{0}\" /nologo <LINK_FLAGS> /out:<TARGET> <OBJECTS>")' -f $llvmLibPath)
               ('set(CMAKE_AR "{0}" CACHE FILEPATH "" FORCE)' -f $llvmArPath)
+              ('set(CMAKE_AR "{0}")' -f $llvmArPath)
             ) | Set-Content -Path $rulesOverridePath -Encoding ascii
             @(
               ('set(CMAKE_C_COMPILER "{0}")' -f $clangClPath)
