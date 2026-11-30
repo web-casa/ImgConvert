@@ -1,12 +1,25 @@
 packages:
   - .
+  - browser-extension
   - docs-site
+  - packages/*
+  - web-app
   - website
 
 overrides:
   # Single source of truth for workspace security/advisory floors.
+  brace-expansion@1.1.15: 1.1.18
+  brace-expansion@5.0.7: 5.0.9
+  deepmerge-ts@7.1.6: 8.0.2
   devalue: "^5.9.3"
   esbuild: ">=0.28.2"
+  js-yaml@4.3.0: 4.3.1
+  serialize-javascript@6.0.2: 7.1.1
   source-map-js: ">=1.2.2"
+  undici@7.28.0: 7.29.0
   vite: "^8.4.0"
   zod: ">=4.6.7"
+
+patchedDependencies:
+  pdfjs-dist@6.3.289: patches/pdfjs-dist@6.3.289.patch
+  saxes@6.0.0: patches/saxes@6.0.0.patch

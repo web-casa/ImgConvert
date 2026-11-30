@@ -10,14 +10,18 @@ App Store review device pass.
 ## Mandatory GitHub Release scope
 
 Every future public GitHub Release must remain a draft until the same-tag
-direct-distribution packages for all desktop platforms are attached and
-verified:
+direct-distribution packages for all desktop platforms **and** the browser
+extension archives are attached and verified:
 
-- Linux amd64 and arm64: `.deb`, `.rpm`, and AppImage.
+- Linux amd64 and arm64: `.deb`, `.rpm`, and AppImage (plus Linux AppImage
+  `latest-v2.json` updater signature).
 - macOS x64 and arm64: Developer ID signed, Apple-notarized, stapled DMG.
 - Windows x64 and arm64: intentionally unsigned MSI/NSIS EXE that passed install
   and conversion smoke, is covered by the merged `SHA256SUMS`, and is accompanied
   by a visible Microsoft Defender SmartScreen warning.
+- Browser extensions: `imgconvert-chrome-mv3-<extVersion>.zip` and
+  `imgconvert-edge-mv3-<extVersion>.zip` built from the immutable release tag by
+  `browser-extension-release-assets-finalize.yml` and covered by `SHA256SUMS`.
 
 Mac App Store PKG and Microsoft Store MSIX artifacts are separate delivery
 channels and do not substitute for the GitHub direct packages. GitHub Windows
@@ -87,23 +91,26 @@ The release workflows additionally enforce these checks:
   GLIBC baseline, metadata checks, and Docker package smokes on Ubuntu 24.04,
   Debian 13, Fedora 42, and the Ubuntu 22.04 AppImageHub baseline.
 
-The direct-channel updater remains intentionally separate from Store builds.
-MAS and Microsoft Store builds compile with the updater disabled and receive
-updates from their stores. Run a real direct-channel updater transition only
-when two released updater artifacts exist:
+The direct-channel updater (`latest-v2.json` for GPUI Linux AppImage) remains
+intentionally separate from Store builds. MAS, Microsoft Store, Flatpak, and
+Snap builds compile with `--no-default-features` and `IMGCONVERT_DISABLE_UPDATER=1`
+and receive updates from their stores. Run `node scripts/smoke-gpui-updater-compat.mjs`
+(or `GPUI Probe` with `updater_compatibility=true`) for Linux SDK interop
+verification, and verify `release-updater.yml` signatures via:
 
 ```bash
-pnpm run release:updater:upgrade-smoke -- \
-  --from-tag=v<previous> --to-tag=v<current> --platform=linux-x86_64
+pnpm run release:updater:signature:verify
 ```
 
-After a tag-triggered `Linux Release` matrix succeeds, use the manual `Linux
-Release Assets Finalize` workflow from `main` to attach its verified amd64 and
-arm64 direct packages to the existing same-tag GitHub Release. The finalizer
-checks the source run provenance, immutable tag commit, both per-architecture
-checksum manifests, and the current release checksum manifest before it
-publishes assets. It then replaces only the release-level `SHA256SUMS` with a
-merged manifest and verifies the public download set again.
+After tag-triggered platform builds finish, run the manual finalizers from the
+default branch (`linux-release-assets-finalize.yml`,
+`macos-notarization-finalize.yml`, `windows-release-assets-finalize.yml`,
+`browser-extension-release-assets-finalize.yml`) and then run
+`github-release-publish.yml` (`dry_run=true` first, then `dry_run=false`). Each
+finalizer validates source run provenance, immutable tag commit, and per-group
+checksums, records a 90-day evidence artifact, appends assets to the draft
+Release, and refreshes the merged `SHA256SUMS`. Only
+`github-release-publish.yml` may flip `--draft=false`.
 
 ## Image corpus and resource acceptance
 
@@ -172,8 +179,9 @@ uses a disposable DevSmoke identity and removes the test package afterwards.
   the conversion succeeds under strict confinement without requesting classic
   confinement.
 - Microsoft Store: submit architecture-specific MSIX packages only after their
-  sideload smoke succeeds; Store versions must use Store updates, not Tauri
-  updater.
+  sideload smoke succeeds; Store versions must use Store updates, with
+  `IMGCONVERT_DISABLE_UPDATER=1` and `--no-default-features` disabling the
+  direct updater.
 - App Review: capture a continuous physical-device screen recording from app
   launch through selecting a sample image, choosing an output format/folder,
   converting, and opening the result. Put the tested devices/OS versions,

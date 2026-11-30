@@ -1,6 +1,6 @@
 <div align="center">
   <img
-    src="src-tauri/icons/128x128.png"
+    src="assets/brand/icons/128x128.png"
     width="96"
     height="96"
     alt="ImgConvert app icon"
@@ -19,7 +19,7 @@
     <a href="https://github.com/web-casa/ImgConvert/actions/workflows/ci.yml">
       <img
         alt="CI status"
-        src="https://github.com/web-casa/ImgConvert/actions/workflows/ci.yml/badge.svg"
+        src="https://img.shields.io/github/actions/workflow/status/web-casa/ImgConvert/ci.yml?label=CI"
       >
     </a>
     <a href="LICENSE">
@@ -28,13 +28,13 @@
         src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"
       >
     </a>
-    <a href="https://tauri.app">
-      <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri">
+    <a href="apps/gpui/README.md">
+      <img alt="Rust GPUI 0.4" src="https://img.shields.io/badge/Desktop-Rust%20%2B%20GPUI-CE422B?logo=rust&logoColor=white">
     </a>
-    <a href="https://svelte.dev">
+    <a href="web-app/README.md">
       <img
-        alt="Svelte 5"
-        src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white"
+        alt="Web & MV3 Extension"
+        src="https://img.shields.io/badge/Web%20%26%20Extension-Svelte%205%20%2B%20WASM-FF3E00?logo=svelte&logoColor=white"
       >
     </a>
   </p>
@@ -69,13 +69,15 @@
 
 ## Downloads
 
-| Platform            | Package                                                                           | Status                                           |
-| ------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------ |
-| macOS arm64 / x64   | [DMG][latest-release]                                                             | Signed, notarized, and published                 |
-| Windows x64 / arm64 | NSIS EXE, English/Chinese MSI                                                     | Unsigned direct packages; checksum verified      |
-| Linux amd64 / arm64 | [GitHub packages][latest-release] / [Snap Store](https://snapcraft.io/imgconvert) | `.deb`, RPM, and AppImage published; Snap stable |
-| Microsoft Store     | MSIX                                                                              | x64 in Partner Center; arm64 pending             |
-| Mac App Store       | MAS package                                                                       | Pending validation and review                    |
+| Platform            | Package                                                                           | Status                                               |
+| ------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| macOS arm64 / x64   | [DMG][latest-release]                                                             | Signed, notarized, and published                     |
+| Windows x64 / arm64 | NSIS EXE, English/Chinese MSI                                                     | Unsigned direct packages; checksum verified          |
+| Linux amd64 / arm64 | [GitHub packages][latest-release] / [Snap Store](https://snapcraft.io/imgconvert) | `.deb`, RPM, and AppImage published; Snap stable     |
+| Web app             | [imgconvert.web.casa/convert/](https://imgconvert.web.casa/convert/)              | Local in-browser WASM converter (`web-app/`)         |
+| Browser extension   | Chrome / Edge MV3 (`browser-extension/`)                                          | Browser-extension Release ZIPs are not yet published |
+| Microsoft Store     | MSIX                                                                              | x64 in Partner Center; arm64 pending                 |
+| Mac App Store       | MAS package                                                                       | Pending validation and review                        |
 
 > [!WARNING]
 > GitHub Release Windows EXE/MSI packages are intentionally not Authenticode-signed
@@ -137,7 +139,7 @@
 | Color               | Display P3 ICC tests, explicit sRGB conversion, and color pipeline v2                                                            |
 | HEIC import         | macOS ImageIO, Windows WIC, Linux helper / Flatpak extension; import only                                                        |
 | Privacy             | Images and PDFs stay on the local machine by default; no account or source-file upload required                                  |
-| Release engineering | Tauri updater, cross-platform packages, and licensing / fuzz / benchmark / CI guardrails                                         |
+| Release engineering | GPUI updater (`latest-v2.json` + minisign), cross-platform packages, and licensing / fuzz / benchmark / CI guardrails            |
 
 ## Release and project status
 
@@ -146,9 +148,13 @@
   independently serves amd64 and arm64.
 - ✅ **Windows direct packages**: native arm64/x64 workflows build intentionally
   unsigned EXE/MSI packages, run install smoke, and publish checksum evidence.
-- ✅ **Core product**: the P0–P3 UI, Rust engine, batch processing, resize and
-  scenario workflows, target-size encoding, privacy metadata profiles, exact comparison
-  preview, fuzzing, and cross-platform packaging entrypoints are implemented.
+- ✅ **Core product & GPUI 0.4 line**: the pure-Rust GPUI desktop shell (`apps/gpui`,
+  9 locales), Rust image engine, batch processing, resize and scenario workflows,
+  target-size encoding, privacy metadata profiles, exact comparison preview, local
+  WASM Web app (`web-app/`), Chrome/Edge MV3 extension (`browser-extension/`),
+  fuzzing, and cross-platform packaging entrypoints are implemented on `0.4.0-alpha.1`.
+  Browser-extension Release ZIPs are not yet published on GitHub Releases until the first
+  0.4 release ships.
 - 🚧 **Real release validation**: the MAS build, sandbox, and signing checks pass;
   App Store Connect setup, upload, and App Review remain. Microsoft Store submission
   is handled by the authorized account owner.
@@ -160,13 +166,13 @@ remaining work.
 
 ## Architecture and stack
 
-| Layer         | Technology and boundary                                                             |
-| ------------- | ----------------------------------------------------------------------------------- |
-| Desktop shell | Tauri 2                                                                             |
-| Frontend      | Svelte 5 runes, shadcn-svelte, Tailwind CSS v4, Solar Icons (`@solar-icons/svelte`) |
-| Image core    | Rust, `resvg`, `mozjpeg`, `oxipng`, `webp`, `libavif-sys`, `image`                  |
-| HEIC          | No bundled HEIC codec; system provider or optional helper depending on platform     |
-| Toolchain     | pnpm, Node LTS, Rust toolchain, CMake, Meson, Ninja, NASM                           |
+| Layer           | Technology and boundary                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| Desktop shell   | Pure Rust + GPUI (`apps/gpui`, `gpui-kit`), zero WebView / zero Tauri runtime            |
+| Web & extension | Svelte 5 runes, Vite, WXT MV3 (`web-app/`, `browser-extension/`), in-browser WASM codecs |
+| Image core      | Rust, `resvg`, `mozjpeg`, `oxipng`, `webp`, `libavif-sys`, `image`, `hayro` (PDF)        |
+| HEIC            | No bundled HEIC codec; system provider or optional helper depending on platform          |
+| Toolchain       | Rust 1.96.0, pnpm, Node 24 LTS, CMake, Meson, Ninja, NASM                                |
 
 The image engine combines permissively licensed in-process Rust codecs with platform
 HEIC providers. The main application neither distributes x265 nor exports HEIC. See
@@ -179,21 +185,22 @@ to JPEG, PNG, WebP, or AVIF.
 
 ## Quick start
 
-Install [Rust](https://rustup.rs/), Node LTS, [pnpm](https://pnpm.io/), and the Tauri
-system dependencies for your platform. Native image dependencies also require CMake,
-Meson, Ninja, and NASM.
+Install [Rust](https://rustup.rs/) (`1.96.0`), Node 24 LTS, [pnpm](https://pnpm.io/), and the
+native build toolchain (CMake, Meson, Ninja, NASM; on Linux also `libxkbcommon-dev`,
+`libwayland-dev`, `libfontconfig1-dev`, and `libvulkan-dev`).
 
 ```bash
 pnpm install
-pnpm run tauri dev
+cargo +1.96.0 run --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
 ```
 
 Common checks and build commands:
 
 ```bash
 pnpm run check
-pnpm run build
-pnpm run tauri build
+pnpm run test
+pnpm run web:app:check
+pnpm run extension:check
 pnpm run docs:web:dev
 
 pnpm run release:readiness
@@ -203,9 +210,9 @@ pnpm run release:platform:check
 ```
 
 > [!TIP]
-> If Linux reports a missing `dbus-1.pc`, install `libdbus-1-dev` / `dbus-devel`
-> and `pkg-config`. See [docs/ENGINE.md](docs/ENGINE.md) for the complete platform
-> toolchain requirements.
+> On Linux, GPUI runs a Vulkan startup preflight and falls back cleanly when software
+> rendering is required. See [apps/gpui/README.md](apps/gpui/README.md) and
+> [docs/ENGINE.md](docs/ENGINE.md) for the complete platform toolchain requirements.
 
 ## Documentation
 

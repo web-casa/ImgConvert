@@ -1,0 +1,16 @@
+No account, subscription, credentials or external conversion service is required.
+
+LOCAL CONVERSION
+Click the toolbar icon to open the side panel. Choose local images, select an output and click Convert ready files. Preview or download results; multiple results can be downloaded as ZIP. Full screen opens an independent queue.
+
+OPTIONAL ENVIRONMENTAL SCENARIO
+After conversion, expand Explore storage and environmental impact. Adjust retention days and copies in the cloud-storage hypothetical. Originals are retained removes positive estimates. These are scenarios, not measured carbon savings. Method and sources work offline; scenario settings stay in memory.
+
+HTTPS IMAGE IMPORT
+Right-click an HTTPS image on an HTTPS page and choose Convert with ImgConvert. Review its origin, select Allow and import, and approve the exact-site prompt. Denial makes no request. The download omits cookies, authorization and referrer, blocks redirects and caps responses at 32 MB. Newly granted access is removed after completion or interruption; existing access is preserved.
+
+PRIVACY AND LIMITS
+Files remain in workspace memory until clear/close. Storage holds preferences, a selected URL/origin for at most two minutes, and a temporary URL-free permission lease. No analytics, ads, remote code, page DOM or general history access. Animated GIF uses its first frame; images are limited to 24 megapixels.
+
+0.3.4 RED TITANIUM CORRECTION
+The cited 0.3.3 PDF assets contained an obsolete IE/WSH Object.create fallback bundled by PDF.js/core-js. We removed its ActiveX and script-iframe branches from both PDF bundles and use native Object.create, supported by Chrome 116+. Other PDF compatibility polyfills remain. See patches/pdfjs-dist@6.3.289.patch in project source. No new permissions or remote code.

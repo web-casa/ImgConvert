@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# v0.3.1 cross-platform release candidate
+# v0.3.1 cross-platform release
 
-This candidate carries the reviewed workflow, PDF, security, UI, and fixed
-external-link work since the public v0.2.22 release. It remains unpublished
-until every required direct artifact has passed its native build, signing,
-installation, runtime, and checksum gates.
+Published on GitHub Releases (see `docs/public-release.json`), `v0.3.1` is the
+final 0.3.x release carrying the reviewed workflow, PDF, security, UI, and
+fixed external-link work since `v0.2.22`. Subsequent desktop releases on the
+`0.4.x` line migrate exclusively to the pure-Rust GPUI shell (`apps/gpui`).
 
 ## Product changes
 

@@ -1,6 +1,6 @@
 <div align="center">
   <img
-    src="src-tauri/icons/128x128.png"
+    src="assets/brand/icons/128x128.png"
     width="96"
     height="96"
     alt="ImgConvert 应用图标"
@@ -19,7 +19,7 @@
     <a href="https://github.com/web-casa/ImgConvert/actions/workflows/ci.yml">
       <img
         alt="CI status"
-        src="https://github.com/web-casa/ImgConvert/actions/workflows/ci.yml/badge.svg"
+        src="https://img.shields.io/github/actions/workflow/status/web-casa/ImgConvert/ci.yml?label=CI"
       >
     </a>
     <a href="LICENSE">
@@ -28,13 +28,13 @@
         src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"
       >
     </a>
-    <a href="https://tauri.app">
-      <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri">
+    <a href="apps/gpui/README.md">
+      <img alt="Rust GPUI 0.4" src="https://img.shields.io/badge/Desktop-Rust%20%2B%20GPUI-CE422B?logo=rust&logoColor=white">
     </a>
-    <a href="https://svelte.dev">
+    <a href="web-app/README.md">
       <img
-        alt="Svelte 5"
-        src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white"
+        alt="Web & MV3 Extension"
+        src="https://img.shields.io/badge/Web%20%26%20Extension-Svelte%205%20%2B%20WASM-FF3E00?logo=svelte&logoColor=white"
       >
     </a>
   </p>
@@ -72,15 +72,17 @@
 | 平台                | 安装包                                                                          | 状态                                        |
 | ------------------- | ------------------------------------------------------------------------------- | ------------------------------------------- |
 | macOS arm64 / x64   | [DMG][latest-release]                                                           | 已签名、公证并发布                          |
-| Windows x64 / arm64 | NSIS EXE、中文/英文 MSI                                                         | 双架构 CI 验证中                            |
+| Windows x64 / arm64 | NSIS EXE、中文/英文 MSI                                                         | 未签名直发包，已通过校验和验证              |
 | Linux amd64 / arm64 | [GitHub 安装包][latest-release] / [Snap Store](https://snapcraft.io/imgconvert) | `.deb`、RPM 和 AppImage 已发布；Snap stable |
+| Web 网页版          | [imgconvert.web.casa/convert/](https://imgconvert.web.casa/convert/)            | 浏览器本地 WASM 转换（`web-app/`）          |
+| 浏览器扩展          | Chrome / Edge MV3（`browser-extension/`）                                       | 浏览器扩展尚未发布 ZIP                      |
 | Microsoft Store     | MSIX                                                                            | x64 已进 Partner Center，arm64 待提交       |
 | Mac App Store       | MAS 包                                                                          | 等待验证与审核                              |
 
 > [!WARNING]
-> Actions 生成的 Windows EXE/MSI 候选包当前没有 Authenticode 签名，可能触发
-> Microsoft Defender SmartScreen。在 Release 提供匹配的 `SHA256SUMS-windows.txt`
-> 之前，不应把这些候选包视为正式发布安装包。
+> GitHub Release 提供的 Windows EXE/MSI 直发包按项目策略不做 Authenticode 签名，可能触发
+> Microsoft Defender SmartScreen。请务必使用 Release 中合并后的 `SHA256SUMS` 校验下载文件；
+> 受信任签名的 Windows 分发仅通过 Microsoft Store 审核接受后的 MSIX 提供。
 
 ## 界面预览
 
@@ -136,7 +138,7 @@
 | 色彩管理   | Display P3 ICC 测试、显式转 sRGB 与色彩管线 v2                                                 |
 | HEIC 导入  | macOS ImageIO、Windows WIC、Linux helper / Flatpak extension；只读导入                         |
 | 本地隐私   | 图片与 PDF 处理默认在本机完成，不需要账号，不上传原始文件                                      |
-| 发布工程   | Tauri updater、跨平台安装包、许可 / fuzz / benchmark / CI 护栏                                 |
+| 发布工程   | GPUI updater（`latest-v2.json` + minisign）、跨平台安装包、许可 / fuzz / benchmark / CI 护栏   |
 
 ## 发布与项目状态
 
@@ -144,10 +146,12 @@
   x86_64 updater 元数据，以及已公证的 macOS arm64/x64 DMG。Snap Store stable 独立
   提供 amd64 与 arm64。
 - ✅ **Windows 直装包**：arm64/x64 EXE/MSI 按项目策略保持未签名，已纳入安装
-  smoke 与 `SHA256SUMS`；发布说明会明确提示 SmartScreen 风险。受信任签名分发由
+  smoke 与合并后的 `SHA256SUMS`；发布说明会明确提示 SmartScreen 风险。受信任签名分发由
   Microsoft Store 接受后的 MSIX 提供。
-- ✅ **核心能力**：P0–P3 的 UI、Rust 引擎、批处理、尺寸/场景工作流、目标体积、
-  隐私元数据、精确对比预览、fuzz 与跨平台打包入口已落地。
+- ✅ **核心能力与 GPUI 0.4 主线**：纯 Rust 原生 GPUI 桌面壳（`apps/gpui`，支持九种界面语言）、
+  Rust 引擎、批处理、尺寸/场景工作流、目标体积、隐私元数据、精确对比预览、本地 WASM 网页版
+  （`web-app/`）、Chrome/Edge MV3 浏览器扩展（`browser-extension/`）、fuzz 与跨平台打包入口
+  均已在 `0.4.0-alpha.1` 落地。浏览器扩展尚未发布 ZIP 到 GitHub Releases，将随 0.4 首个正式版一并发布。
 - 🚧 **真实发布验收**：MAS 已完成构建、沙盒与签名检查，仍需 App Store Connect
   建档、上传和 App Review；Microsoft Store 提交由授权账户负责人完成。
 - 🚧 **外部验收**：Flathub 审核、Microsoft Store 接受、真实图片 corpus 长跑 fuzz
@@ -157,13 +161,13 @@
 
 ## 架构与技术栈
 
-| 层级     | 技术与边界                                                                           |
-| -------- | ------------------------------------------------------------------------------------ |
-| 桌面壳   | Tauri 2                                                                              |
-| 前端     | Svelte 5 runes、shadcn-svelte、Tailwind CSS v4、Solar Icons（`@solar-icons/svelte`） |
-| 图像核心 | Rust、`resvg`、`mozjpeg`、`oxipng`、`webp`、`libavif-sys`、`image`                   |
-| HEIC     | 主程序不内置 HEIC codec；按平台使用系统 provider 或可选 helper                       |
-| 工具链   | pnpm、Node LTS、Rust toolchain、CMake、Meson、Ninja、NASM                            |
+| 层级       | 技术与边界                                                                              |
+| ---------- | --------------------------------------------------------------------------------------- |
+| 桌面壳     | 纯 Rust + GPUI（`apps/gpui`、`gpui-kit`），零 WebView / 零 Tauri 运行时                 |
+| 网页与扩展 | Svelte 5 runes、Vite、WXT MV3（`web-app/`、`browser-extension/`）、浏览器本地 WASM 编码 |
+| 图像核心   | Rust、`resvg`、`mozjpeg`、`oxipng`、`webp`、`libavif-sys`、`image`、`hayro`（PDF）      |
+| HEIC       | 主程序不内置 HEIC codec；按平台使用系统 provider 或可选 helper                          |
+| 工具链     | Rust 1.96.0、pnpm、Node 24 LTS、CMake、Meson、Ninja、NASM                               |
 
 图像引擎采用“进程内宽松许可 Rust 编解码器 + 平台系统 HEIC”的混合架构。
 主程序不分发 x265，也不输出 HEIC。具体设计与许可边界见
@@ -173,20 +177,22 @@ SVG、GIF、BMP 仅作为输入：SVG 会按声明画布在本地栅格化，GIF
 
 ## 快速开始
 
-需要 [Rust](https://rustup.rs/)、Node LTS、[pnpm](https://pnpm.io/) 与当前平台的
-Tauri 系统依赖。原生图像依赖还需要 CMake、Meson、Ninja 和 NASM。
+需要 [Rust](https://rustup.rs/)（`1.96.0`）、Node 24 LTS、[pnpm](https://pnpm.io/) 与原生图像
+构建工具链（CMake、Meson、Ninja、NASM；Linux 另需 `libxkbcommon-dev`、`libwayland-dev`、
+`libfontconfig1-dev` 和 `libvulkan-dev`）。
 
 ```bash
 pnpm install
-pnpm run tauri dev
+cargo +1.96.0 run --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
 ```
 
 常用检查与构建命令：
 
 ```bash
 pnpm run check
-pnpm run build
-pnpm run tauri build
+pnpm run test
+pnpm run web:app:check
+pnpm run extension:check
 pnpm run docs:web:dev
 
 pnpm run release:readiness
@@ -196,8 +202,8 @@ pnpm run release:platform:check
 ```
 
 > [!TIP]
-> Linux 若提示缺少 `dbus-1.pc`，请安装 `libdbus-1-dev` / `dbus-devel` 与
-> `pkg-config`。完整平台工具链说明见 [docs/ENGINE.md](docs/ENGINE.md)。
+> Linux 端启动时会自动执行 Vulkan 运行时预检，必要时安全回退软件渲染。完整平台工具链说明见
+> [apps/gpui/README.md](apps/gpui/README.md) 与 [docs/ENGINE.md](docs/ENGINE.md)。
 
 ## 文档
 

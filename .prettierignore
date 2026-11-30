@@ -1,6 +1,9 @@
 dist
 node_modules
 .codex
+browser-extension/.output
+browser-extension/.wxt
+patches/*.patch
 target
 apps/gpui/target
 fuzz/corpus

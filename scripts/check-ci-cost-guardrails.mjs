@@ -23,6 +23,9 @@ const windowsRelease = readWorkflow("windows-release.yml");
 const windowsReleaseAssetsFinalize = readWorkflow("windows-release-assets-finalize.yml");
 const windowsSmoke = readWorkflow("windows-smoke.yml");
 const windowsStoreRelease = readWorkflow("windows-store-release.yml");
+const browserExtensionReleaseAssetsFinalize = readWorkflow(
+  "browser-extension-release-assets-finalize.yml",
+);
 const snapStoreMetadata = readWorkflow("snap-store-metadata.yml");
 const snapStoreRelease = readWorkflow("snap-store-release.yml");
 const pages = readWorkflow("pages.yml");
@@ -42,6 +45,7 @@ const allWorkflows = [
   ["windows-release-assets-finalize.yml", windowsReleaseAssetsFinalize],
   ["windows-smoke.yml", windowsSmoke],
   ["windows-store-release.yml", windowsStoreRelease],
+  ["browser-extension-release-assets-finalize.yml", browserExtensionReleaseAssetsFinalize],
   ["snap-store-metadata.yml", snapStoreMetadata],
   ["snap-store-release.yml", snapStoreRelease],
   ["pages.yml", pages],
@@ -75,6 +79,10 @@ checkManualWorkflow("gpui-macos-mas.yml", gpuiMacosMas);
 checkManualWorkflow("gpui-macos-gui-smoke.yml", gpuiMacosGuiSmoke);
 checkManualWorkflow("macos-notarization-finalize.yml", macosNotarizationFinalize);
 checkManualWorkflow("windows-release-assets-finalize.yml", windowsReleaseAssetsFinalize);
+checkManualWorkflow(
+  "browser-extension-release-assets-finalize.yml",
+  browserExtensionReleaseAssetsFinalize,
+);
 checkManualWorkflow("windows-smoke.yml", windowsSmoke);
 checkManualWorkflow("windows-store-release.yml", windowsStoreRelease);
 checkManualWorkflow("snap-store-metadata.yml", snapStoreMetadata);
@@ -82,6 +90,7 @@ checkManualWorkflow("snap-store-release.yml", snapStoreRelease);
 checkUpdaterReleaseWorkflow();
 checkWindowsReleaseWorkflow();
 checkWindowsReleaseAssetsFinalizeWorkflow();
+checkBrowserExtensionReleaseAssetsFinalizeWorkflow();
 checkWindowsSmokeWorkflow();
 checkGpuiMacosWorkflows();
 checkMacosNotarizationFinalizeWorkflow();
@@ -784,6 +793,49 @@ function checkWindowsSmokeWorkflow() {
     if (windowsSmoke.includes(forbidden)) {
       failures.push(`windows-smoke.yml must not interpolate ${forbidden} into PowerShell`);
     }
+  }
+}
+
+function checkBrowserExtensionReleaseAssetsFinalizeWorkflow() {
+  requireStringInput(
+    browserExtensionReleaseAssetsFinalize,
+    "release_tag",
+    "browser-extension-release-assets-finalize.yml",
+  );
+  for (const marker of [
+    "contents: write",
+    "runs-on: ubuntu-24.04",
+    "timeout-minutes: 30",
+    "persist-credentials: false",
+    "github-release-assets-${{ inputs.release_tag }}",
+    "cancel-in-progress: false",
+    "finalizer must run from the default branch",
+    "release tag is not on the default branch",
+    "browser-extension/package.json",
+    "refusing to attach extension assets to a non-draft GitHub Release",
+    "git worktree add --detach",
+    "pnpm run extension:check",
+    "pnpm run extension:zip",
+    "scripts/github-release-evidence.mjs --group=extensions",
+    "imgconvert-release-evidence-extensions-",
+    "retention-days: 90",
+    "scripts/append-github-release-assets.mjs",
+  ]) {
+    if (!browserExtensionReleaseAssetsFinalize.includes(marker)) {
+      failures.push(
+        `browser-extension-release-assets-finalize.yml missing required marker: ${marker}`,
+      );
+    }
+  }
+  if (browserExtensionReleaseAssetsFinalize.includes("gh release upload")) {
+    failures.push(
+      "browser-extension-release-assets-finalize.yml must use append-github-release-assets.mjs instead of raw gh release upload",
+    );
+  }
+  if (browserExtensionReleaseAssetsFinalize.includes("git checkout --detach")) {
+    failures.push(
+      "browser-extension-release-assets-finalize.yml must build in an isolated worktree instead of overwriting the default-branch workspace",
+    );
   }
 }
 
