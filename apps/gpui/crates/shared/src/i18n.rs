@@ -275,18 +275,18 @@ mod tests {
         for key in &keys {
             let english = rust_i18n::t!(*key, locale = "en");
             assert_ne!(english, *key, "missing English: {key}");
+            let header = format!("{key}:");
             for (tag, file) in LOCALE_FILES {
                 // An explicit entry, so English fallback cannot conceal a
-                // missing translation.
-                let block = file
-                    .split_once(&format!("\n{key}:\n"))
-                    .unwrap_or_else(|| panic!("{tag} lacks {key}"))
-                    .1;
+                // missing translation. Match via `lines()` so Windows CRLF
+                // checkouts behave identically to LF checkouts.
+                let mut lines = file.lines();
+                assert!(lines.any(|line| line == header), "{tag} lacks {key}");
+                let entry_prefix = format!("  {tag}:");
                 assert!(
-                    block
-                        .lines()
+                    lines
                         .take_while(|line| line.starts_with("  "))
-                        .any(|line| line.starts_with(&format!("  {tag}:"))),
+                        .any(|line| line.starts_with(&entry_prefix)),
                     "{tag} lacks {key}"
                 );
                 let text = rust_i18n::t!(*key, locale = tag);
