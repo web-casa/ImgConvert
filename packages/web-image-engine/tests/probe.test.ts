@@ -438,6 +438,29 @@ describe("bounded raster header probing", () => {
     });
   });
 
+  it("accepts a bounded PNG prefix whose first IDAT chunk extends past the probe window", () => {
+    // 768x768 PNG with a single 1.7 MiB IDAT chunk; queue probing reads only a 1 MiB prefix.
+    const ihdr = new Uint8Array(13);
+    const ihdrView = new DataView(ihdr.buffer);
+    ihdrView.setUint32(0, 768, false);
+    ihdrView.setUint32(4, 768, false);
+    ihdr[8] = 8;
+    ihdr[9] = 6;
+    const idatLength = 1_700_000;
+    const idatHeader = concat(uint32BigEndian(idatLength), text("IDAT"), new Uint8Array(64));
+    const pngSignature = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    const prefix = concat(pngSignature, pngChunk("IHDR", ihdr), idatHeader);
+    const totalSourceLength = pngSignature.byteLength + 25 + 12 + idatLength + 12;
+
+    expect(probeRasterHeader(prefix, totalSourceLength)).toMatchObject({
+      alpha: "present",
+      animation: "static",
+      format: "png",
+      height: 768,
+      width: 768,
+    });
+  });
+
   it("enforces source byte limits before parsing the complete container", () => {
     const webpPrefix = makeWebpVp8x(8, 8);
     expectProbeError(() => probeRasterHeader(webpPrefix, 32 * 1024 * 1024 + 1), "input-too-large");

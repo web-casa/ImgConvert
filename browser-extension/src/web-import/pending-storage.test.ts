@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it, vi } from "vitest";
 
-import { createPendingImageImport } from "./descriptor";
+import { createPendingImageImport, PENDING_IMPORT_TTL_MS } from "./descriptor";
 import {
+  clearPendingImageImportForWindow,
   isPendingImportStorageKey,
   pendingImportStorageKey,
+  purgeExpiredPendingImageImports,
+  removePendingImageImportIfNonce,
   storePendingImageImport,
   takePendingImageImport,
 } from "./pending-storage";
@@ -21,7 +24,9 @@ function storageFixture() {
   const values: Record<string, unknown> = {};
   return {
     api: {
-      get: vi.fn(async (key: string) => (key in values ? { [key]: values[key] } : {})),
+      get: vi.fn(async (key: null | string) =>
+        key === null ? { ...values } : key in values ? { [key]: values[key] } : {},
+      ),
       remove: vi.fn(async (key: string) => {
         delete values[key];
       }),
@@ -70,5 +75,81 @@ describe("pending import session storage", () => {
     await expect(takePendingImageImport(fixture.api, 3, NOW)).rejects.toThrow(
       "storage unavailable",
     );
+  });
+
+  it("serializes writes behind an in-flight empty claim so a new handoff is not deleted", async () => {
+    const fixture = storageFixture();
+    let markGetStarted: (() => void) | undefined;
+    const getStarted = new Promise<void>((resolve) => {
+      markGetStarted = resolve;
+    });
+    let releaseGet: (() => void) | undefined;
+    fixture.api.get.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          markGetStarted?.();
+          releaseGet = () => resolve({});
+        }),
+    );
+
+    const claimPromise = takePendingImageImport(fixture.api, 11, NOW);
+    const storePromise = storePendingImageImport(fixture.api, 11, descriptor);
+    await getStarted;
+    expect(fixture.api.set).not.toHaveBeenCalled();
+    releaseGet?.();
+    await expect(claimPromise).resolves.toBeUndefined();
+    await storePromise;
+
+    await expect(takePendingImageImport(fixture.api, 11, NOW)).resolves.toEqual(descriptor);
+  });
+
+  it("expires unclaimed handoffs without deleting a newer handoff for the same window", async () => {
+    const fixture = storageFixture();
+    const newer = createPendingImageImport({
+      documentUrl: "https://photos.example.net/",
+      nonce: "223e4567-e89b-42d3-a456-426614174000",
+      now: NOW + 10_000,
+      sourceUrl: "https://cdn.example.net/newer.png",
+    });
+    await storePendingImageImport(fixture.api, 12, descriptor);
+    await storePendingImageImport(fixture.api, 12, newer);
+
+    await expect(
+      removePendingImageImportIfNonce(fixture.api, 12, descriptor.nonce, NOW + 120_001),
+    ).resolves.toBe(false);
+    expect(fixture.values[pendingImportStorageKey(12)]).toEqual(newer);
+
+    await expect(
+      removePendingImageImportIfNonce(fixture.api, 12, newer.nonce, NOW + 130_001),
+    ).resolves.toBe(true);
+    expect(fixture.values).toEqual({});
+  });
+
+  it("purges expired unclaimed entries across worker restarts while preserving active ones", async () => {
+    const fixture = storageFixture();
+    const active = createPendingImageImport({
+      documentUrl: "https://photos.example.net/",
+      nonce: "323e4567-e89b-42d3-a456-426614174000",
+      now: NOW + 90_000,
+      sourceUrl: "https://cdn.example.net/fresh.png",
+    });
+    fixture.values["unrelated.key"] = "keep";
+    await storePendingImageImport(fixture.api, 1, descriptor);
+    await storePendingImageImport(fixture.api, 2, active);
+
+    const remaining = await purgeExpiredPendingImageImports(fixture.api, NOW + 125_000);
+    expect(remaining).toEqual([
+      {
+        expiresAt: active.createdAt + PENDING_IMPORT_TTL_MS,
+        nonce: active.nonce,
+        windowId: 2,
+      },
+    ]);
+    expect(fixture.values[pendingImportStorageKey(1)]).toBeUndefined();
+    expect(fixture.values[pendingImportStorageKey(2)]).toEqual(active);
+    expect(fixture.values["unrelated.key"]).toBe("keep");
+
+    await clearPendingImageImportForWindow(fixture.api, 2);
+    expect(fixture.values[pendingImportStorageKey(2)]).toBeUndefined();
   });
 });

@@ -1,8 +1,33 @@
 const MAX_BATCH_FILE_NAME_CODE_POINTS = 200;
+const MAX_BATCH_FILE_NAME_UTF8_BYTES = 255;
 const WINDOWS_DEVICE_NAME = /^(?:aux|con|nul|prn|com[1-9]|lpt[1-9])(?:\.|$)/iu;
+const UTF8_ENCODER = new TextEncoder();
 
 function codePoints(value: string): string[] {
   return [...value];
+}
+
+function utf8ByteLength(value: string): number {
+  return UTF8_ENCODER.encode(value).byteLength;
+}
+
+function takeWithinLimits(
+  characters: readonly string[],
+  maxCodePoints: number,
+  maxBytes: number,
+): string {
+  let result = "";
+  let usedCodePoints = 0;
+  let usedBytes = 0;
+  for (const character of characters) {
+    if (usedCodePoints >= maxCodePoints) break;
+    const characterBytes = utf8ByteLength(character);
+    if (usedBytes + characterBytes > maxBytes) break;
+    result += character;
+    usedCodePoints += 1;
+    usedBytes += characterBytes;
+  }
+  return result;
 }
 
 function splitExtension(name: string): Readonly<{ base: string; extension: string }> {
@@ -15,11 +40,40 @@ function splitExtension(name: string): Readonly<{ base: string; extension: strin
 
 function truncateFileName(name: string, suffix = ""): string {
   const { base, extension } = splitExtension(name);
-  const available = Math.max(
-    1,
-    MAX_BATCH_FILE_NAME_CODE_POINTS - codePoints(extension).length - codePoints(suffix).length,
+  const suffixCodePoints = codePoints(suffix).length;
+  const suffixBytes = utf8ByteLength(suffix);
+  const maxExtensionCodePoints = Math.max(
+    0,
+    MAX_BATCH_FILE_NAME_CODE_POINTS - suffixCodePoints - 1,
   );
-  return `${codePoints(base).slice(0, available).join("")}${suffix}${extension}`;
+  const maxExtensionBytes = Math.max(0, MAX_BATCH_FILE_NAME_UTF8_BYTES - suffixBytes - 1);
+  const safeExtension =
+    codePoints(extension).length <= maxExtensionCodePoints &&
+    utf8ByteLength(extension) <= maxExtensionBytes
+      ? extension
+      : "";
+  const effectiveBase = safeExtension ? base : name;
+  const availableCodePoints = Math.max(
+    1,
+    MAX_BATCH_FILE_NAME_CODE_POINTS - codePoints(safeExtension).length - suffixCodePoints,
+  );
+  const availableBytes = Math.max(
+    1,
+    MAX_BATCH_FILE_NAME_UTF8_BYTES - utf8ByteLength(safeExtension) - suffixBytes,
+  );
+  const rawTruncatedBase = takeWithinLimits(
+    codePoints(effectiveBase),
+    availableCodePoints,
+    availableBytes,
+  );
+  // Avoid leaving trailing punctuation/hyphens that collapse with a space/dot
+  // in `suffix` or `extension` when re-checked by `sanitizeBatchFileName`.
+  const truncatedBase =
+    suffix || rawTruncatedBase !== effectiveBase
+      ? rawTruncatedBase.replace(/[.\s-]+$/gu, "")
+      : rawTruncatedBase.replace(/[.\s]+$/gu, "");
+  const usableBase = truncatedBase || "f";
+  return `${usableBase}${suffix}${safeExtension}`;
 }
 
 export function sanitizeBatchFileName(value: string, fallback = "converted-image"): string {
@@ -49,7 +103,8 @@ export function isSafeBatchFileName(value: string): boolean {
   return (
     value.length > 0 &&
     value === sanitizeBatchFileName(value) &&
-    codePoints(value).length <= MAX_BATCH_FILE_NAME_CODE_POINTS
+    codePoints(value).length <= MAX_BATCH_FILE_NAME_CODE_POINTS &&
+    utf8ByteLength(value) <= MAX_BATCH_FILE_NAME_UTF8_BYTES
   );
 }
 

@@ -92,18 +92,25 @@ function collectFailures(entries: readonly QueueEntry[]): BatchExportFailure[] {
   const failures: BatchExportFailure[] = [];
   for (const entry of entries) {
     const sourceName = manifestSourceName(entry.name);
+    const pageFailures = entry.pageFailures ?? [];
+    if (pageFailures.length > 0) {
+      for (const page of pageFailures) {
+        failures.push({
+          code: page.failure.code,
+          pageNumber: page.pageNumber,
+          sourceName,
+        });
+      }
+      if (entry.state === "cancelled") {
+        failures.push({ code: "cancelled", sourceName });
+      }
+      continue;
+    }
     if (entry.failure) failures.push({ code: entry.failure.code, sourceName });
     else if (entry.conversionFailure) {
       failures.push({ code: entry.conversionFailure.code, sourceName });
     } else if (entry.state === "cancelled") {
       failures.push({ code: "cancelled", sourceName });
-    }
-    for (const page of entry.pageFailures ?? []) {
-      failures.push({
-        code: page.failure.code,
-        pageNumber: page.pageNumber,
-        sourceName,
-      });
     }
   }
   return failures;

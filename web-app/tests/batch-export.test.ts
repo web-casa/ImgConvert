@@ -299,6 +299,7 @@ class MemoryWritable implements DirectoryWritable {
 }
 
 class MemoryDirectory implements DirectoryHandle {
+  readonly directories = new Set<string>();
   readonly files = new Map<string, MemoryWritable>();
   failOnCreate: string | undefined;
 
@@ -306,6 +307,9 @@ class MemoryDirectory implements DirectoryHandle {
     name: string,
     options?: Readonly<{ create?: boolean }>,
   ): Promise<DirectoryFileHandle> {
+    if (this.directories.has(name)) {
+      throw new DOMException("entry is a directory", "TypeMismatchError");
+    }
     if (name === this.failOnCreate && options?.create)
       throw new DOMException("denied", "NotAllowedError");
     const existing = this.files.get(name);
@@ -335,6 +339,15 @@ describe("directory export", () => {
 
     expect(names).toEqual(["photo (2).png", "other.png"]);
     expect(progress).toHaveBeenCalledTimes(2);
+    expect(directory.files.get("photo (2).png")?.closed).toBe(true);
+  });
+
+  it("treats an existing subdirectory with the same name as a collision", async () => {
+    const directory = new MemoryDirectory();
+    directory.directories.add("photo.png");
+    const names = await writeBatchToDirectory(directory, artifacts, new AbortController().signal);
+
+    expect(names).toEqual(["photo (2).png", "other.png"]);
     expect(directory.files.get("photo (2).png")?.closed).toBe(true);
   });
 

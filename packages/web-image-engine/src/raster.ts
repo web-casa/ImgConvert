@@ -133,17 +133,39 @@ export function resizeBilinear(image: ImageData, width: number, height: number):
       const topRightOffset = (top * image.width + right) * 4;
       const bottomLeftOffset = (bottom * image.width + left) * 4;
       const bottomRightOffset = (bottom * image.width + right) * 4;
-      for (let channel = 0; channel < 4; channel += 1) {
-        const topValue =
-          (image.data[topLeftOffset + channel] ?? 0) * (1 - xWeight) +
-          (image.data[topRightOffset + channel] ?? 0) * xWeight;
-        const bottomValue =
-          (image.data[bottomLeftOffset + channel] ?? 0) * (1 - xWeight) +
-          (image.data[bottomRightOffset + channel] ?? 0) * xWeight;
-        output[destinationOffset + channel] = Math.round(
-          topValue * (1 - yWeight) + bottomValue * yWeight,
-        );
+      const topLeftWeight = (1 - xWeight) * (1 - yWeight);
+      const topRightWeight = xWeight * (1 - yWeight);
+      const bottomLeftWeight = (1 - xWeight) * yWeight;
+      const bottomRightWeight = xWeight * yWeight;
+      const topLeftAlpha = image.data[topLeftOffset + 3] ?? 0;
+      const topRightAlpha = image.data[topRightOffset + 3] ?? 0;
+      const bottomLeftAlpha = image.data[bottomLeftOffset + 3] ?? 0;
+      const bottomRightAlpha = image.data[bottomRightOffset + 3] ?? 0;
+      const alpha =
+        topLeftAlpha * topLeftWeight +
+        topRightAlpha * topRightWeight +
+        bottomLeftAlpha * bottomLeftWeight +
+        bottomRightAlpha * bottomRightWeight;
+      if (alpha <= 0) {
+        output[destinationOffset] = 0;
+        output[destinationOffset + 1] = 0;
+        output[destinationOffset + 2] = 0;
+        output[destinationOffset + 3] = 0;
+        continue;
       }
+      const w0 = topLeftWeight * topLeftAlpha;
+      const w1 = topRightWeight * topRightAlpha;
+      const w2 = bottomLeftWeight * bottomLeftAlpha;
+      const w3 = bottomRightWeight * bottomRightAlpha;
+      for (let channel = 0; channel < 3; channel += 1) {
+        const premultiplied =
+          (image.data[topLeftOffset + channel] ?? 0) * w0 +
+          (image.data[topRightOffset + channel] ?? 0) * w1 +
+          (image.data[bottomLeftOffset + channel] ?? 0) * w2 +
+          (image.data[bottomRightOffset + channel] ?? 0) * w3;
+        output[destinationOffset + channel] = Math.round(premultiplied / alpha);
+      }
+      output[destinationOffset + 3] = Math.round(alpha);
     }
   }
   return new ImageData(output, width, height);
@@ -372,8 +394,34 @@ const EXTENSIONS: Readonly<Record<RasterOutputFormat, string>> = Object.freeze({
   png: "png",
   webp: "webp",
 });
+const MAX_OUTPUT_STEM_CODE_POINTS = 180;
+const MAX_OUTPUT_FILE_NAME_UTF8_BYTES = 240;
+const UTF8_ENCODER = new TextEncoder();
 
-export function outputFileName(inputName: string, format: RasterOutputFormat): string {
+function utf8ByteLength(value: string): number {
+  return UTF8_ENCODER.encode(value).byteLength;
+}
+
+function truncateByCodePointsAndUtf8Bytes(
+  value: string,
+  maxCodePoints: number,
+  maxBytes: number,
+): string {
+  let result = "";
+  let usedCodePoints = 0;
+  let usedBytes = 0;
+  for (const character of value) {
+    if (usedCodePoints >= maxCodePoints) break;
+    const characterBytes = utf8ByteLength(character);
+    if (usedBytes + characterBytes > maxBytes) break;
+    result += character;
+    usedCodePoints += 1;
+    usedBytes += characterBytes;
+  }
+  return result;
+}
+
+function sanitizedOutputStem(inputName: string, reservedSuffixBytes: number): string {
   const withoutExtension = inputName.replace(/\.[^.]*$/u, "");
   const normalized = [...withoutExtension.normalize("NFC")]
     .map((character) => {
@@ -388,15 +436,27 @@ export function outputFileName(inputName: string, format: RasterOutputFormat): s
       return isControl || isBidirectionalControl ? "-" : character;
     })
     .join("");
-  const sanitized = normalized
+  const cleaned = normalized
     .replace(/[<>:"/\\|?*]/gu, "-")
     .replace(/\.{2,}/gu, ".")
     .replace(/^[.\s-]+/gu, "")
     .replace(/[.\s]+$/gu, "")
-    .trim()
-    .slice(0, 180);
-  const base = sanitized && sanitized !== "." ? sanitized : "converted-image";
-  return `${base}.${EXTENSIONS[format]}`;
+    .trim();
+  const maxStemBytes = Math.max(1, MAX_OUTPUT_FILE_NAME_UTF8_BYTES - reservedSuffixBytes);
+  const bounded = truncateByCodePointsAndUtf8Bytes(
+    cleaned,
+    MAX_OUTPUT_STEM_CODE_POINTS,
+    maxStemBytes,
+  )
+    .replace(/[.\s]+$/gu, "")
+    .trim();
+  return bounded && bounded !== "." ? bounded : "converted-image";
+}
+
+export function outputFileName(inputName: string, format: RasterOutputFormat): string {
+  const extension = `.${EXTENSIONS[format]}`;
+  const base = sanitizedOutputStem(inputName, utf8ByteLength(extension));
+  return `${base}${extension}`;
 }
 
 export function pdfPageOutputFileName(
@@ -407,9 +467,9 @@ export function pdfPageOutputFileName(
   if (!Number.isSafeInteger(pageNumber) || pageNumber < 1) {
     throw new RangeError("PDF page number must be a positive safe integer.");
   }
-  const outputName = outputFileName(inputName, format);
-  const extensionIndex = outputName.lastIndexOf(".");
-  return `${outputName.slice(0, extensionIndex)}-page-${String(pageNumber).padStart(3, "0")}${outputName.slice(extensionIndex)}`;
+  const suffix = `-page-${String(pageNumber).padStart(3, "0")}.${EXTENSIONS[format]}`;
+  const base = sanitizedOutputStem(inputName, utf8ByteLength(suffix));
+  return `${base}${suffix}`;
 }
 
 export function outputMimeType(format: RasterOutputFormat): string {

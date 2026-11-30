@@ -238,6 +238,14 @@ const workerAssets = allFiles.filter((path) => /(?:codec|archive)\.worker-[^/]+\
 check(workerAssets.length === 4, "build must contain exactly four shared-runtime Worker assets");
 const wasmAssets = allFiles.filter((path) => extname(path) === ".wasm");
 check(wasmAssets.length >= 8, "build must contain the packaged raster and SVG WASM assets");
+const cmapAssets = allFiles.filter((path) => extname(path) === ".bcmap");
+check(
+  cmapAssets.length >= 100 &&
+    cmapAssets.some(
+      (path) => relative(buildRoot, path).split(sep).join("/") === "cmaps/UniJIS-UCS2-H.bcmap",
+    ),
+  "build must contain the packaged PDF.js binary CMap assets under cmaps/",
+);
 check(
   !String(await readFile(join(buildRoot, "converter.html"), "utf8")).includes("diagnostics-"),
   "runtime diagnostics must remain lazy on ordinary converter-shell startup",

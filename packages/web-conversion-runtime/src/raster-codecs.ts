@@ -56,7 +56,7 @@ async function decodeGif(bytes: ArrayBuffer): Promise<ImageData> {
 
   const pixels = new Uint8ClampedArray(width * height * 4);
   const hasTransparency = Number.isInteger(frame.transparentIndex);
-  const background = parsed.gct[parsed.lsd.backgroundColorIndex];
+  const background = parsed.gct?.[parsed.lsd.backgroundColorIndex];
   if (!hasTransparency && background) {
     for (let offset = 0; offset < pixels.byteLength; offset += 4) {
       pixels[offset] = background[0];

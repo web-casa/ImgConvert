@@ -295,6 +295,13 @@ describe("raster conversion boundary", () => {
     });
   });
 
+  it("resizes transparent images in premultiplied alpha without dark-fringe bleed", () => {
+    const source = new ImageData(new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 0, 0]), 2, 1);
+    const resized = resizeBilinear(source, 1, 1);
+
+    expect([...resized.data]).toEqual([255, 0, 0, 128]);
+  });
+
   it("allows lossy quantization of micro-transparent alpha without false-positive alpha-lost while still catching dropped visible alpha", async () => {
     const base = request(onePixelPng());
     const lossyWebpRequest: ConversionRequest = {

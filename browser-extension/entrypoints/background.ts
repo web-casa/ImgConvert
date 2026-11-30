@@ -26,6 +26,12 @@ import {
   isRequestWebImportPermissionMessage,
   WEB_IMPORT_PERMISSION_LEASE_PORT,
 } from "../src/web-import/permission-lease-protocol";
+import { PENDING_IMPORT_TTL_MS } from "../src/web-import/descriptor";
+import {
+  clearPendingImageImportForWindow,
+  purgeExpiredPendingImageImports,
+  removePendingImageImportIfNonce,
+} from "../src/web-import/pending-storage";
 import { isClaimPendingImportMessage } from "../src/web-import/protocol";
 
 async function restrictPreferenceStorage(): Promise<void> {
@@ -126,11 +132,53 @@ async function handleInstalled(details: Browser.runtime.InstalledDetails): Promi
   });
 }
 
+const pendingImportExpiryTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+function pendingImportTimerKey(windowId: number | undefined): string {
+  return typeof windowId === "number" ? String(windowId) : "current";
+}
+
+function clearPendingImportExpiryTimer(windowId: number | undefined): void {
+  const timerKey = pendingImportTimerKey(windowId);
+  const existing = pendingImportExpiryTimers.get(timerKey);
+  if (existing !== undefined) {
+    clearTimeout(existing);
+    pendingImportExpiryTimers.delete(timerKey);
+  }
+}
+
+function schedulePendingImportExpiry(
+  windowId: number | undefined,
+  nonce: string,
+  expiresAt: number,
+): void {
+  clearPendingImportExpiryTimer(windowId);
+  const timerKey = pendingImportTimerKey(windowId);
+  const delayMs = Math.max(0, expiresAt - Date.now()) + 50;
+  const timer = setTimeout(() => {
+    pendingImportExpiryTimers.delete(timerKey);
+    void removePendingImageImportIfNonce(browser.storage.session, windowId, nonce).catch(
+      (error: unknown) => {
+        console.error("Unable to expire unclaimed web-image handoff", error);
+      },
+    );
+  }, delayMs);
+  pendingImportExpiryTimers.set(timerKey, timer);
+}
+
+async function sweepExpiredPendingImports(): Promise<void> {
+  const remaining = await purgeExpiredPendingImageImports(browser.storage.session);
+  for (const entry of remaining) {
+    schedulePendingImportExpiry(entry.windowId, entry.nonce, entry.expiresAt);
+  }
+}
+
 async function handleContextMenuClick(
   info: Browser.contextMenus.OnClickData,
   tab: Browser.tabs.Tab | undefined,
 ): Promise<void> {
   try {
+    void sweepExpiredPendingImports().catch(() => undefined);
     const descriptor = await handleWebImageContextMenuClick(
       {
         nonce: () => crypto.randomUUID(),
@@ -146,7 +194,14 @@ async function handleContextMenuClick(
       info,
       tab,
     );
-    if (descriptor) await browser.action.setBadgeText({ text: "" });
+    if (descriptor) {
+      schedulePendingImportExpiry(
+        tab?.windowId,
+        descriptor.nonce,
+        descriptor.createdAt + PENDING_IMPORT_TTL_MS,
+      );
+      await browser.action.setBadgeText({ text: "" });
+    }
   } catch (error) {
     console.error("Unable to prepare the selected web image", error);
     await Promise.allSettled([
@@ -177,12 +232,31 @@ export default defineBackground({
     void recoverPermissionLeases().catch((error: unknown) => {
       console.error("Unable to recover temporary web-image permissions", error);
     });
+    void sweepExpiredPendingImports().catch((error: unknown) => {
+      console.error("Unable to sweep expired pending web-image handoffs", error);
+    });
+
+    browser.runtime.onStartup?.addListener(() => {
+      void sweepExpiredPendingImports().catch((error: unknown) => {
+        console.error("Unable to sweep expired pending web-image handoffs on startup", error);
+      });
+    });
+
+    browser.windows?.onRemoved?.addListener((windowId) => {
+      clearPendingImportExpiryTimer(windowId);
+      void clearPendingImageImportForWindow(browser.storage.session, windowId)
+        .then(() => sweepExpiredPendingImports())
+        .catch((error: unknown) => {
+          console.error("Unable to clear pending web-image handoff for closed window", error);
+        });
+    });
 
     browser.contextMenus.onClicked.addListener((info, tab) => {
       void handleContextMenuClick(info, tab);
     });
 
     browser.runtime.onConnect.addListener((port) => {
+      void sweepExpiredPendingImports().catch(() => undefined);
       if (port.name !== WEB_IMPORT_PERMISSION_LEASE_PORT) return;
       if (!port.sender || !isTrustedSidePanelSender(port.sender)) {
         port.disconnect();
@@ -192,6 +266,7 @@ export default defineBackground({
     });
 
     browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+      void sweepExpiredPendingImports().catch(() => undefined);
       if (isClaimPendingImportMessage(message)) {
         if (!isTrustedSidePanelSender(sender)) {
           sendResponse({ error: "untrusted-sender", ok: false });

@@ -1,11 +1,37 @@
 // SPDX-License-Identifier: Apache-2.0
+import { readdir } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { defineConfig } from "wxt";
 
 import packageJson from "./package.json";
 
 const runtimeDiagnosticsEnabled = process.env.IMGCONVERT_RUNTIME_DIAGNOSTICS === "1";
+const configDirectory = dirname(fileURLToPath(import.meta.url));
+const runtimeRequire = createRequire(
+  resolve(configDirectory, "../packages/web-conversion-runtime/package.json"),
+);
+const pdfCmapsDirectory = resolve(
+  dirname(runtimeRequire.resolve("pdfjs-dist/package.json")),
+  "cmaps",
+);
 
 export default defineConfig({
+  hooks: {
+    "build:publicAssets": async (_wxt, files) => {
+      const entries = (await readdir(pdfCmapsDirectory))
+        .filter((name) => name.endsWith(".bcmap"))
+        .sort();
+      for (const name of entries) {
+        files.push({
+          absoluteSrc: join(pdfCmapsDirectory, name),
+          relativeDest: `cmaps/${name}`,
+        });
+      }
+    },
+  },
   modules: ["@wxt-dev/module-svelte"],
   outDirTemplate: runtimeDiagnosticsEnabled
     ? "{{browser}}-mv{{manifestVersion}}-diagnostics"

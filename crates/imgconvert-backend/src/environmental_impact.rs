@@ -457,7 +457,11 @@ pub fn format_significant(value: f64, digits: u32) -> String {
     let negative = value < 0.0;
     let magnitude = value.abs();
 
-    let sci = format!("{magnitude:.16e}");
+    // Use Rust's shortest round-trip decimal representation (`LowerExp` without
+    // forced precision) so values like `1.045` stay `"1.045e0"` instead of
+    // exposing binary approximation (`1.0449999999999999e0`), matching JS
+    // `Intl.NumberFormat` half-away-from-zero rounding while staying overflow-safe.
+    let sci = format!("{magnitude:e}");
     let Some((coeff_str, exp_str)) = sci.split_once('e') else {
         return "0".to_string();
     };
@@ -839,6 +843,11 @@ mod tests {
             "1.13",
             "half rounds away from zero"
         );
+        assert_eq!(
+            format_significant(1.045, 3),
+            "1.05",
+            "decimal half-up matches Intl.NumberFormat without binary 1.044999... drift"
+        );
         assert_eq!(format_significant(9.996, 3), "10");
         assert_eq!(format_significant(999.6, 3), "1,000");
         assert_eq!(format_significant(0.5, 3), "0.5");
@@ -850,7 +859,7 @@ mod tests {
         assert_eq!(format_significant(f64::MAX, 3), "1.8e308");
         assert_eq!(format_significant(1e45, 3), "1e45");
         assert_eq!(format_significant(f64::MIN_POSITIVE, 3), "2.23e-308");
-        assert_eq!(format_significant(5e-324, 3), "4.94e-324");
+        assert_eq!(format_significant(5e-324, 3), "5e-324");
         assert_eq!(format_significant(1.23456, 64), "1.23456");
         assert_eq!(
             format_impact_range(NumberRange::new(1.0, 1.0004), ImpactQuantity::Energy).unwrap(),

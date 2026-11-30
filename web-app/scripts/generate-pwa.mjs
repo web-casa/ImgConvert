@@ -11,6 +11,7 @@ const projectDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repositoryDirectory = resolve(projectDirectory, "..");
 const distributionDirectory = resolve(projectDirectory, "dist");
 const assetsDirectory = resolve(distributionDirectory, "assets");
+const cmapsDirectory = resolve(distributionDirectory, "cmaps");
 const iconDirectory = resolve(distributionDirectory, "icons");
 const templatePath = resolve(projectDirectory, "pwa/service-worker.js");
 const serviceWorkerPath = resolve(distributionDirectory, "service-worker.js");
@@ -61,6 +62,12 @@ async function buildArtifacts() {
   assertPngDimensions(sourceIcon192, 192, 192, "Small PWA icon");
   assertPngDimensions(sourceIcon512, 512, 512, "Large PWA icon");
   const assetNames = (await readdir(assetsDirectory)).sort();
+  const cmapNames = (await readdir(cmapsDirectory))
+    .filter((name) => name.endsWith(".bcmap"))
+    .sort();
+  if (!cmapNames.includes("UniJIS-UCS2-H.bcmap")) {
+    throw new Error("Bundled PDF CMap files are missing from the Web build.");
+  }
   const shellAssets = extractShellAssets(indexHtml);
   const appIcon = assetNames.find((name) => /^(?:app-)?icon-[A-Za-z0-9_-]+\.png$/u.test(name));
   if (!appIcon) throw new Error("The hashed ImgConvert app icon is missing from the Web build.");
@@ -71,7 +78,10 @@ async function buildArtifacts() {
   const precacheUrls = [...shellAssets].sort();
   assertScopedUrls(precacheUrls);
 
-  const allBuildUrls = assetNames.map((name) => scopedUrl(`assets/${name}`));
+  const allBuildUrls = [
+    ...assetNames.map((name) => scopedUrl(`assets/${name}`)),
+    ...cmapNames.map((name) => scopedUrl(`cmaps/${name}`)),
+  ];
   assertScopedUrls(allBuildUrls);
   const manifest = `${JSON.stringify(
     {
