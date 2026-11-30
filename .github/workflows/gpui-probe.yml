@@ -218,37 +218,65 @@ jobs:
         if: matrix.os == 'windows'
         shell: pwsh
         run: |
-          if ("${{ matrix.target == 'windows-arm64' && 'arm64' || 'x64' }}" -eq "arm64") {
-            $compilerVersion = & clang-cl --version
-            if ($LASTEXITCODE -ne 0) {
-              throw "The Windows ARM64 runner does not provide a working clang-cl compiler"
+          $buildArch = "${{ matrix.target == 'windows-arm64' && 'arm64' || 'x64' }}"
+          if (-not (Get-Command clang-cl -ErrorAction SilentlyContinue)) {
+            $llvmCandidates = if ($buildArch -eq "arm64") {
+              @(
+                (Join-Path $env:VSINSTALLDIR "VC\Tools\Llvm\ARM64\bin"),
+                "C:\Program Files\LLVM\bin"
+              )
+            } else {
+              @(
+                (Join-Path $env:VSINSTALLDIR "VC\Tools\Llvm\x64\bin"),
+                "C:\Program Files\LLVM\bin"
+              )
             }
-            $compilerVersion | Write-Host
-            $nativeTargetLine = $compilerVersion |
-              Where-Object { $_ -match "^Target:\s*" } |
-              Select-Object -First 1
-            $nativeTarget = $nativeTargetLine -replace "^Target:\s*", ""
+            foreach ($dir in $llvmCandidates) {
+              if ($dir -and (Test-Path (Join-Path $dir "clang-cl.exe"))) {
+                Add-Content -Path $env:GITHUB_PATH -Value $dir
+                $env:Path = "$dir;$env:Path"
+                break
+              }
+            }
+          }
+          $compilerVersion = & clang-cl --version
+          if ($LASTEXITCODE -ne 0) {
+            throw "The Windows $buildArch runner does not provide a working clang-cl compiler"
+          }
+          $compilerVersion | Write-Host
+          $nativeTargetLine = $compilerVersion |
+            Where-Object { $_ -match "^Target:\s*" } |
+            Select-Object -First 1
+          $nativeTarget = $nativeTargetLine -replace "^Target:\s*", ""
+          # clang-cl keeps MSVC-compatible flags, handles dav1d's stdatomic.h compat header on
+          # VS 2026 / MSVC 19.52+, and provides the integrated assembler for AArch64 .S files.
+          # CMAKE_GENERATOR=Ninja ensures cmake-rs passes clang-cl explicitly instead of invoking
+          # MSBuild cl.exe with clang-cl's --target flag.
+          $cc = "clang-cl"
+          $cxx = "clang-cl"
+          if ($buildArch -eq "arm64") {
             if ($nativeTarget -notmatch "^aarch64-.*-windows-msvc$") {
               throw "Expected native Windows ARM64 clang-cl, got target $nativeTarget"
             }
-            # clang-cl keeps MSVC-compatible flags while its integrated assembler handles
-            # the AArch64 .S files used by rav1e and dav1d.
-            $cc = "clang-cl"
-            $cxx = "clang-cl"
             # mozjpeg-sys enables the MSVC bit-scan intrinsic without defining the
             # corresponding header probe that upstream CMake normally supplies. Use
             # Clang's -D spelling because other native crates invoke clang directly.
             $arm64CFlags = "-DHAVE_INTRIN_H=1"
             Add-Content -Path $env:GITHUB_ENV -Value "CFLAGS_aarch64_pc_windows_msvc=$arm64CFlags"
           } else {
-            $cc = "cl"
-            $cxx = "cl"
+            if ($nativeTarget -notmatch "^x86_64-.*-windows-msvc$") {
+              throw "Expected native Windows x64 clang-cl, got target $nativeTarget"
+            }
+            $x64CFlags = "-DHAVE_INTRIN_H=1"
+            Add-Content -Path $env:GITHUB_ENV -Value "CFLAGS_x86_64_pc_windows_msvc=$x64CFlags"
           }
           Add-Content -Path $env:GITHUB_ENV -Value "CC=$cc"
           Add-Content -Path $env:GITHUB_ENV -Value "CXX=$cxx"
+          Add-Content -Path $env:GITHUB_ENV -Value "CMAKE_GENERATOR=Ninja"
           Set-Item -Path Env:CC -Value $cc
           Set-Item -Path Env:CXX -Value $cxx
-          Write-Host "Native codec compiler: CC=$cc CXX=$cxx"
+          Set-Item -Path Env:CMAKE_GENERATOR -Value "Ninja"
+          Write-Host "Native codec compiler: CC=$cc CXX=$cxx CMAKE_GENERATOR=Ninja"
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
