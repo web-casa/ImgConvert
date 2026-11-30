@@ -45,10 +45,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
           IMGCONVERT_DMG_ARCH: ${{ inputs.architecture }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
+          set -euo pipefail
           case "$SOURCE_RUN_ID" in
             ''|*[!0-9]*) echo "source_run_id must contain only digits"; exit 1 ;;
           esac
+          if [ -n "$INPUT_RELEASE_TAG" ]; then
+            [[ "$INPUT_RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]] || {
+              echo "release_tag must be a semantic v-prefixed tag"
+              exit 1
+            }
+          fi
 
           run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID")"
           test "$(jq -r '.status' <<< "$run_json")" = "completed" || { echo "source run is not completed"; exit 1; }
@@ -87,6 +95,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -212,29 +221,84 @@ jobs:
           IMGCONVERT_RELEASE_TAG: ${{ steps.notarization.outputs.release_tag }}
           IMGCONVERT_SOURCE_SHA: ${{ steps.notarization.outputs.source_sha }}
         run: |
+          set -euo pipefail
           test -n "$INPUT_RELEASE_TAG" || { echo "release_tag input is required when publishing to a GitHub Release so asset uploads serialize safely"; exit 1; }
           test "$INPUT_RELEASE_TAG" = "$IMGCONVERT_RELEASE_TAG" || { echo "release_tag input ($INPUT_RELEASE_TAG) does not match notarization receipt release_tag ($IMGCONVERT_RELEASE_TAG)"; exit 1; }
+          git fetch --force --tags origin
           tag_sha="$(git rev-parse "$IMGCONVERT_RELEASE_TAG^{commit}")"
           test "$tag_sha" = "$IMGCONVERT_SOURCE_SHA" || { echo "release tag does not match receipt source SHA"; exit 1; }
-          gh release view "$IMGCONVERT_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json id >/dev/null
+          release_json="$(gh release view "$IMGCONVERT_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json id,isDraft,tagName)"
+          test "$(jq -r '.tagName' <<< "$release_json")" = "$IMGCONVERT_RELEASE_TAG" || { echo "release tag mismatch"; exit 1; }
+          test "$(jq -r '.isDraft' <<< "$release_json")" = "true" || {
+            echo "refusing to attach a DMG to a non-draft GitHub Release"
+            exit 1
+          }
 
-      - name: Attach verified DMG to existing GitHub Release
+      - name: Normalize verified release DMG name
         if: ${{ success() && steps.notarization.outputs.notarization_status == 'Accepted' && steps.notarization.outputs.publish_release == 'true' }}
         env:
-          GH_TOKEN: ${{ github.token }}
           IMGCONVERT_RELEASE_TAG: ${{ steps.notarization.outputs.release_tag }}
-        run: gh release upload "$IMGCONVERT_RELEASE_TAG" "$IMGCONVERT_MACOS_DMG" --repo "$GITHUB_REPOSITORY"
-
-      - name: Refresh merged GitHub Release checksums
-        if: ${{ success() && steps.notarization.outputs.notarization_status == 'Accepted' && steps.notarization.outputs.publish_release == 'true' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          IMGCONVERT_RELEASE_TAG: ${{ steps.notarization.outputs.release_tag }}
+          IMGCONVERT_DMG_ARCH: ${{ inputs.architecture }}
         run: |
           set -euo pipefail
-          checksum_assets="$RUNNER_TEMP/imgconvert-release-checksum-assets"
-          mkdir -p "$checksum_assets"
-          gh release download "$IMGCONVERT_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$checksum_assets"
-          node scripts/refresh-github-release-checksums.mjs --assets-dir="$checksum_assets"
-          node scripts/refresh-github-release-checksums.mjs --assets-dir="$checksum_assets" --verify
-          gh release upload "$IMGCONVERT_RELEASE_TAG" "$checksum_assets/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
+          canonical_dmg="$(dirname "$IMGCONVERT_MACOS_DMG")/ImgConvert_${IMGCONVERT_RELEASE_TAG#v}_${IMGCONVERT_DMG_ARCH}.dmg"
+          if [ "$IMGCONVERT_MACOS_DMG" != "$canonical_dmg" ]; then
+            test ! -e "$canonical_dmg" || { echo "canonical DMG path already exists"; exit 1; }
+            mv -- "$IMGCONVERT_MACOS_DMG" "$canonical_dmg"
+          fi
+          echo "IMGCONVERT_MACOS_DMG=$canonical_dmg" >> "$GITHUB_ENV"
+
+      - name: Verify finalized DMG and stage release asset
+        if: ${{ success() && steps.notarization.outputs.notarization_status == 'Accepted' && steps.notarization.outputs.publish_release == 'true' }}
+        env:
+          DMG_ARCHITECTURE: ${{ inputs.architecture }}
+          RELEASE_TAG: ${{ steps.notarization.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          IMGCONVERT_EXPECTED_RELEASE_VERSION="${RELEASE_TAG#v}" \
+            node scripts/check-macos-bundle-artifacts.mjs \
+            --bundles=dmg \
+            --artifact="$IMGCONVERT_MACOS_DMG" \
+            --require-signed \
+            --require-notarized \
+            --expected-architectures="$DMG_ARCHITECTURE"
+          mkdir -p macos-release-assets
+          cp -- "$IMGCONVERT_MACOS_DMG" macos-release-assets/
+
+      - name: Record final macos-${{ inputs.architecture }} release evidence
+        if: ${{ success() && steps.notarization.outputs.notarization_status == 'Accepted' && steps.notarization.outputs.publish_release == 'true' }}
+        env:
+          DMG_ARCHITECTURE: ${{ inputs.architecture }}
+          RELEASE_TAG: ${{ steps.notarization.outputs.release_tag }}
+          SOURCE_SHA: ${{ steps.notarization.outputs.source_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          extension_version="$(git show "$RELEASE_TAG:browser-extension/package.json" | jq -er '.version | strings')" || {
+            echo "missing browser-extension/package.json on $RELEASE_TAG; refusing to finalize incomplete GitHub Release" >&2
+            exit 1
+          }
+          node scripts/github-release-evidence.mjs \
+            --group="macos-$DMG_ARCHITECTURE" \
+            --assets-dir="macos-release-assets" \
+            --release-tag="$RELEASE_TAG" \
+            --source-sha="$SOURCE_SHA" \
+            --extension-version="$extension_version" \
+            --output-dir=release-evidence
+          cp -- "release-evidence/release-evidence-macos-${DMG_ARCHITECTURE}.json" "macos-release-assets/"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ success() && steps.notarization.outputs.notarization_status == 'Accepted' && steps.notarization.outputs.publish_release == 'true' }}
+        with:
+          name: imgconvert-release-evidence-macos-${{ inputs.architecture }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          path: release-evidence/release-evidence-macos-${{ inputs.architecture }}.json
+
+      - name: Append verified macos-${{ inputs.architecture }} assets and checksums
+        if: ${{ success() && steps.notarization.outputs.notarization_status == 'Accepted' && steps.notarization.outputs.publish_release == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.notarization.outputs.release_tag }}
+        shell: bash
+        run: node scripts/append-github-release-assets.mjs --assets-dir="macos-release-assets" --release-tag="$RELEASE_TAG"

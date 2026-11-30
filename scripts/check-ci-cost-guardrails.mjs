@@ -10,6 +10,7 @@ const failures = [];
 
 const packageJson = readJson(path.join(repoRoot, "package.json"));
 const ci = readWorkflow("ci.yml");
+const githubReleasePublish = readWorkflow("github-release-publish.yml");
 const linuxRelease = readWorkflow("release-linux.yml");
 const linuxReleaseAssetsFinalize = readWorkflow("linux-release-assets-finalize.yml");
 const updaterRelease = readWorkflow("release-updater.yml");
@@ -26,6 +27,7 @@ const pages = readWorkflow("pages.yml");
 
 const allWorkflows = [
   ["ci.yml", ci],
+  ["github-release-publish.yml", githubReleasePublish],
   ["release-linux.yml", linuxRelease],
   ["linux-release-assets-finalize.yml", linuxReleaseAssetsFinalize],
   ["release-updater.yml", updaterRelease],
@@ -43,6 +45,11 @@ const allWorkflows = [
 
 for (const [name, text] of allWorkflows) {
   checkPublicFreeRunnerPolicy(name, text);
+  if (name !== "github-release-publish.yml" && text.includes("--draft=false")) {
+    failures.push(
+      `${name} must not publish non-draft Releases; only github-release-publish.yml may publish`,
+    );
+  }
 }
 for (const name of readdirSync(workflowsDir)
   .filter((entry) => entry.endsWith(".yml"))
@@ -52,8 +59,10 @@ for (const name of readdirSync(workflowsDir)
 
 checkAutomaticLinuxCiWorkflow();
 checkUbuntuAptBootstrap();
+checkGithubReleasePublishWorkflow();
 checkLinuxReleaseWorkflow();
 checkLinuxReleaseAssetsFinalizeWorkflow();
+checkManualWorkflow("github-release-publish.yml", githubReleasePublish);
 checkManualWorkflow("linux-release-assets-finalize.yml", linuxReleaseAssetsFinalize);
 checkManualWorkflow("release-updater.yml", updaterRelease);
 checkManualWorkflow("gpui-probe.yml", gpuiProbe);
@@ -291,6 +300,40 @@ function checkLinuxReleaseWorkflow() {
   }
 }
 
+function checkGithubReleasePublishWorkflow() {
+  requireStringInput(githubReleasePublish, "release_tag", "github-release-publish.yml");
+  requireBooleanInputDefault(githubReleasePublish, "dry_run", true, "github-release-publish.yml");
+  for (const marker of [
+    "actions: read",
+    "contents: write",
+    "runs-on: ubuntu-22.04",
+    "timeout-minutes: 20",
+    "persist-credentials: false",
+    "publisher must run from the default branch",
+    "Release is not a draft",
+    "browser-extension/package.json",
+    "scripts/verify-github-release-publication.mjs",
+    "--source-sha=",
+    "--check-snapshot=",
+    "if: ${{ inputs.dry_run }}",
+    "if: ${{ !inputs.dry_run }}",
+    'gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false',
+  ]) {
+    if (!githubReleasePublish.includes(marker)) {
+      failures.push(`github-release-publish.yml missing marker: ${marker}`);
+    }
+  }
+  const publishStepIndex = githubReleasePublish.indexOf("Publish verified complete Release");
+  if (publishStepIndex >= 0) {
+    const publishStep = githubReleasePublish.slice(publishStepIndex);
+    const checkSnapshotIndex = publishStep.indexOf("--check-snapshot=");
+    const editIndex = publishStep.indexOf("gh release edit");
+    if (checkSnapshotIndex < 0 || editIndex < 0 || checkSnapshotIndex >= editIndex) {
+      failures.push("github-release-publish.yml must run --check-snapshot= before gh release edit");
+    }
+  }
+}
+
 function checkLinuxReleaseAssetsFinalizeWorkflow() {
   requireStringInput(
     linuxReleaseAssetsFinalize,
@@ -313,19 +356,25 @@ function checkLinuxReleaseAssetsFinalizeWorkflow() {
     "release-linux.yml",
     "imgconvert-linux-amd64-release",
     "imgconvert-linux-arm64-release",
+    "refusing to attach Linux assets to a non-draft GitHub Release",
     "gh run download",
     "gh release download",
     "sha256sum --check --strict",
-    "gh release upload",
-    '"$checksum_assets/SHA256SUMS" --clobber',
     "refresh-github-release-checksums.mjs",
-    "Refresh merged GitHub Release checksums",
     "--verify",
-    "Verify public release assets and merged checksums",
+    "github-release-evidence.mjs",
+    "imgconvert-release-evidence-linux-",
+    "retention-days: 90",
+    "append-github-release-assets.mjs",
   ]) {
     if (!linuxReleaseAssetsFinalize.includes(marker)) {
       failures.push(`linux-release-assets-finalize.yml missing marker: ${marker}`);
     }
+  }
+  if (linuxReleaseAssetsFinalize.includes("gh release upload")) {
+    failures.push(
+      "linux-release-assets-finalize.yml must use append-github-release-assets.mjs instead of raw gh release upload",
+    );
   }
   if (!linuxReleaseAssetsFinalize.includes("persist-credentials: false")) {
     failures.push("linux-release-assets-finalize.yml checkout must not persist GitHub credentials");
@@ -350,8 +399,12 @@ function checkManualWorkflow(name, text) {
 
 function checkUpdaterReleaseWorkflow() {
   requireBooleanInputDefault(updaterRelease, "publish_release", false, "release-updater.yml");
-  requireBooleanInputDefault(updaterRelease, "draft_release", true, "release-updater.yml");
   requireBooleanInputDefault(updaterRelease, "prerelease", false, "release-updater.yml");
+  if (/\bdraft_release\b/.test(updaterRelease)) {
+    failures.push(
+      "release-updater.yml must always create a draft Release and must not expose a draft_release override",
+    );
+  }
 
   if (!/^permissions:\s*\n\s+contents:\s*read\s*$/mu.test(updaterRelease)) {
     failures.push("release-updater.yml must default to read-only contents permissions");
@@ -369,11 +422,12 @@ function checkUpdaterReleaseWorkflow() {
       failures.push("release-updater.yml must not publish from the signing build job");
     }
     for (const marker of [
+      "updater release must run from the default branch",
       "Cryptographically verify updater signatures",
       "pnpm run release:updater:signature:verify",
     ]) {
       if (!buildJob.includes(marker)) {
-        failures.push(`release-updater.yml build job missing signature verification: ${marker}`);
+        failures.push(`release-updater.yml build job missing required marker: ${marker}`);
       }
     }
   }
@@ -384,8 +438,6 @@ function checkUpdaterReleaseWorkflow() {
       "if: ${{ inputs.publish_release }}",
       "needs: linux-updater",
       "contents: write",
-      "softprops/action-gh-release",
-      "release-publish-assets/SHA256SUMS",
       "release-assets/target/appimagehub/SHA256SUMS",
       "Re-verify staged updater signature",
       "updater-artifact.txt",
@@ -394,13 +446,23 @@ function checkUpdaterReleaseWorkflow() {
       "Release asset basename collision",
       "sha256sum --check --strict",
       "RELEASE_REPOSITORY",
+      "github-release-evidence.mjs",
+      "imgconvert-release-evidence-updater-",
+      "retention-days: 90",
       "refresh-github-release-checksums.mjs",
-      "Refresh merged GitHub Release checksums",
       "--verify",
+      'gh release create "$RELEASE_TAG"',
+      "--draft --verify-tag",
+      "cmp release-publish-assets/SHA256SUMS release-checksum-assets/SHA256SUMS",
     ]) {
       if (!publishJob.includes(marker)) {
         failures.push(`release-updater.yml publish-release job missing marker: ${marker}`);
       }
+    }
+    if (publishJob.includes("softprops/action-gh-release")) {
+      failures.push(
+        "release-updater.yml publish-release job must use draft-only gh release create instead of softprops/action-gh-release",
+      );
     }
     if (publishJob.includes("TAURI_SIGNING_PRIVATE_KEY")) {
       failures.push(
@@ -497,6 +559,7 @@ function checkGpuiMacosWorkflows() {
     failures.push("release-updater.yml must not overwrite legacy latest.json");
   }
   for (const [name, workflow] of [
+    ["github-release-publish.yml", githubReleasePublish],
     ["linux-release-assets-finalize.yml", linuxReleaseAssetsFinalize],
     ["macos-notarization-finalize.yml", macosNotarizationFinalize],
     ["release-updater.yml", updaterRelease],
@@ -517,6 +580,7 @@ function checkMacosNotarizationFinalizeWorkflow() {
     "gpui-macos-dmg.yml",
     "source run must use the default branch",
     "finalizer must run from the default branch",
+    "persist-credentials: false",
     "gh run download",
     "architecture:",
     "imgconvert-macos-${IMGCONVERT_DMG_ARCH}-dmg-pending",
@@ -525,14 +589,21 @@ function checkMacosNotarizationFinalizeWorkflow() {
     "notarization_status == 'Accepted'",
     "imgconvert-macos-${{ inputs.architecture }}-dmg-notarized",
     "gh release view",
-    "gh release upload",
-    "refresh-github-release-checksums.mjs",
-    "Refresh merged GitHub Release checksums",
-    "--verify",
+    "refusing to attach a DMG to a non-draft GitHub Release",
+    "check-macos-bundle-artifacts.mjs",
+    "github-release-evidence.mjs",
+    "imgconvert-release-evidence-macos-",
+    "retention-days: 90",
+    "append-github-release-assets.mjs",
   ]) {
     if (!macosNotarizationFinalize.includes(marker)) {
       failures.push(`macos-notarization-finalize.yml missing marker: ${marker}`);
     }
+  }
+  if (macosNotarizationFinalize.includes("gh release upload")) {
+    failures.push(
+      "macos-notarization-finalize.yml must use append-github-release-assets.mjs instead of raw gh release upload",
+    );
   }
   if (macosNotarizationFinalize.includes("ref: ${{ steps.source.outputs.head_sha }}")) {
     failures.push("macOS notarization finalizer must not execute code from the source build run");

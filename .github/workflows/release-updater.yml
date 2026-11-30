@@ -4,21 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Immutable release tag to build and publish, for example v0.2.1.
+        description: Immutable release tag to build and publish, for example v0.4.0.
         required: true
         type: string
       publish_release:
-        description: Upload updater assets to the GitHub Release.
+        description: Create initial draft GitHub Release with verified updater assets.
         required: true
         default: false
         type: boolean
-      draft_release:
-        description: Create the GitHub Release as draft when publishing.
-        required: true
-        default: true
-        type: boolean
       prerelease:
-        description: Mark the GitHub Release as prerelease when publishing.
+        description: Mark the draft GitHub Release as prerelease when creating it.
         required: true
         default: false
         type: boolean
@@ -49,7 +44,15 @@ jobs:
       - name: Verify release tag and source version
         env:
           IMGCONVERT_RELEASE_TAG: ${{ inputs.tag }}
-        run: node scripts/verify-release-tag.mjs --tag="$IMGCONVERT_RELEASE_TAG"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          default_branch="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.default_branch')"
+          test "$GITHUB_REF" = "refs/heads/$default_branch" || {
+            echo "updater release must run from the default branch"
+            exit 1
+          }
+          node scripts/verify-release-tag.mjs --tag="$IMGCONVERT_RELEASE_TAG"
       - run: |
           scripts/ci-install-apt-packages.sh \
             build-essential \
@@ -135,7 +138,7 @@ jobs:
             apps/gpui/target/release/bundle/SHA256SUMS
 
   publish-release:
-    name: Publish GitHub Release assets
+    name: Create draft GitHub Release with updater assets
     if: ${{ inputs.publish_release }}
     needs: linux-updater
     runs-on: ubuntu-22.04
@@ -146,7 +149,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.tag }}
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -268,28 +271,58 @@ jobs:
           cargo +1.96.0 run --locked --quiet \
             --manifest-path tools/updater-signature-verifier/Cargo.toml \
             -- --bundle-root="$verifier_dir"
-      - name: Publish GitHub Release assets
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
-        with:
-          tag_name: ${{ inputs.tag }}
-          draft: ${{ inputs.draft_release }}
-          prerelease: ${{ inputs.prerelease }}
-          fail_on_unmatched_files: true
-          files: |
-            release-publish-assets/latest-v2.json
-            release-publish-assets/*.AppImage
-            release-publish-assets/*.AppImage.sig
-            release-publish-assets/SHA256SUMS
-      - name: Refresh merged GitHub Release checksums
+      - name: Record final updater release evidence
         env:
-          GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
-          checksum_assets='release-checksum-assets'
-          mkdir -p "$checksum_assets"
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$checksum_assets"
-          node scripts/refresh-github-release-checksums.mjs --assets-dir="$checksum_assets"
-          node scripts/refresh-github-release-checksums.mjs --assets-dir="$checksum_assets" --verify
-          gh release upload "$RELEASE_TAG" "$checksum_assets/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
+          rm release-publish-assets/updater-artifact.txt release-publish-assets/SHA256SUMS
+          test -s release-publish-assets/latest-v2.json
+          source_sha="$(git rev-parse HEAD)"
+          test "$source_sha" = "$(git rev-parse "$RELEASE_TAG^{commit}")" || {
+            echo "checked-out commit does not match $RELEASE_TAG" >&2
+            exit 1
+          }
+          extension_version="$(git show "$RELEASE_TAG:browser-extension/package.json" | jq -er '.version | strings')" || {
+            echo "missing browser-extension/package.json on $RELEASE_TAG; refusing to create incomplete GitHub Release draft" >&2
+            exit 1
+          }
+          node scripts/github-release-evidence.mjs \
+            --group=updater \
+            --assets-dir=release-publish-assets \
+            --release-tag="$RELEASE_TAG" \
+            --source-sha="$source_sha" \
+            --extension-version="$extension_version" \
+            --output-dir=release-evidence
+          cp release-evidence/release-evidence-updater.json release-publish-assets/
+          node scripts/refresh-github-release-checksums.mjs --assets-dir=release-publish-assets
+          node scripts/refresh-github-release-checksums.mjs --assets-dir=release-publish-assets --verify
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: imgconvert-release-evidence-updater-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
+          path: release-evidence/release-evidence-updater.json
+
+      - name: Create initial draft with verified updater assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Creation fails if the tag already has a Release. Never overwrite or
+          # rehash existing assets when rerunning the initial producer.
+          flags=()
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          gh release create "$RELEASE_TAG" release-publish-assets/* \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$RELEASE_TAG" \
+            --notes-file "docs/RELEASE_V${RELEASE_TAG#v}.md" "${flags[@]}"
+          mkdir release-checksum-assets
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir release-checksum-assets
+          node scripts/refresh-github-release-checksums.mjs --assets-dir=release-checksum-assets --verify
+          cmp release-publish-assets/SHA256SUMS release-checksum-assets/SHA256SUMS
+          test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" = true
