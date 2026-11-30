@@ -66,8 +66,18 @@ export function parsePngHeader(bytes: Uint8Array, sourceByteLength: number): Par
     const chunkDataStart = offset + 8;
     const chunkEnd = chunkDataStart + length + 4;
     if (chunkEnd > sourceByteLength) invalidContainer("PNG chunk exceeds the source file.");
-    requireBytes(bytes, offset, 12 + length, "PNG chunk");
     const type = ascii(bytes, offset + 4, offset + 8);
+    if (type === "IDAT") {
+      if (chunkEnd <= bytes.byteLength) {
+        const expectedCrc = readUint32BigEndian(bytes, chunkDataStart + length);
+        if (crc32(bytes.subarray(offset + 4, chunkDataStart + length)) !== expectedCrc) {
+          invalidContainer(`PNG ${type} CRC is invalid.`);
+        }
+      }
+      if (animation === "unknown") animation = "static";
+      break;
+    }
+    requireBytes(bytes, offset, 12 + length, "PNG chunk");
     const data = bytes.subarray(chunkDataStart, chunkDataStart + length);
     const expectedCrc = readUint32BigEndian(bytes, chunkDataStart + length);
     if (crc32(bytes.subarray(offset + 4, chunkDataStart + length)) !== expectedCrc) {
@@ -81,10 +91,6 @@ export function parsePngHeader(bytes: Uint8Array, sourceByteLength: number): Par
     if (type === "eXIf") exif = "present";
     if (type === "iTXt" && ascii(data, 0, Math.min(data.byteLength, 17)) === "XML:com.adobe.xmp") {
       xmp = "present";
-    }
-    if (type === "IDAT") {
-      if (animation === "unknown") animation = "static";
-      break;
     }
     if (type === "IEND") invalidContainer("PNG has no IDAT chunk before IEND.");
     offset = chunkEnd;

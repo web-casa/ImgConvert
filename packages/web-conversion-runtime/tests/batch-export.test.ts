@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-import { WEB_V1_DESKTOP_LIMITS, type ConversionSettings } from "@imgconvert/conversion-contract";
+import {
+  WEB_V1_DESKTOP_LIMITS,
+  createConversionFailure,
+  type ConversionSettings,
+} from "@imgconvert/conversion-contract";
 import { describe, expect, it } from "vitest";
 
 import {
   BATCH_FAILURE_MANIFEST_NAME,
   createBatchExportPlan,
+  fileNameWithCollisionSuffix,
+  isSafeBatchFileName,
   reserveUniqueBatchFileName,
   sanitizeBatchFileName,
   serializeFailureManifest,
@@ -78,6 +84,41 @@ describe("shared batch export planning", () => {
     expect(new TextEncoder().encode(serializeFailureManifest([])).byteLength).toBeLessThan(
       16 * 1024 * 1024,
     );
+  });
+
+  it("bounds multibyte export names and collision suffixes to 255 UTF-8 bytes without splitting code points", () => {
+    const encoder = new TextEncoder();
+    const longCjkPdfPage = `${"汉".repeat(82)}-page-001.png`;
+    expect(encoder.encode(longCjkPdfPage).byteLength).toBe(259);
+    const sanitized = sanitizeBatchFileName(longCjkPdfPage);
+    expect(encoder.encode(sanitized).byteLength).toBeLessThanOrEqual(255);
+    expect(isSafeBatchFileName(sanitized)).toBe(true);
+    expect(sanitized.endsWith(".png")).toBe(true);
+    expect(sanitized).not.toContain("\ufffd");
+
+    const collided = fileNameWithCollisionSuffix(sanitized, 2);
+    expect(encoder.encode(collided).byteLength).toBeLessThanOrEqual(255);
+    expect(isSafeBatchFileName(collided)).toBe(true);
+    expect(collided.endsWith(" (2).png")).toBe(true);
+  });
+
+  it("counts each failed PDF page only once even when conversionFailure mirrors the first page failure", async () => {
+    const okEntry = entry("good.png", result("good.png", "ok"));
+    const failedPdf = entry("slides.pdf");
+    failedPdf.conversionFailure = createConversionFailure("decode-failed", true);
+    failedPdf.pageFailures = [
+      { failure: createConversionFailure("decode-failed", true), pageNumber: 1 },
+      { failure: createConversionFailure("pixel-budget-exceeded", true), pageNumber: 2 },
+    ];
+    const plan = createBatchExportPlan([okEntry, failedPdf]);
+    expect(plan.failureCount).toBe(2);
+    const manifest = plan.artifacts.find(({ name }) => name === BATCH_FAILURE_MANIFEST_NAME);
+    const parsed = JSON.parse((await manifest?.blob.text()) ?? "{}");
+    expect(parsed.failedCount).toBe(2);
+    expect(parsed.failures).toEqual([
+      { code: "decode-failed", pageNumber: 1, sourceName: "slides.pdf" },
+      { code: "pixel-budget-exceeded", pageNumber: 2, sourceName: "slides.pdf" },
+    ]);
   });
 
   it("blocks a fallback archive before its estimate crosses the shared limit", () => {

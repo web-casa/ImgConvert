@@ -805,6 +805,7 @@ function checkBrowserExtensionReleaseAssetsFinalizeWorkflow() {
   for (const marker of [
     "contents: write",
     "runs-on: ubuntu-24.04",
+    'node-version: "24"',
     "timeout-minutes: 30",
     "persist-credentials: false",
     "github-release-assets-${{ inputs.release_tag }}",
@@ -830,6 +831,11 @@ function checkBrowserExtensionReleaseAssetsFinalizeWorkflow() {
   if (browserExtensionReleaseAssetsFinalize.includes("gh release upload")) {
     failures.push(
       "browser-extension-release-assets-finalize.yml must use append-github-release-assets.mjs instead of raw gh release upload",
+    );
+  }
+  if (browserExtensionReleaseAssetsFinalize.includes(".node-version")) {
+    failures.push(
+      "browser-extension-release-assets-finalize.yml must pin node-version explicitly instead of referencing untracked .node-version",
     );
   }
   if (browserExtensionReleaseAssetsFinalize.includes("git checkout --detach")) {

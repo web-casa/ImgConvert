@@ -244,7 +244,9 @@ async function clearQueue(page: Page): Promise<void> {
 }
 
 async function waitForOfflineTools(page: Page): Promise<void> {
-  await expect(page.getByText("Offline tools are ready")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("App shell cached for offline reopening")).toBeVisible({
+    timeout: 30_000,
+  });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 }
 

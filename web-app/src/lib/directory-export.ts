@@ -49,12 +49,17 @@ function isNotFoundError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "NotFoundError";
 }
 
+function isOccupiedByDirectoryError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "TypeMismatchError";
+}
+
 async function fileExists(directory: DirectoryHandle, name: string): Promise<boolean> {
   try {
     await directory.getFileHandle(name);
     return true;
   } catch (error) {
     if (isNotFoundError(error)) return false;
+    if (isOccupiedByDirectoryError(error)) return true;
     throw error;
   }
 }

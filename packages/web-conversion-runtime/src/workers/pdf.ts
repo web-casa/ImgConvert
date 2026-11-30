@@ -28,6 +28,36 @@ import { asRuntimeWorkerScope, isWorkerCommand, workerExceptionParams } from "..
 
 type PdfWorkerMessage = PdfConversionWorkerProgress | PdfConversionWorkerResult;
 
+export interface PdfWorkerOptions {
+  readonly cMapUrl?: string;
+}
+
+class WorkerBinaryDataFactory {
+  readonly #cMapUrl: string | undefined;
+
+  constructor(options: { readonly cMapUrl?: string | null }) {
+    this.#cMapUrl = options.cMapUrl ?? undefined;
+  }
+
+  async fetch(params: { readonly filename: string; readonly kind: string }): Promise<Uint8Array> {
+    if (params.kind !== "cMapUrl" || !this.#cMapUrl) {
+      throw new Error(`Unsupported PDF binary data request: ${params.kind}`);
+    }
+    if (!/^[A-Za-z0-9._-]+\.bcmap$/u.test(params.filename)) {
+      throw new Error(`Unsafe PDF CMap filename: ${params.filename}`);
+    }
+    const url = new URL(params.filename, this.#cMapUrl);
+    if (url.origin !== location.origin) {
+      throw new Error("PDF CMap URL must remain same-origin.");
+    }
+    const response = await fetch(url.href, { credentials: "same-origin" });
+    if (!response.ok) {
+      throw new Error(`Unable to load PDF CMap ${params.filename} (${response.status}).`);
+    }
+    return new Uint8Array(await response.arrayBuffer());
+  }
+}
+
 interface CanvasAndContext {
   canvas: OffscreenCanvas | null;
   context: OffscreenCanvasRenderingContext2D | null;
@@ -152,50 +182,55 @@ function loadedDocument(
   };
 }
 
-const pdfAdapter: PdfDocumentAdapter = {
-  async load(bytes, limits) {
-    const nativeWorker = new Worker(new URL(pdfWorkerUrl, location.href), { type: "module" });
-    const pdfWorker = PDFWorker.create({ port: nativeWorker });
-    const loadingTask = getDocument({
-      CanvasFactory: OffscreenCanvasFactory,
-      FilterFactory: NoDomFilterFactory,
-      canvasMaxAreaInBytes: limits.maxRuntimePixels * 4,
-      data: bytes,
-      disableAutoFetch: true,
-      disableFontFace: true,
-      disableRange: true,
-      disableStream: true,
-      enableHWA: false,
-      enableXfa: false,
-      isImageDecoderSupported: false,
-      isOffscreenCanvasSupported: true,
-      maxImageSize: limits.maxRuntimePixels,
-      stopAtErrors: true,
-      useSystemFonts: false,
-      useWasm: false,
-      useWorkerFetch: false,
-      worker: pdfWorker,
-    });
-    loadingTask.onPassword = (updatePassword: (password: string | Error) => void) => {
-      updatePassword(new PdfAdapterError("encrypted-pdf", "Password-protected PDF."));
-    };
-    try {
-      const pdf = await loadingTask.promise;
-      const javaScriptActions = await pdf.getJSActions();
-      const containsJavaScript = (javaScriptActions?.size ?? 0) > 0;
-      return loadedDocument(loadingTask, pdf, containsJavaScript, pdfWorker, nativeWorker);
-    } catch (error) {
+function createPdfAdapter(cMapUrl?: string): PdfDocumentAdapter {
+  const normalizedCMapUrl = cMapUrl ? (cMapUrl.endsWith("/") ? cMapUrl : `${cMapUrl}/`) : undefined;
+  return {
+    async load(bytes, limits) {
+      const nativeWorker = new Worker(new URL(pdfWorkerUrl, location.href), { type: "module" });
+      const pdfWorker = PDFWorker.create({ port: nativeWorker });
+      const loadingTask = getDocument({
+        BinaryDataFactory: WorkerBinaryDataFactory,
+        CanvasFactory: OffscreenCanvasFactory,
+        FilterFactory: NoDomFilterFactory,
+        canvasMaxAreaInBytes: limits.maxRuntimePixels * 4,
+        ...(normalizedCMapUrl ? { cMapPacked: true, cMapUrl: normalizedCMapUrl } : {}),
+        data: bytes,
+        disableAutoFetch: true,
+        disableFontFace: true,
+        disableRange: true,
+        disableStream: true,
+        enableHWA: false,
+        enableXfa: false,
+        isImageDecoderSupported: false,
+        isOffscreenCanvasSupported: true,
+        maxImageSize: limits.maxRuntimePixels,
+        stopAtErrors: true,
+        useSystemFonts: false,
+        useWasm: false,
+        useWorkerFetch: false,
+        worker: pdfWorker,
+      } as Parameters<typeof getDocument>[0]);
+      loadingTask.onPassword = (updatePassword: (password: string | Error) => void) => {
+        updatePassword(new PdfAdapterError("encrypted-pdf", "Password-protected PDF."));
+      };
       try {
-        await loadingTask.destroy();
-      } catch {
-        // Preserve the original document failure; the native worker is always terminated below.
+        const pdf = await loadingTask.promise;
+        const javaScriptActions = await pdf.getJSActions();
+        const containsJavaScript = (javaScriptActions?.size ?? 0) > 0;
+        return loadedDocument(loadingTask, pdf, containsJavaScript, pdfWorker, nativeWorker);
+      } catch (error) {
+        try {
+          await loadingTask.destroy();
+        } catch {
+          // Preserve the original document failure; the native worker is always terminated below.
+        }
+        pdfWorker.destroy();
+        nativeWorker.terminate();
+        throw mapLoadError(error);
       }
-      pdfWorker.destroy();
-      nativeWorker.terminate();
-      throw mapLoadError(error);
-    }
-  },
-};
+    },
+  };
+}
 
 function workerFailure(error: unknown): PdfConversionOutcome {
   return Object.freeze({
@@ -204,8 +239,9 @@ function workerFailure(error: unknown): PdfConversionOutcome {
   });
 }
 
-export function registerPdfWorker(workerGlobal: unknown): void {
+export function registerPdfWorker(workerGlobal: unknown, options: PdfWorkerOptions = {}): void {
   const workerScope = asRuntimeWorkerScope<PdfWorkerMessage>(workerGlobal);
+  const pdfAdapter = createPdfAdapter(options.cMapUrl);
   workerScope.addEventListener("message", (event) => {
     if (!isWorkerCommand(event.data, "convert-pdf", 1)) return;
     const command = event.data as PdfConversionWorkerCommand;

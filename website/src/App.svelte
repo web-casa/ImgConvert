@@ -118,7 +118,7 @@
           format: "DMG",
           links: [
             { label: "x64", assetPattern: /^ImgConvert_[^_]+_x64\.dmg$/ },
-            { label: "arm64", assetPattern: /^ImgConvert_[^_]+_aarch64\.dmg$/ },
+            { label: "arm64", assetPattern: /^ImgConvert_[^_]+_(?:arm64|aarch64)\.dmg$/ },
           ],
         },
       ],

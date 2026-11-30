@@ -222,9 +222,17 @@
   });
   const pdfSettingsError = $derived(pdfDpiError || pdfPageError);
 
+  function safeLocalStorage(): Storage | undefined {
+    try {
+      return window.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+
   function readPreference(key: string): string | null {
     try {
-      return localStorage.getItem(key);
+      return safeLocalStorage()?.getItem(key) ?? null;
     } catch {
       return null;
     }
@@ -232,7 +240,7 @@
 
   function savePreference(key: string, value: string): void {
     try {
-      localStorage.setItem(key, value);
+      safeLocalStorage()?.setItem(key, value);
     } catch {
       // Preferences remain session-only when browser storage is unavailable.
     }
@@ -501,7 +509,8 @@
     localDataClearing = true;
     localDataClearError = false;
     conversionPersistenceBlocked = true;
-    const preferencesCleared = clearWebPreferences(localStorage);
+    const storage = safeLocalStorage();
+    const preferencesCleared = storage ? clearWebPreferences(storage) : true;
     applyDefaultPreferences();
     try {
       if ("caches" in window) await clearImgConvertOfflineCaches(window.caches);
@@ -1007,7 +1016,10 @@
         : matchMedia("(prefers-color-scheme: dark)").matches
           ? "dark"
           : "light";
-    const savedConversionPreferences = loadWebConversionPreferences(localStorage);
+    const storage = safeLocalStorage();
+    const savedConversionPreferences = storage
+      ? loadWebConversionPreferences(storage)
+      : DEFAULT_WEB_CONVERSION_PREFERENCES;
     outputFormat = savedConversionPreferences.outputFormat;
     lossless = savedConversionPreferences.lossless;
     quality = savedConversionPreferences.quality;
@@ -1114,7 +1126,8 @@
       }
       conversionPersistenceBlocked = false;
     }
-    saveWebConversionPreferences(localStorage, preferences);
+    const storage = safeLocalStorage();
+    if (storage) saveWebConversionPreferences(storage, preferences);
   });
 </script>
 

@@ -269,6 +269,10 @@ async function assertConvertDocument(distributionRoot, convertRoot) {
     );
     invariant(!eagerEnginePattern.test(url), `engine must remain lazy-loaded: ${url}`);
   }
+  await assertRegularFile(
+    resolve(convertRoot, "cmaps/UniJIS-UCS2-H.bcmap"),
+    "/convert/cmaps/UniJIS-UCS2-H.bcmap",
+  );
 }
 
 export async function checkWebRelease(repositoryRoot) {
