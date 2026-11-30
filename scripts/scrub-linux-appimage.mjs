@@ -5,8 +5,8 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
-  mkdtempSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   rmSync,
   statSync,
@@ -16,90 +16,42 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+import {
+  ensureAppImageTool,
+  isForbiddenAppImageLibrary,
+  linuxArchDescriptor,
+} from "./linux-packaging-tools.mjs";
 
-const options = {
-  profile: "release",
-  target: "",
-};
+const scriptPath = fileURLToPath(import.meta.url);
+const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 
-const deniedAppImageLibraries = new Set(["libgcrypt.so.20"]);
-
-for (const arg of process.argv.slice(2)) {
-  if (arg === "--") {
-    continue;
-  } else if (arg.startsWith("--profile=")) {
-    options.profile = arg.slice("--profile=".length);
-  } else if (arg.startsWith("--target=")) {
-    options.target = arg.slice("--target=".length);
-  } else {
-    fail(`unknown argument: ${arg}`);
-  }
-}
-
-if (!["debug", "release"].includes(options.profile)) {
-  fail(`unsupported profile: ${options.profile}`);
-}
-
-const appImageDir = bundleDir("appimage");
-const appDir = path.join(appImageDir, "ImgConvert.AppDir");
-const artifacts = collectFiles(appImageDir)
-  .filter((file) => file.endsWith(".AppImage"))
-  .sort((left, right) => statSync(right).mtimeMs - statSync(left).mtimeMs);
-
-if (!existsSync(appDir)) {
-  fail(`missing AppDir: ${path.relative(repoRoot, appDir)}`);
-}
-if (artifacts.length === 0) {
-  fail(`missing AppImage artifact under ${path.relative(repoRoot, appImageDir)}`);
-}
-if (artifacts.length > 1) {
-  fail(
-    `expected one AppImage artifact under ${path.relative(repoRoot, appImageDir)}, found ${artifacts.length}`,
-  );
-}
-
-const removed = scrubAppDir(appDir);
-if (removed.length === 0) {
-  console.log("AppImage AppDir scrub: no denied libraries found.");
-} else {
-  console.log(`AppImage AppDir scrub removed: ${removed.join(", ")}`);
-}
-
-injectAppStreamMetadata(appDir);
-normalizeLauncherPermissions(appDir);
-repackAppImage(appDir, artifacts[0]);
-
-function bundleDir(bundle) {
-  const parts = ["apps", "gpui", "target"];
-  if (options.target) {
-    parts.push(options.target);
-  }
-  parts.push(options.profile, "bundle", bundle);
-  return path.join(repoRoot, ...parts);
-}
-
-function scrubAppDir(root) {
-  const libDir = path.join(root, "usr", "lib");
-  if (!existsSync(libDir)) {
-    return [];
-  }
-
+export function scrubAppDirLibraries(root) {
   const removed = [];
-  for (const entry of readdirSync(libDir, { withFileTypes: true })) {
-    if (!entry.isFile() && !entry.isSymbolicLink()) {
+  for (const libSubdir of ["usr/lib", "usr/lib64"]) {
+    const libRoot = path.join(root, libSubdir);
+    if (!existsSync(libRoot)) {
       continue;
     }
-    if (!deniedAppImageLibraries.has(entry.name)) {
-      continue;
-    }
-    rmSync(path.join(libDir, entry.name), { force: true });
-    removed.push(entry.name);
+    walkAndScrub(libRoot, root, removed);
   }
-  return removed;
+  return removed.sort();
 }
 
-function injectAppStreamMetadata(root) {
+function walkAndScrub(dir, appDirRoot, removed) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkAndScrub(entryPath, appDirRoot, removed);
+      continue;
+    }
+    if ((entry.isFile() || entry.isSymbolicLink()) && isForbiddenAppImageLibrary(entry.name)) {
+      rmSync(entryPath, { force: true });
+      removed.push(path.relative(appDirRoot, entryPath));
+    }
+  }
+}
+
+export function injectAppStreamMetadata(root) {
   const source = path.join(
     repoRoot,
     "packaging",
@@ -107,9 +59,8 @@ function injectAppStreamMetadata(root) {
     "com.ivmm.imgconvert.metainfo.xml",
   );
   if (!existsSync(source)) {
-    fail(`missing AppImage AppStream metadata: ${path.relative(repoRoot, source)}`);
+    throw new Error(`missing AppImage AppStream metadata: ${path.relative(repoRoot, source)}`);
   }
-
   const destination = path.join(
     root,
     "usr",
@@ -119,138 +70,115 @@ function injectAppStreamMetadata(root) {
   );
   mkdirSync(path.dirname(destination), { recursive: true });
   copyFileSync(source, destination);
-  console.log(`AppImage AppStream metadata injected: ${path.relative(repoRoot, source)}`);
+  return destination;
 }
 
-function normalizeLauncherPermissions(root) {
-  for (const relative of ["AppRun", "AppRun.wrapped", path.join("usr", "bin", "imgconvert")]) {
+export function normalizeLauncherPermissions(root) {
+  for (const relative of ["AppRun", path.join("usr", "bin", "imgconvert")]) {
     const launcher = path.join(root, relative);
     if (!existsSync(launcher)) {
-      fail(`missing AppImage launcher: ${path.relative(repoRoot, launcher)}`);
+      throw new Error(`missing AppImage launcher: ${path.relative(repoRoot, launcher)}`);
     }
     chmodSync(launcher, 0o755);
   }
-  console.log("AppImage launcher permissions normalized to 0755.");
 }
 
-function repackAppImage(root, artifact) {
-  const plugin = resolveAppImagePlugin();
-  const tempDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-appimage-repack-"));
+export async function packAppImage({ appDir, outputArtifact, archOrTarget = "" }) {
+  const arch = linuxArchDescriptor(archOrTarget);
+  const removed = scrubAppDirLibraries(appDir);
+  if (removed.length === 0) {
+    console.log("AppImage AppDir scrub: no forbidden host libraries found.");
+  } else {
+    console.log(`AppImage AppDir scrub removed: ${removed.join(", ")}`);
+  }
+
+  injectAppStreamMetadata(appDir);
+  normalizeLauncherPermissions(appDir);
+
+  const appImageTool = await ensureAppImageTool(arch.appImageToolArch);
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-appimage-pack-"));
   const appDirCopy = path.join(tempDir, "ImgConvert.AppDir");
-  const outputName = `ImgConvert-${appImageArch(artifact)}.AppImage`;
-  const outputPath = path.join(tempDir, outputName);
-  let repackError;
+  const stagedOutput = path.join(tempDir, path.basename(outputArtifact));
 
   try {
-    copyDir(root, appDirCopy);
-    chmodSync(plugin, statSync(plugin).mode | 0o111);
-
-    const result = spawnSync(plugin, [`--appdir=${appDirCopy}`], {
+    cpSync(appDir, appDirCopy, {
+      dereference: false,
+      force: true,
+      recursive: true,
+      verbatimSymlinks: true,
+    });
+    const result = spawnSync(appImageTool, ["--no-appstream", appDirCopy, stagedOutput], {
       cwd: tempDir,
       encoding: "utf8",
       env: {
         ...process.env,
-        ARCH: appImageArch(artifact),
+        APPIMAGE_EXTRACT_AND_RUN: "1",
+        ARCH: arch.appImageToolArch,
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
-
     if (result.status !== 0) {
       process.stdout.write(result.stdout);
       process.stderr.write(result.stderr);
-      throw new Error(`linuxdeploy appimage plugin failed with exit code ${result.status}`);
+      throw new Error(`appimagetool failed with exit code ${result.status}`);
     }
-    if (!existsSync(outputPath)) {
-      process.stdout.write(result.stdout);
-      process.stderr.write(result.stderr);
-      throw new Error(`linuxdeploy appimage plugin did not create ${outputName}`);
+    if (!existsSync(stagedOutput) || statSync(stagedOutput).size <= 0) {
+      throw new Error(`appimagetool did not produce ${path.basename(outputArtifact)}`);
     }
-
-    copyFileSync(outputPath, artifact);
-    rmSync(outputPath, { force: true });
-    chmodSync(artifact, statSync(artifact).mode | 0o111);
-    console.log(`AppImage repacked: ${path.relative(repoRoot, artifact)}`);
-  } catch (error) {
-    repackError = error;
+    mkdirSync(path.dirname(outputArtifact), { recursive: true });
+    copyFileSync(stagedOutput, outputArtifact);
+    chmodSync(outputArtifact, 0o755);
+    console.log(`AppImage packed: ${path.relative(repoRoot, outputArtifact)}`);
   } finally {
     rmSync(tempDir, { force: true, recursive: true });
   }
-
-  if (repackError) {
-    fail(repackError instanceof Error ? repackError.message : String(repackError));
-  }
 }
 
-function resolveAppImagePlugin() {
-  const configured = process.env.IMGCONVERT_APPIMAGE_PLUGIN?.trim();
-  const candidates = [
-    configured,
-    path.join(os.homedir(), ".cache", "tauri", "linuxdeploy-plugin-appimage.AppImage"),
-  ].filter(Boolean);
-
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) {
-      return candidate;
+if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+  try {
+    const options = { profile: "release", target: "", output: "" };
+    for (const arg of process.argv.slice(2)) {
+      if (arg === "--") continue;
+      if (arg.startsWith("--profile=")) {
+        options.profile = arg.slice("--profile=".length);
+      } else if (arg.startsWith("--target=")) {
+        options.target = arg.slice("--target=".length);
+      } else if (arg.startsWith("--output=")) {
+        options.output = path.resolve(repoRoot, arg.slice("--output=".length));
+      } else {
+        throw new Error(`unknown argument: ${arg}`);
+      }
     }
-  }
-
-  fail(
-    "linuxdeploy-plugin-appimage.AppImage was not found; run Tauri AppImage build once or set IMGCONVERT_APPIMAGE_PLUGIN",
-  );
-}
-
-function appImageArch(artifact) {
-  const basename = path.basename(artifact).toLowerCase();
-  if (basename.includes("aarch64") || basename.includes("arm64")) {
-    return "aarch64";
-  }
-  if (basename.includes("x86_64") || basename.includes("amd64")) {
-    return "x86_64";
-  }
-
-  const uname = spawnSync("uname", ["-m"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  if (uname.status === 0) {
-    const arch = uname.stdout.trim();
-    if (arch === "aarch64" || arch === "x86_64") {
-      return arch;
+    if (!["debug", "release"].includes(options.profile)) {
+      throw new Error(`unsupported profile: ${options.profile}`);
     }
-  }
-
-  if (process.arch === "arm64") {
-    return "aarch64";
-  }
-  if (process.arch === "x64") {
-    return "x86_64";
-  }
-  fail(`unsupported AppImage architecture for ${path.relative(repoRoot, artifact)}`);
-}
-
-function collectFiles(dir) {
-  if (!existsSync(dir)) {
-    return [];
-  }
-  const files = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const entryPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...collectFiles(entryPath));
-    } else if (entry.isFile()) {
-      files.push(entryPath);
+    const parts = ["apps", "gpui", "target"];
+    if (options.target) parts.push(options.target);
+    parts.push(options.profile, "bundle", "appimage");
+    const appImageDir = path.join(repoRoot, ...parts);
+    const appDir = path.join(appImageDir, "ImgConvert.AppDir");
+    if (!existsSync(appDir)) {
+      throw new Error(`missing AppDir: ${path.relative(repoRoot, appDir)}`);
     }
+    let outputArtifact = options.output;
+    if (!outputArtifact) {
+      const artifacts = readdirSync(appImageDir)
+        .filter((name) => name.endsWith(".AppImage"))
+        .map((name) => path.join(appImageDir, name));
+      if (artifacts.length !== 1) {
+        throw new Error(
+          `expected one AppImage under ${path.relative(repoRoot, appImageDir)} or pass --output=<path>`,
+        );
+      }
+      outputArtifact = artifacts[0];
+    }
+    await packAppImage({
+      appDir,
+      outputArtifact,
+      archOrTarget: options.target || outputArtifact,
+    });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
   }
-  return files;
-}
-
-function copyDir(source, destination) {
-  cpSync(source, destination, {
-    dereference: false,
-    force: true,
-    recursive: true,
-    verbatimSymlinks: true,
-  });
-}
-
-function fail(message) {
-  console.error(message);
-  process.exit(1);
 }

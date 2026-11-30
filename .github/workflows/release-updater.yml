@@ -97,24 +97,22 @@ jobs:
       - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm run release:platform:check
-      - name: Gate until GPUI Linux AppImage updater lands in Batch 4
-        run: |
-          echo "GPUI Linux AppImage updater packaging and latest-v2.json manifest generation are scheduled for Route 1 Batch 4; refusing to publish incomplete updater assets." >&2
-          exit 1
       - name: Build signed updater AppImage
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          IMGCONVERT_UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
           TAURI_UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
-          TAURI_UPDATER_ENDPOINTS: '["https://github.com/${{ github.repository }}/releases/latest/download/latest-v2.json"]'
+          IMGCONVERT_UPDATER_ENDPOINT: https://github.com/${{ github.repository }}/releases/latest/download/latest-v2.json
+          IMGCONVERT_UPDATER_ARTIFACT_BASE_URL: https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}
+          TAURI_UPDATER_ARTIFACT_BASE_URL: https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}
         run: pnpm run release:linux:updater
       - name: Cryptographically verify updater signatures
         env:
+          IMGCONVERT_UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
           TAURI_UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
         run: pnpm run release:updater:signature:verify
       - name: Generate latest-v2.json
-        env:
-          TAURI_UPDATER_ARTIFACT_BASE_URL: https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}
         run: node scripts/gpui-updater-manifest.mjs target/updater/input.json target/updater/latest-v2.json
       - name: Prepare AppImageHub canonical asset
         run: pnpm run release:appimagehub:prepare
@@ -122,15 +120,38 @@ jobs:
         run: pnpm run release:aur:prepare
       - name: Verify AUR metadata with Arch makepkg
         run: pnpm run release:aur:verify:docker
-      - name: Updater AppImage runtime smoke
+      - name: Updater AppImage runtime and Vulkan probe smoke
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-          IMGCONVERT_PACKAGE_CONVERT_SMOKE: "1"
+        shell: bash
         run: |
+          set -euo pipefail
           appimage="$(find apps/gpui/target/release/bundle/appimage -maxdepth 1 -type f -name '*.AppImage' | head -n 1)"
           test -n "$appimage"
           chmod +x "$appimage"
-          "$appimage"
+          probe_out="$(IMGCONVERT_VULKAN_PROBE_ONLY=1 "$appimage")" || probe_rc=$?
+          probe_rc="${probe_rc:-0}"
+          echo "Updater AppImage Vulkan probe (exit=$probe_rc): $probe_out"
+          case "$probe_out" in
+            "imgconvert vulkan probe: hardware "*|"imgconvert vulkan probe: software "*|"imgconvert vulkan probe: unavailable "*) ;;
+            *) echo "unexpected Vulkan probe output: $probe_out" >&2; exit 1 ;;
+          esac
+          if [ "$probe_rc" != "0" ] && [ "$probe_rc" != "71" ]; then
+            echo "unexpected Vulkan probe exit code: $probe_rc" >&2
+            exit 1
+          fi
+          smoke_dir="$(mktemp -d)"
+          trap 'rm -rf "$smoke_dir"' EXIT
+          smoke_out="$(IMGCONVERT_DISABLE_EXTERNAL_CODECS=1 \
+            IMGCONVERT_PACKAGE_CONVERT_SMOKE=1 \
+            IMGCONVERT_PACKAGE_CONVERT_SMOKE_FORMATS=jpeg,webp,png,avif \
+            IMGCONVERT_PACKAGE_CONVERT_SMOKE_DIR="$smoke_dir" \
+            "$appimage")"
+          echo "$smoke_out"
+          printf '%s\n' "$smoke_out" | grep -Fq "imgconvert package conversion smoke passed: jpeg,webp,png,avif"
+          for ext in jpg webp png avif; do
+            test -s "$smoke_dir/smoke.$ext"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: imgconvert-updater-linux-${{ inputs.tag }}

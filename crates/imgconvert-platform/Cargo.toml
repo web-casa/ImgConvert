@@ -10,7 +10,8 @@ publish = false
 # Exposes the manifest parser to cargo-fuzz and corpus replay. Never enabled in app builds.
 fuzzing = []
 clipboard = ["dep:arboard"]
-update-guard = ["dep:ash", "dep:os_info"]
+vulkan-probe = ["dep:ash"]
+update-guard = ["vulkan-probe", "dep:os_info"]
 
 [dependencies]
 imgconvert-core = { path = "../imgconvert-core" }

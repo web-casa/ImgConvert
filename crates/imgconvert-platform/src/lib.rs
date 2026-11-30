@@ -24,3 +24,6 @@ pub mod workflow_presets;
 
 #[cfg(feature = "update-guard")]
 pub mod update_policy;
+
+#[cfg(feature = "vulkan-probe")]
+pub mod vulkan_probe;

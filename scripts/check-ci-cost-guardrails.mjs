@@ -290,14 +290,23 @@ function checkLinuxReleaseWorkflow() {
   }
   for (const marker of [
     "fetch-depth: 0",
+    "persist-credentials: false",
     "github.event_name == 'push'",
     "github.ref_name",
     "verify-release-tag.mjs",
     "IMGCONVERT_RELEASE_TAG",
+    "cargo +1.96.0 install cargo-deb --version 3.8.0 --locked",
+    "cargo +1.96.0 install cargo-generate-rpm --version 0.21.1 --locked",
+    "pnpm run release:linux",
+    "pnpm run release:linux:verify",
+    "pnpm run release:linux:checksums",
   ]) {
     if (!linuxRelease.includes(marker)) {
-      failures.push(`release-linux.yml must verify pushed release tags: ${marker}`);
+      failures.push(`release-linux.yml missing required packaging marker: ${marker}`);
     }
+  }
+  if (linuxRelease.includes("Gate until GPUI Linux packaging lands")) {
+    failures.push("release-linux.yml must not retain the removed Batch 4 placeholder gate");
   }
 }
 
@@ -423,12 +432,18 @@ function checkUpdaterReleaseWorkflow() {
     for (const marker of [
       "updater release must run from the default branch",
       "source_sha: ${{ steps.verify_tag.outputs.source_sha }}",
+      "IMGCONVERT_UPDATER_ENDPOINT:",
+      "IMGCONVERT_UPDATER_PUBKEY:",
+      "IMGCONVERT_VULKAN_PROBE_ONLY=1",
       "Cryptographically verify updater signatures",
       "pnpm run release:updater:signature:verify",
     ]) {
       if (!buildJob.includes(marker)) {
         failures.push(`release-updater.yml build job missing required marker: ${marker}`);
       }
+    }
+    if (buildJob.includes("Gate until GPUI Linux AppImage updater lands")) {
+      failures.push("release-updater.yml must not retain the removed Batch 4 placeholder gate");
     }
   }
   if (!publishJob) {
@@ -491,9 +506,17 @@ function checkSnapStoreReleaseWorkflow() {
     "SNAP_STORE_LOGIN",
     "inputs.publish_snap",
     "retention-days: 7",
+    "IMGCONVERT_VULKAN_PROBE_ONLY=1",
+    "IMGCONVERT_PACKAGE_CONVERT_SMOKE_DIR=",
+    "imgconvert package conversion smoke passed: jpeg,webp,png,avif",
   ]) {
     if (!snapStoreRelease.includes(marker)) {
       failures.push(`snap-store-release.yml missing marker: ${marker}`);
+    }
+  }
+  for (const forbidden of ['test "$code" = 124', "WEBKIT_DISABLE_COMPOSITING_MODE"]) {
+    if (snapStoreRelease.includes(forbidden)) {
+      failures.push(`snap-store-release.yml must not retain ${forbidden}`);
     }
   }
   if (!snapStoreRelease.includes("ubuntu-24.04-arm")) {

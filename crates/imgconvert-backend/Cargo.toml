@@ -9,6 +9,7 @@ publish = false
 [features]
 clipboard = ["imgconvert-platform/clipboard"]
 fuzzing = ["dep:tempfile", "imgconvert-platform/fuzzing"]
+vulkan-probe = ["imgconvert-platform/vulkan-probe"]
 
 [dependencies]
 imgconvert-core = { path = "../imgconvert-core" }

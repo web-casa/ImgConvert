@@ -128,8 +128,9 @@ function dockerSmokeScript(artifact) {
       "set -e",
       aptMirror,
       `${aptGet} update`,
-      `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends xvfb`,
+      `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends xvfb mesa-vulkan-drivers`,
       `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends ${quoteShell(artifact)}`,
+      vulkanProbeSmokeCommand("imgconvert"),
       launch,
       convertSmoke,
     ].join("; ");
@@ -137,8 +138,9 @@ function dockerSmokeScript(artifact) {
   if (options.bundle === "rpm") {
     return [
       "set -e",
-      "dnf -y --setopt=install_weak_deps=False install xorg-x11-server-Xvfb",
+      "dnf -y --setopt=install_weak_deps=False install xorg-x11-server-Xvfb mesa-vulkan-drivers",
       `dnf -y --setopt=install_weak_deps=False install ${quoteShell(artifact)}`,
+      vulkanProbeSmokeCommand("imgconvert"),
       launch,
       convertSmoke,
     ].join("; ");
@@ -147,10 +149,10 @@ function dockerSmokeScript(artifact) {
     "set -e",
     aptMirror,
     `${aptGet} update`,
-    `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends xvfb libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1`,
-    `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends libasound2t64 || DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends libasound2`,
+    `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends xvfb libvulkan1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libwayland-client0 mesa-vulkan-drivers`,
     `cp ${quoteShell(artifact)} ${quoteShell(appimageRuntimeArtifact)}`,
     `chmod +x ${quoteShell(appimageRuntimeArtifact)}`,
+    vulkanProbeSmokeCommand(appimageRuntimeArtifact),
     launch,
     convertSmoke,
   ].join("; ");
@@ -220,22 +222,40 @@ function runConversionSmoke(command) {
   }
 }
 
+function vulkanProbeSmokeCommand(command) {
+  const quoted = command.includes("/") ? quoteShell(command) : command;
+  const appimageEnv = options.bundle === "appimage" ? "APPIMAGE_EXTRACT_AND_RUN=1 " : "";
+  return [
+    `probe_out="$(env ${appimageEnv}IMGCONVERT_VULKAN_PROBE_ONLY=1 ${quoted})"`,
+    'echo "$probe_out"',
+    'case "$probe_out" in "imgconvert vulkan probe: hardware "*|"imgconvert vulkan probe: software "*) ;; *) echo "unexpected Vulkan probe output: $probe_out" >&2; exit 1 ;; esac',
+  ].join("; ");
+}
+
 function conversionSmokeCommand(command) {
   const quoted = command.includes("/") ? quoteShell(command) : command;
   const env = [
     "IMGCONVERT_DISABLE_EXTERNAL_CODECS=1",
     "IMGCONVERT_PACKAGE_CONVERT_SMOKE=1",
     "IMGCONVERT_PACKAGE_CONVERT_SMOKE_FORMATS=jpeg,webp,png,avif",
+    'IMGCONVERT_PACKAGE_CONVERT_SMOKE_DIR="$smoke_dir"',
     ...(options.bundle === "appimage" ? ["APPIMAGE_EXTRACT_AND_RUN=1"] : []),
   ].join(" ");
-  return `env ${env} ${quoted}`;
+  return [
+    'smoke_dir="$(mktemp -d /tmp/imgconvert-smoke-XXXXXX)"',
+    `smoke_out="$(env ${env} ${quoted})"`,
+    'echo "$smoke_out"',
+    'printf "%s" "$smoke_out" | grep -Fq "imgconvert package conversion smoke passed: jpeg,webp,png,avif"',
+    'for ext in jpg webp png avif; do test -s "$smoke_dir/smoke.$ext"; done',
+    'rm -rf "$smoke_dir"',
+  ].join("; ");
 }
 
 function launchCommand(command) {
   const quoted = command.includes("/") ? quoteShell(command) : command;
   const env = [
+    "CI=true",
     "IMGCONVERT_DISABLE_EXTERNAL_CODECS=1",
-    "WEBKIT_DISABLE_COMPOSITING_MODE=1",
     ...(options.bundle === "appimage" ? ["APPIMAGE_EXTRACT_AND_RUN=1"] : []),
   ].join(" ");
   return [
