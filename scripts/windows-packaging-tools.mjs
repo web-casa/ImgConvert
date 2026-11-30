@@ -388,6 +388,11 @@ export function renderNativeWixTemplate(template, vars) {
     (_, body) => resourceIds.map((id) => body.replaceAll("{{resource_file_id}}", id)).join(""),
   );
 
+  // Match Handlebars escape semantics (`\\{{expr}}` emits a literal `\` before
+  // evaluating `{{expr}}`, whereas single `\{{expr}}` suppresses interpolation)
+  // so the native WiX fallback produces single-backslash registry paths.
+  rendered = rendered.replace(/\\\\(?=\{\{)/gu, "\\");
+
   const scalarReplacements = {
     product_name: vars.product_name ?? WINDOWS_PRODUCT_NAME,
     manufacturer: vars.manufacturer ?? WINDOWS_PUBLISHER,

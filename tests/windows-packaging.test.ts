@@ -46,6 +46,7 @@ const installerSmokeModule = await import("../scripts/smoke-windows-installers.m
 const {
   buildAddRemoveEntryCountScript,
   decodeMsiLogBuffer,
+  summarizeMsiFailureLog,
   verifyMsiDowngradeBlocked,
   verifySettingsPathsSmokeReport,
 } = installerSmokeModule;
@@ -145,6 +146,10 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     expect(mainWxs).not.toContain("WVRTINSTALLED");
     expect(mainWxs).not.toContain("MicrosoftEdgeWebview2");
     expect(mainWxs).not.toContain("EdgeUpdate");
+    // In cargo-packager's Handlebars engine, single `\{{var}}` escapes the mustache
+    // without emitting a backslash, corrupting HKLM/HKCU registry paths. Every
+    // backslash before `{{` must be doubled (`\\{{`).
+    expect(mainWxs).not.toMatch(/(?<!\\)\\\{\{/u);
 
     const staged = stageWixTemplateWithVersionRank(mainWxs, "0.4.0-alpha.1");
     expect(staged).not.toContain("@@IMGCONVERT_VERSION_RANK@@");
@@ -165,6 +170,8 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     expect(rendered).not.toMatch(/\{\{[^}]+\}\}/u);
     expect(rendered).toContain('Version="0.4.0.1"');
     expect(rendered).toContain('UpgradeCode="ba075ad0-d952-596d-89cd-74db50d2c403"');
+    expect(rendered).toContain('Key="Software\\ImgConvert contributors\\ImgConvert"');
+    expect(rendered).not.toContain('Key="Software\\\\');
 
     const enWxl = readFileSync("packaging/windows/wix/en-US.wxl", "utf8");
     const zhWxl = readFileSync("packaging/windows/wix/zh-CN.wxl", "utf8");
@@ -251,8 +258,21 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       ],
       summaryTemplate: "x64;1033",
       authenticodeStatus: "NotSigned",
+      registryKeys: [`Software\\${WINDOWS_PUBLISHER}\\${WINDOWS_PRODUCT_NAME}`],
+      regLocatorKeys: [`Software\\${WINDOWS_PUBLISHER}\\${WINDOWS_PRODUCT_NAME}`],
     };
     expect(validateMsiInspectionRecord(validRecord, expectedX64)).toEqual([]);
+
+    // Unrendered Handlebars registry keys (e.g. from single-backslash `\{{`) must fail immediately.
+    const brokenRegistryFailures = validateMsiInspectionRecord(
+      {
+        ...validRecord,
+        registryKeys: ["Software{{manufacturer}}{{product_name}}"],
+        regLocatorKeys: ["Software{{manufacturer}}{{product_name}}"],
+      },
+      expectedX64,
+    );
+    expect(brokenRegistryFailures.length).toBeGreaterThanOrEqual(4);
 
     const expectedArm64Zh = inferMsiExpectationsFromFilename(
       "ImgConvert_0.4.0-alpha.1_arm64_zh-CN.msi",
@@ -319,6 +339,22 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
         logText: "A newer version of ImgConvert is already installed.",
       }),
     ).toEqual([]);
+    expect(
+      verifyMsiDowngradeBlocked({
+        status: 1603,
+        error: null,
+        logText: "已安装更新版本的 ImgConvert，无法降级安装。",
+      }),
+    ).toEqual([]);
+    expect(
+      summarizeMsiFailureLog(
+        [
+          "Action start 17:30:36: WriteRegistryValues.",
+          "Error 1406. Could not write value VersionRank to key \\Software{{manufacturer}}{{product_name}}.",
+          "Action ended 17:30:37: WriteRegistryValues. Return value 3.",
+        ].join("\r\n"),
+      ),
+    ).toContain("Error 1406");
     // Non-zero exit without downgrade evidence or wrong exit code (e.g. 1618 busy) must fail.
     expect(
       verifyMsiDowngradeBlocked({

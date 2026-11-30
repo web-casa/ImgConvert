@@ -171,6 +171,27 @@ export function decodeMsiLogBuffer(buffer) {
   return buffer.toString("utf8");
 }
 
+export function summarizeMsiFailureLog(logText) {
+  const lines = String(logText ?? "")
+    .split(/\r?\n/u)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim().length > 0);
+  if (lines.length === 0) {
+    return "";
+  }
+  const highlighted = lines.filter((line) =>
+    /Error \d+|Return value 3|MainEngineThread|LaunchConditions|WriteRegistryValues|Installation success or error status|Product: .* -- Error/iu.test(
+      line,
+    ),
+  );
+  const sections = [];
+  if (highlighted.length > 0) {
+    sections.push(`MSI error lines:\n${highlighted.slice(-30).join("\n")}`);
+  }
+  sections.push(`MSI log tail:\n${lines.slice(-25).join("\n")}`);
+  return sections.join("\n\n");
+}
+
 export function verifyMsiDowngradeBlocked({ status, error, logText }) {
   const failures = [];
   if (error) {
@@ -192,7 +213,7 @@ export function verifyMsiDowngradeBlocked({ status, error, logText }) {
   const guardMatched =
     /WIX_DOWNGRADE_DETECTED/iu.test(text) ||
     /A newer version of ImgConvert is already installed/iu.test(text) ||
-    /已安装更高版本的\s*ImgConvert/iu.test(text) ||
+    /已安装(?:更高|更新)版本的\s*ImgConvert/iu.test(text) ||
     (/INSTALLED_VERSION_RANK/iu.test(text) && /LaunchConditions/iu.test(text));
   if (!guardMatched) {
     failures.push(
@@ -322,6 +343,7 @@ function smokeMsiInstaller(installer) {
     "msiexec.exe",
     ["/i", installer, "/qn", "/norestart", "/L*v", log],
     `install MSI ${path.basename(installer)}`,
+    { msiLogPath: log },
   );
   const executable = findInstalledExecutable(roots);
   verifyInstalledExecutableArchitecture(executable, "MSI");
@@ -329,7 +351,16 @@ function smokeMsiInstaller(installer) {
   runInstalledSmoke(executable, "msi");
   runInstalledSettingsPathsSmoke(executable, `msi-${path.basename(installer)}`);
   if (!options.keepInstalled) {
-    run("msiexec.exe", ["/x", installer, "/qn", "/norestart"], "uninstall MSI smoke package");
+    const uninstallLog = path.join(
+      requiredTmpRoot(),
+      `msi-uninstall-${path.basename(installer)}.log`,
+    );
+    run(
+      "msiexec.exe",
+      ["/x", installer, "/qn", "/norestart", "/L*v", uninstallLog],
+      "uninstall MSI smoke package",
+      { msiLogPath: uninstallLog },
+    );
     assertNoInstalledExecutable(roots, "MSI uninstall");
   }
 }
@@ -377,6 +408,7 @@ function smokeMsiUpgradeInPlace(oldMsi, newMsi) {
       "msiexec.exe",
       ["/i", oldMsi, "/qn", "/norestart", "/L*v", oldLog],
       `install baseline MSI ${path.basename(oldMsi)}`,
+      { msiLogPath: oldLog },
     );
     assertSingleAddRemoveEntry("baseline MSI install");
 
@@ -384,6 +416,7 @@ function smokeMsiUpgradeInPlace(oldMsi, newMsi) {
       "msiexec.exe",
       ["/i", newMsi, "/qn", "/norestart", "/L*v", newLog],
       `upgrade in place to ${path.basename(newMsi)}`,
+      { msiLogPath: newLog },
     );
     const executable = findInstalledExecutable(roots);
     verifyInstalledExecutableArchitecture(executable, "MSI upgraded");
@@ -713,6 +746,12 @@ function run(command, args, label, options = {}) {
     fail(`${label} failed to start: ${result.error.message}`);
   }
   if (result.status !== 0) {
+    if (options.msiLogPath && existsSync(options.msiLogPath)) {
+      const summary = summarizeMsiFailureLog(decodeMsiLogBuffer(readFileSync(options.msiLogPath)));
+      if (summary) {
+        console.error(summary);
+      }
+    }
     if (options.allowFailure) {
       console.warn(`${label} failed with exit code ${result.status ?? 1}`);
       return;

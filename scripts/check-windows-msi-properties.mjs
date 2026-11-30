@@ -149,6 +149,30 @@ export function validateMsiInspectionRecord(record, expected) {
     }
   }
 
+  const expectedRegKey = `Software\\${WINDOWS_PUBLISHER}\\${WINDOWS_PRODUCT_NAME}`;
+  for (const [tableName, rawKeys] of [
+    ["Registry", record?.registryKeys],
+    ["RegLocator", record?.regLocatorKeys],
+  ]) {
+    if (rawKeys === undefined) continue;
+    const keys = Array.isArray(rawKeys) ? rawKeys.map(String) : [String(rawKeys)];
+    for (const key of keys) {
+      if (key.includes("{{") || key.includes("}}")) {
+        failures.push(
+          `MSI ${tableName} table contains unrendered Handlebars token in registry key: ${key}`,
+        );
+      }
+      if (/^software[^\\]/iu.test(key)) {
+        failures.push(
+          `MSI ${tableName} table contains malformed root registry key without Software\\ separator: ${key}`,
+        );
+      }
+    }
+    if (!keys.some((key) => key.toLowerCase() === expectedRegKey.toLowerCase())) {
+      failures.push(`MSI ${tableName} table is missing expected registry key ${expectedRegKey}`);
+    }
+  }
+
   return failures;
 }
 
@@ -188,6 +212,28 @@ while ($true) {
   }
 }
 
+$registryKeys = @()
+try {
+  $regView = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @('SELECT \`Key\` FROM \`Registry\`'))
+  $regView.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $regView, $null) | Out-Null
+  while ($true) {
+    $rec = $regView.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $regView, $null)
+    if ($null -eq $rec) { break }
+    $registryKeys += [string]$rec.GetType().InvokeMember('StringData', 'GetProperty', $null, $rec, @(1))
+  }
+} catch {}
+
+$regLocatorKeys = @()
+try {
+  $locView = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @('SELECT \`Key\` FROM \`RegLocator\`'))
+  $locView.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $locView, $null) | Out-Null
+  while ($true) {
+    $rec = $locView.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $locView, $null)
+    if ($null -eq $rec) { break }
+    $regLocatorKeys += [string]$rec.GetType().InvokeMember('StringData', 'GetProperty', $null, $rec, @(1))
+  }
+} catch {}
+
 $summary = $db.GetType().InvokeMember('SummaryInformation', 'GetProperty', $null, $db, @(0))
 $summaryTemplate = $summary.GetType().InvokeMember('Property', 'GetProperty', $null, $summary, @(7))
 $sig = Get-AuthenticodeSignature -FilePath $msiPath
@@ -196,6 +242,8 @@ $result = [ordered]@{
   path = $msiPath
   properties = $properties
   upgradeRows = $upgradeRows
+  registryKeys = $registryKeys
+  regLocatorKeys = $regLocatorKeys
   summaryTemplate = [string]$summaryTemplate
   authenticodeStatus = [string]$sig.Status
 }
