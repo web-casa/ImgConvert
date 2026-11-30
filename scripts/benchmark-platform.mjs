@@ -63,7 +63,7 @@ const env = {
 };
 
 const commandArgs = [
-  "+1.96.0",
+  "+1.100.1",
   "run",
   "--manifest-path",
   "apps/gpui/Cargo.toml",

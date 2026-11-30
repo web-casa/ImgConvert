@@ -100,7 +100,7 @@ function runPackageConversionSmoke() {
   if (!existsSync(executable)) {
     run(
       "cargo",
-      ["+1.96.0", "build", "--manifest-path", "apps/gpui/Cargo.toml", "--bin", "imgconvert-gpui"],
+      ["+1.100.1", "build", "--manifest-path", "apps/gpui/Cargo.toml", "--bin", "imgconvert-gpui"],
       "build Windows smoke binary",
     );
   }

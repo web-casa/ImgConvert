@@ -540,7 +540,7 @@ Stages the Store MSIX layout (ImgConvert.exe, AppxManifest.xml, Assets, and
 monolithic resources.pri via makepri.exe) and packs it with makeappx.exe. The
 release binary must be built first with IMGCONVERT_DISABLE_EXTERNAL_CODECS=1
 and IMGCONVERT_DISABLE_UPDATER=1, e.g.:
-  cargo +1.96.0 build --release --locked --no-default-features --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
+  cargo +1.100.1 build --release --locked --no-default-features --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
 
 Options:
   --profile=<profile>          release or debug, defaults to release.

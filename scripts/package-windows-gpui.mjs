@@ -149,7 +149,7 @@ function verifyCargoPackagerVersion() {
 
 function buildGpuiBinary(profile) {
   const args = [
-    "+1.96.0",
+    "+1.100.1",
     "build",
     "--locked",
     "--manifest-path",

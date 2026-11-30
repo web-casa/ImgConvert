@@ -14,10 +14,13 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
+use hayro::hayro_interpret::util::TransformExt;
 use hayro::hayro_interpret::InterpreterSettings;
 use hayro::hayro_syntax::page::Page;
 use hayro::hayro_syntax::{LoadPdfError, Pdf};
+use hayro::kurbo::Affine;
 use hayro::vello_cpu::color::palette::css::WHITE;
+use hayro::vello_cpu::{Pixmap, RasterizerSettings, RenderContext, Resources, TargetInit};
 use hayro::{RenderCache, RenderSettings};
 use imgconvert_core::{ImageData, MAX_PIXELS};
 use serde::Deserialize;
@@ -164,15 +167,6 @@ impl PdfDocument {
         let height = u16::try_from(dimensions.height).map_err(|_| {
             pdf_resource_limit(format!("PDF 第 {} 页高度超过渲染器上限", page_index + 1))
         })?;
-        let settings = RenderSettings {
-            x_scale: scale,
-            y_scale: scale,
-            width: Some(width),
-            height: Some(height),
-            // Image outputs do not have a portable notion of PDF page transparency. White is the
-            // least surprising page background and avoids premultiplied-alpha conversion loss.
-            bg_color: WHITE,
-        };
         let warning_count = Arc::new(AtomicUsize::new(0));
         let warning_counter = warning_count.clone();
         let interpreter = InterpreterSettings {
@@ -182,7 +176,7 @@ impl PdfDocument {
             ..InterpreterSettings::default()
         };
         let pixmap = catch_pdf_unwind("渲染 PDF 页面", || {
-            hayro::render(page, cache, &interpreter, &settings)
+            render_page_pixmap(page, cache, &interpreter, width, height, scale)
         })
         .map_err(pdf_invalid)?;
         let image = ImageData::new(
@@ -222,15 +216,8 @@ impl PdfDocument {
             }),
             ..InterpreterSettings::default()
         };
-        let settings = RenderSettings {
-            x_scale: scale,
-            y_scale: scale,
-            width: Some(width),
-            height: Some(height),
-            bg_color: WHITE,
-        };
         let pixmap = catch_pdf_unwind("渲染 PDF 缩略图", || {
-            hayro::render(page, &cache, &interpreter, &settings)
+            render_page_pixmap(page, &cache, &interpreter, width, height, scale)
         })
         .map_err(pdf_invalid)?;
         let png = pixmap
@@ -241,6 +228,39 @@ impl PdfDocument {
             warning_count: warning_count.load(Ordering::Relaxed),
         })
     }
+}
+
+fn render_page_pixmap<'a>(
+    page: &'a Page<'a>,
+    cache: &RenderCache<'a>,
+    interpreter: &InterpreterSettings,
+    width: u16,
+    height: u16,
+    scale: f32,
+) -> Pixmap {
+    let mut ctx = RenderContext::new(width, height);
+    let transform = Affine::scale(f64::from(scale)) * page.initial_transform(true).to_kurbo();
+    hayro::render_into(
+        page,
+        cache,
+        interpreter,
+        &RenderSettings::default(),
+        &mut ctx,
+        transform,
+    );
+    ctx.flush();
+    let mut pixmap = Pixmap::new(ctx.width(), ctx.height());
+    ctx.render_with(
+        &mut pixmap,
+        &mut Resources::default(),
+        RasterizerSettings {
+            // Image outputs do not have a portable notion of PDF page transparency. White is the
+            // least surprising page background and avoids premultiplied-alpha conversion loss.
+            target_init: TargetInit::Clear(WHITE),
+            ..Default::default()
+        },
+    );
+    pixmap
 }
 
 pub fn read_pdf_file(path: &Path) -> Result<Vec<u8>, String> {

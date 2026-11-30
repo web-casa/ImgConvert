@@ -55,8 +55,8 @@ for (const marker of [
   "IMGCONVERT_DISABLE_EXTERNAL_CODECS=1",
   "IMGCONVERT_DISABLE_UPDATER=1",
   "unset LD_LIBRARY_PATH",
-  "rustup toolchain install 1.96.0 --profile minimal",
-  "cargo +1.96.0 build --release --locked --no-default-features",
+  "rustup toolchain install 1.100.1 --profile minimal",
+  "cargo +1.100.1 build --release --locked --no-default-features",
   "--manifest-path apps/gpui/Cargo.toml",
   "-p imgconvert-gpui",
   "install -Dm755 apps/gpui/target/release/imgconvert-gpui",
@@ -95,9 +95,9 @@ for (const denied of [
 }
 
 const unsetLibraryPathIndex = snapcraft.indexOf("unset LD_LIBRARY_PATH");
-const rustupInstallIndex = snapcraft.indexOf("rustup toolchain install 1.96.0");
+const rustupInstallIndex = snapcraft.indexOf("rustup toolchain install 1.100.1");
 const cargoBuildIndex = snapcraft.indexOf(
-  "cargo +1.96.0 build --release --locked --no-default-features",
+  "cargo +1.100.1 build --release --locked --no-default-features",
 );
 const cargoManifestIndex = snapcraft.indexOf("--manifest-path apps/gpui/Cargo.toml");
 if (

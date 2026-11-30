@@ -37,10 +37,10 @@ state across GPUI Kit components and ImgConvert strings.
 
 ```bash
 cd apps/gpui
-cargo +1.96.0 fmt --all --check
-cargo +1.96.0 clippy --workspace --all-targets --locked -- -D warnings
-cargo +1.96.0 test --workspace --locked -- --test-threads=1
-cargo +1.96.0 run --release -p imgconvert-gpui
+cargo +1.100.1 fmt --all --check
+cargo +1.100.1 clippy --workspace --all-targets --locked -- -D warnings
+cargo +1.100.1 test --workspace --locked -- --test-threads=1
+cargo +1.100.1 run --release -p imgconvert-gpui
 ```
 
 - **Linux build deps**: `libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libfontconfig1-dev libvulkan-dev` plus the root codec toolchain (`cmake`, `meson`, `ninja`, `nasm`).

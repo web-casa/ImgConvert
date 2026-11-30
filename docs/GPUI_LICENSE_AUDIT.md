@@ -2,7 +2,7 @@
 
 ## 范围与再生成
 
-GPUI 使用自己的 `apps/gpui/Cargo.lock` 与实际 workspace，而不是复制 Tauri/npm 清单。`pnpm run license:gpui` 固定 cargo-about 0.9.0，复用 `src-tauri/about.toml` 的许可策略，生成 `apps/gpui/THIRD_PARTY_LICENSES.md` 和 `apps/gpui/licenses/inventory.json`。应用直接编译嵌入前者，不需要联网或仓库目录。`pnpm run license:gpui:verify` 比较完整生成物，已接入 `license:check` 与 Security And Licenses CI。
+GPUI 使用自己的 `apps/gpui/Cargo.lock` 与实际 workspace，而不是复制旧壳或 npm 清单。`pnpm run license:gpui` 固定 cargo-about 0.9.3，复用根目录 `about.toml` 的许可策略，生成 `apps/gpui/THIRD_PARTY_LICENSES.md` 和 `apps/gpui/licenses/inventory.json`。应用直接编译嵌入前者，不需要联网或仓库目录。`pnpm run license:gpui:verify` 比较完整生成物，已接入 `license:check` 与 Security And Licenses CI。
 
 覆盖采用 `cargo tree --workspace --all-features --target all --edges normal,build,dev` 的实际启用依赖图，逐项要求 cargo-about 有对应许可文本。它保守包含所有目标、可选 updater、工作区 build/dev 依赖；不代表每个条目都进入每个发布二进制。不能直接拿 cargo metadata 的全部 resolve nodes 作构建图：其中还会保留传递包未使用的 dev/optional feature 依赖。生成物不含本机路径或时间戳，清单记录包版本、声明许可、作者、仓库、全文哈希与补充文本哈希。
 
@@ -42,3 +42,9 @@ Kit Assets 当前只启用应用使用的图标；示例字体不由应用引入
 默认 GPUI 构建使用 `apps/gpui/vendor` 中三个 Apache-2.0 包 `gpui-pre` / `gpui-pre-macos` 0.3.8 与 `gpui-base` 0.7.1 的运行时源码覆盖。319 个保留文件包括原始 `LICENSE-APACHE`、`Cargo.toml.orig`、运行时代码与 Windows 构建资源；未复制整个 Kit 框架或无关示例/媒体。版本、原始归档 SHA256、差分及完整文件清单由 `patches/gpui-ime-focus` 固定；`verify.py --archives` 逐字节重建来源，正常 Cargo metadata 验证实际选中路径。上游报告和删除条件见 `GPUI_PATCHES.md`。
 
 启用后重新执行 `pnpm run license:gpui:verify` 通过：898 个依赖包、210 份许可正文、281 份补充文本，生成物逐字节不变。来源覆盖没有新增依赖版本或许可；最终发布物的渠道签名与包审计仍按 G3/G4/G5 执行。
+
+## Rust 1.100.1 与核心编解码 / PDF 依赖升级复核（2026-11-30）
+
+升级 `libavif-sys 0.18.0+libavif.1.4.2`（携带 `libaom-sys 0.18.1+libaom.3.15.3`、`libdav1d-sys 0.8.0+libdav1d.1.5.4`、`rav1e 0.8.1`）、`oxipng 10.2.1`、`resvg 0.50.0`、`lcms2 6.3.0` 与 `hayro 0.9.0` 后，同步更新 `apps/gpui/licenses/upstream/sources.json` 中的 `libavif-sys` 上游补充许可（对应 `njaard/libavif-rs` 提交 `5ecd9ad247e1cbfdfda48b3fa0ffdbbc1d0ee5d1`）并移除旧的 `0.17.0+libavif.1.0.4` 补充文件。
+
+重新执行 `pnpm run license:gpui`、`pnpm run license:check`、`cargo deny` 与 `pnpm run audit:rust` 全量通过：892 个依赖包、302 份许可正文、284 份补充文本，所有原生库及专利原文（`libavif`、`libaom` 及子目录、`dav1d`、`rav1e`、`lcms2`、`mozjpeg`、`libwebp`、`libdeflate`、`freetype`、`ring`、`gpui-kit-assets`）均继续完整保留，无新增 GPL/AGPL/LGPL 依赖或安全漏洞。

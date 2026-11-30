@@ -153,8 +153,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
-      - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master (1.100.1)
         with:
+          toolchain: "1.100.1"
           components: rustfmt, clippy
 
       - name: Verify native Rust target
@@ -303,13 +304,13 @@ jobs:
         run: pnpm run release:windows:store:check
 
       - name: GPUI Windows fmt
-        run: cargo +1.96.0 fmt --manifest-path apps/gpui/Cargo.toml --all --check
+        run: cargo +1.100.1 fmt --manifest-path apps/gpui/Cargo.toml --all --check
 
       - name: GPUI Windows clippy
-        run: cargo +1.96.0 clippy --manifest-path apps/gpui/Cargo.toml --workspace --all-targets --locked -- -D warnings
+        run: cargo +1.100.1 clippy --manifest-path apps/gpui/Cargo.toml --workspace --all-targets --locked -- -D warnings
 
       - name: GPUI Windows tests
-        run: cargo +1.96.0 test --manifest-path apps/gpui/Cargo.toml --workspace --locked -- --test-threads=1
+        run: cargo +1.100.1 test --manifest-path apps/gpui/Cargo.toml --workspace --locked -- --test-threads=1
 
       - name: Build Microsoft Store MSIX submission package
         env:
@@ -317,7 +318,7 @@ jobs:
           IMGCONVERT_DISABLE_UPDATER: "1"
           WINDOWS_STORE_VERSION: ${{ inputs.store_version }}
         run: |
-          cargo +1.96.0 build --release --locked --no-default-features --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
+          cargo +1.100.1 build --release --locked --no-default-features --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
           pnpm run release:windows:msix:pack
 
       - name: Sideload production MSIX and run conversion smoke

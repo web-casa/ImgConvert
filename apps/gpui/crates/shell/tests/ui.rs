@@ -2783,7 +2783,10 @@ fn privacy_policy_is_offline_readonly_localized_and_restores_focus(cx: &mut Test
     );
     cx.update(toggle_language);
     cx.run_until_parked();
-    assert!(copy_legal_document(cx, handle) == include_str!("../../../../../PRIVACY.md"));
+    assert_eq!(
+        copy_legal_document(cx, handle),
+        include_str!("../../../../../PRIVACY.md")
+    );
     cx.update(|cx| assert!(AppModels::global(cx).queue().read(cx).is_empty()));
     cx.update_window(handle, |_, window, cx| {
         window.press("escape", cx);

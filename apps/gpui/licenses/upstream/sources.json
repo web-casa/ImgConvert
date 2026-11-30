@@ -1,9 +1,9 @@
 [
   {
     "crate": "libavif-sys",
-    "version": "0.17.0+libavif.1.0.4",
-    "file": "libavif-sys-0.17.0+libavif.1.0.4-LICENSE",
-    "url": "https://raw.githubusercontent.com/njaard/libavif-rs/c39a91dbf6c9414298d0066e5335c5312287af02/LICENSE",
+    "version": "0.18.0+libavif.1.4.2",
+    "file": "libavif-sys-0.18.0+libavif.1.4.2-LICENSE",
+    "url": "https://raw.githubusercontent.com/njaard/libavif-rs/5ecd9ad247e1cbfdfda48b3fa0ffdbbc1d0ee5d1/LICENSE",
     "sha256": "fe490679de7d4c113698ef4a4f130b10c2b561f6b847db87efbaefa64b9ac057"
   },
   {

@@ -123,7 +123,9 @@ jobs:
             nasm -v
           fi
 
-      - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master (1.100.1)
+        with:
+          toolchain: "1.100.1"
 
       - name: Build the Store-feature GPUI binary
         run: cargo build --manifest-path apps/gpui/Cargo.toml --release --locked --no-default-features -p imgconvert-gpui
