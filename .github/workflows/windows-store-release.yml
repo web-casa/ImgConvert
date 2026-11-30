@@ -292,25 +292,44 @@ jobs:
           $nativeTarget = $nativeTargetLine -replace "^Target:\s*", ""
           # clang-cl keeps MSVC-compatible flags, handles dav1d's stdatomic.h compat header on
           # VS 2026 / MSVC 19.52+, and provides the integrated assembler for AArch64 .S files.
-          # CMAKE_GENERATOR=Ninja ensures cmake-rs passes clang-cl explicitly instead of invoking
-          # MSBuild cl.exe with clang-cl's --target flag.
+          # On x64, cc-rs/cmake-rs use native cl.exe (via CC_x86_64_pc_windows_msvc) so
+          # libwebp-sys SSE4.1 and VS 2026 STL compile natively while Meson (libdav1d-sys)
+          # still uses CC=clang-cl. On arm64, a small CMake toolchain + rule override keeps
+          # llvm-lib for archive creation while setting CMAKE_AR=llvm-ar for libavif's -M merge.
           $cc = "clang-cl"
           $cxx = "clang-cl"
           if ("${{ matrix.arch }}" -eq "arm64") {
             if ($nativeTarget -notmatch "^aarch64-.*-windows-msvc$") {
               throw "Expected native Windows ARM64 clang-cl, got target $nativeTarget"
             }
+            $clangClPath = (Get-Command clang-cl -ErrorAction Stop).Source.Replace("\", "/")
+            $llvmLibPath = (Get-Command llvm-lib -ErrorAction Stop).Source.Replace("\", "/")
+            $llvmArPath = (Get-Command llvm-ar -ErrorAction Stop).Source.Replace("\", "/")
+            $rulesOverridePath = (Join-Path $env:RUNNER_TEMP "cmake-arm64-rules-override.cmake").Replace("\", "/")
+            $toolchainPath = (Join-Path $env:RUNNER_TEMP "cmake-arm64-clang-cl.cmake").Replace("\", "/")
+            @(
+              ('set(CMAKE_C_CREATE_STATIC_LIBRARY "\"{0}\" /nologo <LINK_FLAGS> /out:<TARGET> <OBJECTS>")' -f $llvmLibPath)
+              ('set(CMAKE_CXX_CREATE_STATIC_LIBRARY "\"{0}\" /nologo <LINK_FLAGS> /out:<TARGET> <OBJECTS>")' -f $llvmLibPath)
+              ('set(CMAKE_AR "{0}" CACHE FILEPATH "" FORCE)' -f $llvmArPath)
+            ) | Set-Content -Path $rulesOverridePath -Encoding ascii
+            @(
+              ('set(CMAKE_C_COMPILER "{0}")' -f $clangClPath)
+              ('set(CMAKE_CXX_COMPILER "{0}")' -f $clangClPath)
+              ('set(CMAKE_ASM_COMPILER "{0}")' -f $clangClPath)
+              ('set(CMAKE_USER_MAKE_RULES_OVERRIDE "{0}")' -f $rulesOverridePath)
+            ) | Set-Content -Path $toolchainPath -Encoding ascii
             # mozjpeg-sys enables the MSVC bit-scan intrinsic without defining the
             # corresponding header probe that upstream CMake normally supplies. Use
             # Clang's -D spelling because other native crates invoke clang directly.
             $arm64CFlags = "-DHAVE_INTRIN_H=1"
             Add-Content -Path $env:GITHUB_ENV -Value "CFLAGS_aarch64_pc_windows_msvc=$arm64CFlags"
+            Add-Content -Path $env:GITHUB_ENV -Value "CMAKE_TOOLCHAIN_FILE_aarch64_pc_windows_msvc=$toolchainPath"
           } else {
             if ($nativeTarget -notmatch "^x86_64-.*-windows-msvc$") {
               throw "Expected native Windows x64 clang-cl, got target $nativeTarget"
             }
-            $x64CFlags = "-DHAVE_INTRIN_H=1"
-            Add-Content -Path $env:GITHUB_ENV -Value "CFLAGS_x86_64_pc_windows_msvc=$x64CFlags"
+            Add-Content -Path $env:GITHUB_ENV -Value "CC_x86_64_pc_windows_msvc=cl"
+            Add-Content -Path $env:GITHUB_ENV -Value "CXX_x86_64_pc_windows_msvc=cl"
           }
           Add-Content -Path $env:GITHUB_ENV -Value "CC=$cc"
           Add-Content -Path $env:GITHUB_ENV -Value "CXX=$cxx"
