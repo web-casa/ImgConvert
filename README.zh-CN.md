@@ -167,7 +167,7 @@
 | 网页与扩展 | Svelte 5 runes、Vite、WXT MV3（`web-app/`、`browser-extension/`）、浏览器本地 WASM 编码 |
 | 图像核心   | Rust、`resvg`、`mozjpeg`、`oxipng`、`webp`、`libavif-sys`、`image`、`hayro`（PDF）      |
 | HEIC       | 主程序不内置 HEIC codec；按平台使用系统 provider 或可选 helper                          |
-| 工具链     | Rust 1.96.0、pnpm、Node 24 LTS、CMake、Meson、Ninja、NASM                               |
+| 工具链     | Rust 1.100.1、pnpm、Node 24 LTS、CMake、Meson、Ninja、NASM                              |
 
 图像引擎采用“进程内宽松许可 Rust 编解码器 + 平台系统 HEIC”的混合架构。
 主程序不分发 x265，也不输出 HEIC。具体设计与许可边界见
@@ -177,13 +177,13 @@ SVG、GIF、BMP 仅作为输入：SVG 会按声明画布在本地栅格化，GIF
 
 ## 快速开始
 
-需要 [Rust](https://rustup.rs/)（`1.96.0`）、Node 24 LTS、[pnpm](https://pnpm.io/) 与原生图像
+需要 [Rust](https://rustup.rs/)（`1.100.1`）、Node 24 LTS、[pnpm](https://pnpm.io/) 与原生图像
 构建工具链（CMake、Meson、Ninja、NASM；Linux 另需 `libxkbcommon-dev`、`libwayland-dev`、
 `libfontconfig1-dev` 和 `libvulkan-dev`）。
 
 ```bash
 pnpm install
-cargo +1.96.0 run --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
+cargo +1.100.1 run --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
 ```
 
 常用检查与构建命令：

@@ -93,7 +93,7 @@ function runHeicSmokeIfConfigured() {
 
   run(
     "cargo",
-    ["+1.96.0", "run", "--manifest-path", "apps/gpui/Cargo.toml", "--bin", "imgconvert-gpui"],
+    ["+1.100.1", "run", "--manifest-path", "apps/gpui/Cargo.toml", "--bin", "imgconvert-gpui"],
     "macOS ImageIO HEIC path conversion smoke",
     {
       IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",

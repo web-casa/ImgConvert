@@ -50,7 +50,7 @@ if (options.prepare) {
 }
 
 const coreReplayArgs = [
-  "+1.96.0",
+  "+1.100.1",
   "run",
   "--quiet",
   "-p",
@@ -71,7 +71,7 @@ const coreReport = runJsonReplay("cargo", coreReplayArgs, "core fuzz corpus repl
   "metadata_semantics",
 ]);
 const backendReplayArgs = [
-  "+1.96.0",
+  "+1.100.1",
   "run",
   "--quiet",
   "-p",

@@ -3,6 +3,18 @@
   "generator": "cargo-about 0.9.3 --all-features --offline --locked --fail",
   "packages": [
     {
+      "name": "ab_glyph_rasterizer",
+      "version": "0.1.10",
+      "license": "Apache-2.0",
+      "authors": [
+        "Alex Butler <alexheretic@gmail.com>"
+      ],
+      "repository": "https://github.com/alexheretic/ab-glyph",
+      "licenseTextHashes": [
+        "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+      ]
+    },
+    {
       "name": "accesskit",
       "version": "0.24.1",
       "license": "MIT OR Apache-2.0",
@@ -143,6 +155,16 @@
       "repository": "https://github.com/sarah-ek/aligned-vec/",
       "licenseTextHashes": [
         "bf5a93d1014429b43e01c57d45bea928748fbf37d059306145a1a0a91aec2014"
+      ]
+    },
+    {
+      "name": "aligned",
+      "version": "0.4.3",
+      "license": "MIT OR Apache-2.0",
+      "authors": [],
+      "repository": "https://github.com/rust-embedded-community/aligned",
+      "licenseTextHashes": [
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
       ]
     },
     {
@@ -320,6 +342,19 @@
       "repository": "https://github.com/psychon/as-raw-xcb-connection",
       "licenseTextHashes": [
         "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      ]
+    },
+    {
+      "name": "as-slice",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "authors": [
+        "Jorge Aparicio <jorge@japaric.io>",
+        "Emil Fresk <emil.fresk@gmail.com>"
+      ],
+      "repository": "https://github.com/japaric/as-slice",
+      "licenseTextHashes": [
+        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
       ]
     },
     {
@@ -594,6 +629,18 @@
       ]
     },
     {
+      "name": "av-scenechange",
+      "version": "0.14.1",
+      "license": "MIT",
+      "authors": [
+        "Josh Holmer <jholmer.in@gmail.com>"
+      ],
+      "repository": "https://github.com/rust-av/av-scenechange",
+      "licenseTextHashes": [
+        "1e27e28eafbc439fd153d0cca093fcb9ca83f269d93393e641ce5664181fd41b"
+      ]
+    },
+    {
       "name": "av1-grain",
       "version": "0.2.5",
       "license": "BSD-2-Clause",
@@ -753,7 +800,7 @@
     },
     {
       "name": "bitstream-io",
-      "version": "2.6.0",
+      "version": "4.10.0",
       "license": "MIT OR Apache-2.0",
       "authors": [
         "Brian Langenberger <bjl@usa.net>"
@@ -761,16 +808,6 @@
       "repository": "https://github.com/tuffy/bitstream-io",
       "licenseTextHashes": [
         "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-      ]
-    },
-    {
-      "name": "bitvec",
-      "version": "1.1.1",
-      "license": "MIT",
-      "authors": [],
-      "repository": "https://github.com/bitvecto-rs/bitvec",
-      "licenseTextHashes": [
-        "411781fd38700f2357a14126d0ab048164ab881f1dcb335c1bb932e232c9a2f5"
       ]
     },
     {
@@ -897,7 +934,7 @@
     },
     {
       "name": "built",
-      "version": "0.7.7",
+      "version": "0.8.1",
       "license": "MIT",
       "authors": [
         "Lukas Lueg <lukas.lueg@gmail.com>"
@@ -1096,19 +1133,6 @@
       "repository": "https://github.com/jethrogb/rust-cexpr",
       "licenseTextHashes": [
         "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-      ]
-    },
-    {
-      "name": "cfg-expr",
-      "version": "0.15.8",
-      "license": "MIT OR Apache-2.0",
-      "authors": [
-        "Embark <opensource@embark-studios.com>",
-        "Jake Shadle <jake.shadle@embark-studios.com>"
-      ],
-      "repository": "https://github.com/EmbarkStudios/cfg-expr",
-      "licenseTextHashes": [
-        "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
       ]
     },
     {
@@ -2223,7 +2247,7 @@
     },
     {
       "name": "fearless_simd",
-      "version": "0.4.1",
+      "version": "0.7.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Raph Levien <raph.levien@gmail.com>"
@@ -2533,18 +2557,6 @@
       "repository": "https://github.com/octplane/fsevent-rust/tree/master/fsevent-sys",
       "licenseTextHashes": [
         "519496efb3118306293263e8a12a4435f1a0da3e2755985679ec6546930486e6"
-      ]
-    },
-    {
-      "name": "funty",
-      "version": "2.0.0",
-      "license": "MIT",
-      "authors": [
-        "myrrlyn <self@myrrlyn.dev>"
-      ],
-      "repository": "https://github.com/myrrlyn/funty",
-      "licenseTextHashes": [
-        "f790cc576999f5998c766d3d26d7d64dc368e805a98461484f65e8d961ec6d9f"
       ]
     },
     {
@@ -3219,7 +3231,7 @@
     },
     {
       "name": "harfrust",
-      "version": "0.12.0",
+      "version": "0.15.0",
       "license": "MIT",
       "authors": [],
       "repository": "https://github.com/harfbuzz/harfrust",
@@ -3297,19 +3309,7 @@
     },
     {
       "name": "hayro-ccitt",
-      "version": "0.3.0",
-      "license": "Apache-2.0 OR MIT",
-      "authors": [
-        "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
-      ],
-      "repository": "https://github.com/LaurenzV/hayro",
-      "licenseTextHashes": [
-        "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
-      ]
-    },
-    {
-      "name": "hayro-ccitt",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
@@ -3321,7 +3321,19 @@
     },
     {
       "name": "hayro-cmap",
-      "version": "0.1.0",
+      "version": "0.1.1",
+      "license": "Apache-2.0 OR MIT",
+      "authors": [
+        "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
+      ],
+      "repository": "https://github.com/LaurenzV/hayro",
+      "licenseTextHashes": [
+        "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+      ]
+    },
+    {
+      "name": "hayro-font",
+      "version": "0.5.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
@@ -3333,7 +3345,7 @@
     },
     {
       "name": "hayro-interpret",
-      "version": "0.7.0",
+      "version": "0.9.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
@@ -3345,7 +3357,7 @@
     },
     {
       "name": "hayro-jbig2",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
@@ -3357,7 +3369,7 @@
     },
     {
       "name": "hayro-jpeg2000",
-      "version": "0.3.5",
+      "version": "0.5.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
@@ -3369,7 +3381,7 @@
     },
     {
       "name": "hayro-postscript",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
@@ -3381,7 +3393,7 @@
     },
     {
       "name": "hayro-syntax",
-      "version": "0.7.2",
+      "version": "0.9.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
@@ -3393,7 +3405,7 @@
     },
     {
       "name": "hayro",
-      "version": "0.7.1",
+      "version": "0.9.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [
         "Laurenz Stampfl <laurenz.stampfl@gmail.com>"
@@ -4065,18 +4077,6 @@
     },
     {
       "name": "itertools",
-      "version": "0.12.1",
-      "license": "MIT OR Apache-2.0",
-      "authors": [
-        "bluss"
-      ],
-      "repository": "https://github.com/rust-itertools/itertools",
-      "licenseTextHashes": [
-        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-      ]
-    },
-    {
-      "name": "itertools",
       "version": "0.13.0",
       "license": "MIT OR Apache-2.0",
       "authors": [
@@ -4321,7 +4321,7 @@
     },
     {
       "name": "libaom-sys",
-      "version": "0.17.2+libaom.3.11.0",
+      "version": "0.18.1+libaom.3.15.3",
       "license": "BSD-2-Clause",
       "authors": [
         "Charles Samuels <ks@ks.ax>",
@@ -4335,7 +4335,7 @@
     },
     {
       "name": "libavif-sys",
-      "version": "0.17.0+libavif.1.0.4",
+      "version": "0.18.0+libavif.1.4.2",
       "license": "BSD-2-Clause",
       "authors": [
         "Charles Samuels <ks@ks.ax>",
@@ -4368,7 +4368,7 @@
     },
     {
       "name": "libdav1d-sys",
-      "version": "0.7.1+libdav1d.1.4.3",
+      "version": "0.8.0+libdav1d.1.5.4",
       "license": "BSD-2-Clause",
       "authors": [
         "Charles Samuels <ks@ks.ax>",
@@ -4377,22 +4377,24 @@
       ],
       "repository": "https://github.com/njaard/libavif-rs",
       "licenseTextHashes": [
-        "012624794ad06447cc9dfcdf2923d8a7fb407e247dd538811726ce2e9658c7be",
+        "023a5b2702f3928637ea5214488c489d3be9050d9148df5d26889b145a46c089",
+        "03c71da5a27f3f53dab78305e96beb236b10cbaee2f56b54a378aeb98c534e16",
         "04400efcd770c1ce3175ba3ff1ae5cb06a91b6b2a58683497b43034179651858",
-        "08296f50e94a5c73bfeacd50289225165736c89eaf8cb4b459bc4972a9740016",
+        "07e46425c888ab2b5f2f3c4f97f8bbdca6fc969a82eb4f5f5bfca844127d9832",
         "092cc7ce1da0f1b887fa17a2c5243e78d5ae2a682defb80ad93f4f3c7d52d9c3",
         "0b9e45f82edf202c72d8379ee2268569feca5580099ab3640580fed3ec3c92f4",
+        "0d9b26e931675d98e00fb80963b74ca72d9a10f1cc91d835ce634b70c1c6a957",
         "102a7e5fcb45d1e6bc40ff78482b3a7183da6003b1333b767091f0468cfe663a",
         "148ff5e997f7e304aa05cc2dce640316b0b34671f76f86c47e3fbb8141d8f370",
         "1843f8a12a3bd3ae07384998dd112d06f590c960a3cdb8e43e43e80c7dcd4a67",
-        "1ec41d7c5be1c4f390002c1d5ab5ad5eae26ec8b6642b7be7298fdd76c4ab954",
         "241522ae021ae7d7bbcea26c7a12b705cfadf00e16a6eb43027fe8d0389d336d",
-        "378ef5be51b04f6953d3344e0be490f983519b3af0a667ba46e468276d1a0a3f",
+        "2c2addda6c21c862d2f039412ecba79565109dad6ac25c6667764dbf31f76642",
+        "2eab3e4e7268e6b7185bce9494eabe297d5040cc52e4caa71a26e9b9e7f688d6",
         "461d23e10764033bac5bc5513cdfcef78264da039e5ad27e3d26172c0828f26d",
         "46a6dd29b16e9b73f112df5f63a2dae1dd904f9822e47f0bb261c54fd55c6375",
         "4c8a6cf8203e0af77f5444a5b2194aab3362e9c058843d18f659e0a5feee7ddc",
-        "506f4e6c7409cba63894546ef196595e0f67e4a586e3d06a151e5829f24549c8",
         "547189247539716536b5614202cbc61d6f0ec48dd796173b35b8a5c55be36da6",
+        "5f5533b17297b9d143d9ca5a9dfc2d7a374fb13ae19a84a8ba38e49863bf5b18",
         "5fd418f79f1f97208cca0b25d5231570e5f46732474a48970249710fce90143b",
         "6231c6abae99d68a230f8767da49dfd0e56df73b65fa5ebc6529c125bddb1487",
         "672afc531846468fb73a6a76b10294b1835c4ef576186c4c0922c9f8c3e94983",
@@ -4405,28 +4407,31 @@
         "80c92870d6f7bc0ff05a7f423632dab24dcf3c11321143286ac8061597c46ca9",
         "80d4ab1713c887b84f123070d215bac712701e81197f44eee837f69ca9f1ac80",
         "8356f7ef81a707df67f561201069fe1590f132a5d1df41d99e970ef571332c5c",
+        "873340d4c80887955bcf722c091fc43c435caadb25639204a3e24d28615460cf",
         "91c46bce60c952c381ebcee51f9a5fa6bbf3e69fa2a5b51909bdf57410d701b2",
-        "98784e39ddad76b3f71c31204ed41fa403ee178ffccb9c79dba88d6082e73c94",
+        "94864f59cfbe872f5224036fc8673278b031b6df0fc83da41c8c4386676f3081",
         "9c9c97b42953337f8a35b4dd55dda5565c6118625ae332ff2ec1497ed6ebe3c5",
         "a607f28e852b2554a91b215302ec3ee2c42ab904e56a87d0c640074baaafc64d",
         "a627556807fd5fe2cd4a893cafaf73cb92d97b7bb807ef8d862f871431fae481",
         "a68b53a4441437c83eb2ace6672f8ffe1fe4c42220ec25f302a4c98cfdfccdde",
+        "acbf08a56858c9f587b52f7c5e909f8fd73bc09bc8c6f00c3e75d90bbf5088ad",
+        "ae545c3414e466f273738affb959f99b827c757b98427feb29abe6db72c8d121",
         "b066e96c0be427365394da1a2d3f5f4d886ac0cb8741ea65384215c6d8bc54d1",
         "b1a10c2dfd3e3a414e3b942af60698ed0f15af10bc4911ca86c1e307bef011a6",
-        "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9",
-        "bc63e4e46e095fe29fbdf18a12d243c2245bde8ef95eb40cb10a72b8507c8e08",
-        "bda01315ab2e6e80ae00849a1ebbef2f8b1ba7b0a0b00ee727e9c834f8e305f9",
+        "bab1a084b8eb7fcf7f69478122aae1c7d36c8d4b1df520a7df638f864e845b31",
         "bf87680eab37ca6d4527b44d2cc45046891c1f31279e92a8ed36b28038cb892e",
-        "bfd13f22c832ef2463e2fd8d71c5b20d106c84ede86bcc987b83715ded4691b1",
         "c108b79d705e2238df9e67847d69e8828bfbb2927a058cbafc90362785650de4",
+        "c13b089e01e69933c8dd126166a6f8198e4ec67e8cc6b48475bb351975d5ab11",
         "c40154cc0d82c7d5ccdc812d1eaac927dfd13b4bf6e844427367653be54dba68",
-        "ce6f216af396f3b41fb22057ab605a21ed5a5498ee359cad095d3f4a313480c8",
-        "d30bd5ba55917254eeb8bf725dd1bbc2787585ecad42aaadd126567f1df3bcdc",
+        "d0aed3e04003938986ed13e7e094b37f864a743073e936379f607e5d1e3f885c",
+        "d4a466f5fde67f907279c97a3cbc446acb0a8f587e6ee2daef57948297f72d0e",
         "d6ca6dd6826cd6c0c4b058616e2767aebb40ecdaac4531cf38ac5157e7713236",
+        "dd92c3c2247c5651606fc23a5e2d6a1ebc5ace9a3e49cbde0e12f05ad1cb1ee5",
         "df3fcc3b8b8b4597333c6dbcc6c7a3a6f9a42319bd5536e1a37c3bb0b78b979f",
-        "e7f7162f6a788134bd2ee244e89f5d6df2853c67c0e140c7ec3bfb98456e7bde",
-        "edf1a3201a810334debaeca7f5f888eedc68f71ecbd3470f8b921c8291941ce4",
+        "e002f2e11e76883a4c8701bd86015efaf19a469cf833212452524acb868a1742",
+        "e02060ceac504b83cd6be1e171b953c54d2e16d44b64450e83ffa2f0c4ad0d5b",
         "ee15ab9780d4c715c0b48975b5f19489c476f86f80605d06331e59e6b54d31b2",
+        "ee63fe5d8bba3a84ed9e57360ea593dbd81c7e9b731e2e02ca2724f813b89fdd",
         "ee65510a5547b1479fca59aa44699e6c7d46191440648155108db83caca2da81",
         "f3a5a9c6bc82feffdcb620b5b6135b6d52b0e3a9e7748fb023c9b59ea5a0d7ea"
       ]
@@ -5000,22 +5005,6 @@
     },
     {
       "name": "nasm-rs",
-      "version": "0.2.5",
-      "license": "MIT OR Apache-2.0",
-      "authors": [
-        "Allen Goodman <allen@goodman.io>",
-        "Gavin Massey <mdk@mystacktrace.org>",
-        "Jerome Rasky <jyrome.112@gmail.com>",
-        "Justinas Stankevičius <justinas@users.noreply.github.com>",
-        "Kornel Lesinski <kornel@geekhood.net>"
-      ],
-      "repository": "https://github.com/medek/nasm-rs",
-      "licenseTextHashes": [
-        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-      ]
-    },
-    {
-      "name": "nasm-rs",
       "version": "0.3.2",
       "license": "MIT OR Apache-2.0",
       "authors": [
@@ -5063,6 +5052,16 @@
       "repository": "https://github.com/nix-rust/nix",
       "licenseTextHashes": [
         "66e3ee1fa7f909ad3c612d556f2a0cdabcd809ad6e66f3b0605015ac64841b70"
+      ]
+    },
+    {
+      "name": "no_std_io2",
+      "version": "0.9.4",
+      "license": "Apache-2.0 OR MIT",
+      "authors": [],
+      "repository": "https://github.com/wcampbell0x2a/no-std-io2",
+      "licenseTextHashes": [
+        "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
       ]
     },
     {
@@ -5677,12 +5676,12 @@
     },
     {
       "name": "oxipng",
-      "version": "9.1.5",
+      "version": "10.2.1",
       "license": "MIT",
       "authors": [
         "Joshua Holmer <jholmer.in@gmail.com>"
       ],
-      "repository": "https://github.com/shssoichiro/oxipng",
+      "repository": "https://github.com/oxipng/oxipng",
       "licenseTextHashes": [
         "1bc9688d785fa50345f803824ddde000bdabedda9d1803dc41a1fedd81f784fc"
       ]
@@ -5732,6 +5731,19 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/dtolnay/paste",
+      "licenseTextHashes": [
+        "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+      ]
+    },
+    {
+      "name": "pastey",
+      "version": "0.1.1",
+      "license": "MIT OR Apache-2.0",
+      "authors": [
+        "Aditya Kumar <git@adityais.dev>",
+        "David Tolnay <dtolnay@gmail.com>"
+      ],
+      "repository": "https://github.com/as1100k/pastey",
       "licenseTextHashes": [
         "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
       ]
@@ -6348,19 +6360,6 @@
       ]
     },
     {
-      "name": "radium",
-      "version": "0.7.0",
-      "license": "MIT",
-      "authors": [
-        "Nika Layzell <nika@thelayzells.com>",
-        "myrrlyn <self@myrrlyn.dev>"
-      ],
-      "repository": "https://github.com/bitvecto-rs/radium",
-      "licenseTextHashes": [
-        "13f4cc9fbc8d4a447b28aa84019c10ad4abf4b5f6919db061bf6690ccc23bc02"
-      ]
-    },
-    {
       "name": "rand",
       "version": "0.10.3",
       "license": "MIT OR Apache-2.0",
@@ -6397,20 +6396,6 @@
       "repository": "https://github.com/rust-random/rand",
       "licenseTextHashes": [
         "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
-      ]
-    },
-    {
-      "name": "rand_chacha",
-      "version": "0.3.1",
-      "license": "MIT OR Apache-2.0",
-      "authors": [
-        "The Rand Project Developers",
-        "The Rust Project Developers",
-        "The CryptoCorrosion Contributors"
-      ],
-      "repository": "https://github.com/rust-random/rand",
-      "licenseTextHashes": [
-        "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf"
       ]
     },
     {
@@ -6504,7 +6489,7 @@
     },
     {
       "name": "rav1e",
-      "version": "0.7.1",
+      "version": "0.8.1",
       "license": "BSD-2-Clause",
       "authors": [
         "Thomas Daede <tdaede@xiph.org>"
@@ -6581,17 +6566,17 @@
     },
     {
       "name": "read-fonts",
-      "version": "0.39.2",
+      "version": "0.41.0",
       "license": "MIT OR Apache-2.0",
       "authors": [],
       "repository": "https://github.com/googlefonts/fontations",
       "licenseTextHashes": [
-        "a14f7d685a79c0f4fb64aee305527a6d5fa55f2401f4e6d688d7b1301868e6c0"
+        "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0"
       ]
     },
     {
       "name": "read-fonts",
-      "version": "0.41.0",
+      "version": "0.46.0",
       "license": "MIT OR Apache-2.0",
       "authors": [],
       "repository": "https://github.com/googlefonts/fontations",
@@ -6758,7 +6743,7 @@
     },
     {
       "name": "resvg",
-      "version": "0.48.1",
+      "version": "0.50.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [],
       "repository": "https://github.com/linebender/resvg",
@@ -7544,17 +7529,17 @@
     },
     {
       "name": "skrifa",
-      "version": "0.42.1",
+      "version": "0.44.0",
       "license": "MIT OR Apache-2.0",
       "authors": [],
       "repository": "https://github.com/googlefonts/fontations",
       "licenseTextHashes": [
-        "a14f7d685a79c0f4fb64aee305527a6d5fa55f2401f4e6d688d7b1301868e6c0"
+        "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0"
       ]
     },
     {
       "name": "skrifa",
-      "version": "0.44.0",
+      "version": "0.49.0",
       "license": "MIT OR Apache-2.0",
       "authors": [],
       "repository": "https://github.com/googlefonts/fontations",
@@ -7819,7 +7804,7 @@
     },
     {
       "name": "svgtypes",
-      "version": "0.16.1",
+      "version": "0.16.2",
       "license": "Apache-2.0 OR MIT",
       "authors": [],
       "repository": "https://github.com/linebender/svgtypes",
@@ -7924,19 +7909,6 @@
       ]
     },
     {
-      "name": "system-deps",
-      "version": "6.2.2",
-      "license": "MIT OR Apache-2.0",
-      "authors": [
-        "Guillaume Desmottes <guillaume.desmottes@collabora.com>",
-        "Josh Triplett <josh@joshtriplett.org>"
-      ],
-      "repository": "https://github.com/gdesmott/system-deps",
-      "licenseTextHashes": [
-        "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-      ]
-    },
-    {
       "name": "taffy",
       "version": "0.13.0",
       "license": "MIT",
@@ -7951,19 +7923,6 @@
       ]
     },
     {
-      "name": "tap",
-      "version": "1.0.1",
-      "license": "MIT",
-      "authors": [
-        "Elliott Linder <elliott.darfink@gmail.com>",
-        "myrrlyn <self@myrrlyn.dev>"
-      ],
-      "repository": "https://github.com/myrrlyn/tap",
-      "licenseTextHashes": [
-        "8b4e95f5cf0dc40269c99f7b787203ffe04ded245ca2427422c196efa2b2f42a"
-      ]
-    },
-    {
       "name": "tar",
       "version": "0.4.46",
       "license": "MIT OR Apache-2.0",
@@ -7973,18 +7932,6 @@
       "repository": "https://github.com/composefs/tar-rs",
       "licenseTextHashes": [
         "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-      ]
-    },
-    {
-      "name": "target-lexicon",
-      "version": "0.12.16",
-      "license": "Apache-2.0 WITH LLVM-exception",
-      "authors": [
-        "Dan Gohman <sunfish@mozilla.com>"
-      ],
-      "repository": "https://github.com/bytecodealliance/target-lexicon",
-      "licenseTextHashes": [
-        "a6c48161a09acc75a0e25503bab66a731eb5fba5392ed4bb4743e4ba5085327a"
       ]
     },
     {
@@ -8783,7 +8730,7 @@
     },
     {
       "name": "usvg",
-      "version": "0.48.1",
+      "version": "0.50.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [],
       "repository": "https://github.com/linebender/resvg",
@@ -8867,7 +8814,7 @@
     },
     {
       "name": "vello_common",
-      "version": "0.0.8",
+      "version": "0.3.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [],
       "repository": "https://github.com/linebender/vello",
@@ -8877,24 +8824,12 @@
     },
     {
       "name": "vello_cpu",
-      "version": "0.0.8",
+      "version": "0.3.0",
       "license": "Apache-2.0 OR MIT",
       "authors": [],
       "repository": "https://github.com/linebender/vello",
       "licenseTextHashes": [
         "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
-      ]
-    },
-    {
-      "name": "version-compare",
-      "version": "0.2.1",
-      "license": "MIT",
-      "authors": [
-        "Tim Visee <3a4fb3964f@sinenomine.email>"
-      ],
-      "repository": "https://gitlab.com/timvisee/version-compare",
-      "licenseTextHashes": [
-        "0c844b018e99f1b1bcbe44ecb03fd82d406e116f141774b92890adfa23f11925"
       ]
     },
     {
@@ -10152,18 +10087,6 @@
       ]
     },
     {
-      "name": "wyz",
-      "version": "0.5.1",
-      "license": "MIT",
-      "authors": [
-        "myrrlyn <self@myrrlyn.dev>"
-      ],
-      "repository": "https://github.com/myrrlyn/wyz",
-      "licenseTextHashes": [
-        "411781fd38700f2357a14126d0ab048164ab881f1dcb335c1bb932e232c9a2f5"
-      ]
-    },
-    {
       "name": "x11rb-protocol",
       "version": "0.13.2",
       "license": "MIT OR Apache-2.0",
@@ -10297,6 +10220,18 @@
       "repository": "https://github.com/RazrFalcon/xmlwriter",
       "licenseTextHashes": [
         "2cdce1ff4ca8f455ef169691ea493407e23c32ecdea5fd9b3a6fc82be5b49b5a"
+      ]
+    },
+    {
+      "name": "y4m",
+      "version": "0.8.0",
+      "license": "MIT",
+      "authors": [
+        "Kagami Hiiragi <kagami@genshiken.org>"
+      ],
+      "repository": "https://github.com/image-rs/y4m.git",
+      "licenseTextHashes": [
+        "1327309babc5f34582ae4731b9022c75ff6fa9903eb17cfd113f4abae95b898b"
       ]
     },
     {
@@ -10596,6 +10531,16 @@
       ]
     },
     {
+      "name": "zlib-rs",
+      "version": "0.6.8",
+      "license": "Zlib",
+      "authors": [],
+      "repository": "https://github.com/trifectatechfoundation/zlib-rs",
+      "licenseTextHashes": [
+        "e72111c52b7d96ebe25348dee19f0744f444d3c95ae6b1ecb6ccaecc5bce05ba"
+      ]
+    },
+    {
       "name": "zmij",
       "version": "1.0.23",
       "license": "MIT",
@@ -10700,6 +10645,10 @@
     }
   ],
   "supplements": [
+    {
+      "source": "ab_glyph_rasterizer@0.1.10/LICENSE",
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+    },
     {
       "source": "alloc-stdlib@0.2.4 — https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/ae42d22078b98549e987d2f03d12df7b984fde47/LICENSE",
       "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
@@ -10877,11 +10826,11 @@
       "sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3"
     },
     {
-      "source": "fearless_simd@0.4.1/LICENSE-APACHE",
+      "source": "fearless_simd@0.7.0/LICENSE-APACHE",
       "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
     },
     {
-      "source": "fearless_simd@0.4.1/LICENSE-MIT",
+      "source": "fearless_simd@0.7.0/LICENSE-MIT",
       "sha256": "23c23145f6eac25c28cdcc03d38506a5712a9a8cffb5bd5301457f6173ea696e"
     },
     {
@@ -10925,75 +10874,75 @@
       "sha256": "3a7c3f0b887abb7c638faf022d29257418458614c6724b120ceeffb279f9c7d2"
     },
     {
-      "source": "hayro-ccitt@0.3.0/LICENSE-APACHE",
+      "source": "hayro-ccitt@0.5.0/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "hayro-ccitt@0.3.0/LICENSE-MIT",
+      "source": "hayro-ccitt@0.5.0/LICENSE-MIT",
       "sha256": "c945f59ea69b7c9eff45a54d9ebd9294524291399393d7bf86800507e4af7bfe"
     },
     {
-      "source": "hayro-ccitt@0.4.0/LICENSE-APACHE",
+      "source": "hayro-cmap@0.1.1/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "hayro-ccitt@0.4.0/LICENSE-MIT",
+      "source": "hayro-cmap@0.1.1/LICENSE-MIT",
       "sha256": "c945f59ea69b7c9eff45a54d9ebd9294524291399393d7bf86800507e4af7bfe"
     },
     {
-      "source": "hayro-cmap@0.1.0/LICENSE-APACHE",
+      "source": "hayro-font@0.5.0/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "hayro-cmap@0.1.0/LICENSE-MIT",
+      "source": "hayro-font@0.5.0/LICENSE-MIT",
       "sha256": "c945f59ea69b7c9eff45a54d9ebd9294524291399393d7bf86800507e4af7bfe"
     },
     {
-      "source": "hayro-interpret@0.7.0/LICENSE-APACHE",
+      "source": "hayro-interpret@0.9.0/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "hayro-interpret@0.7.0/LICENSE-MIT",
+      "source": "hayro-interpret@0.9.0/LICENSE-MIT",
       "sha256": "c945f59ea69b7c9eff45a54d9ebd9294524291399393d7bf86800507e4af7bfe"
     },
     {
-      "source": "hayro-jbig2@0.3.1/LICENSE-APACHE",
+      "source": "hayro-jbig2@0.4.0/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "hayro-jbig2@0.3.1/LICENSE-MIT",
+      "source": "hayro-jbig2@0.4.0/LICENSE-MIT",
       "sha256": "c945f59ea69b7c9eff45a54d9ebd9294524291399393d7bf86800507e4af7bfe"
     },
     {
-      "source": "hayro-jpeg2000@0.3.5/LICENSE-APACHE",
+      "source": "hayro-jpeg2000@0.5.0/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "hayro-jpeg2000@0.3.5/LICENSE-MIT",
+      "source": "hayro-jpeg2000@0.5.0/LICENSE-MIT",
       "sha256": "c945f59ea69b7c9eff45a54d9ebd9294524291399393d7bf86800507e4af7bfe"
     },
     {
-      "source": "hayro-postscript@0.1.0/LICENSE-APACHE",
+      "source": "hayro-postscript@0.2.0/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "hayro-postscript@0.1.0/LICENSE-MIT",
+      "source": "hayro-postscript@0.2.0/LICENSE-MIT",
       "sha256": "c945f59ea69b7c9eff45a54d9ebd9294524291399393d7bf86800507e4af7bfe"
     },
     {
-      "source": "hayro-syntax@0.7.2/LICENSE-APACHE",
+      "source": "hayro-syntax@0.9.0/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "hayro-syntax@0.7.2/LICENSE-MIT",
+      "source": "hayro-syntax@0.9.0/LICENSE-MIT",
       "sha256": "c945f59ea69b7c9eff45a54d9ebd9294524291399393d7bf86800507e4af7bfe"
     },
     {
-      "source": "hayro@0.7.1/LICENSE-APACHE",
+      "source": "hayro@0.9.0/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "hayro@0.7.1/LICENSE-MIT",
+      "source": "hayro@0.9.0/LICENSE-MIT",
       "sha256": "c945f59ea69b7c9eff45a54d9ebd9294524291399393d7bf86800507e4af7bfe"
     },
     {
@@ -11033,36 +10982,36 @@
       "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31"
     },
     {
-      "source": "libaom-sys@0.17.2+libaom.3.11.0/vendor/LICENSE",
+      "source": "libaom-sys@0.18.1+libaom.3.15.3/vendor/LICENSE",
       "sha256": "60f3f7e003a4a7736aad7c008380fbfbcd3bf19544c589efebba824a2b9e145b"
     },
     {
-      "source": "libaom-sys@0.17.2+libaom.3.11.0/vendor/PATENTS",
+      "source": "libaom-sys@0.18.1+libaom.3.15.3/vendor/PATENTS",
       "sha256": "eb1955a99d10bf2bbb37c375e7a61bdb560b76ab8590c1a45be6c2a20245146e"
     },
     {
-      "source": "libaom-sys@0.17.2+libaom.3.11.0/vendor/third_party/fastfeat/LICENSE",
-      "sha256": "043dcfd059386f9facd376351b2bd79325778744aa442177390cdfcca54babed"
+      "source": "libaom-sys@0.18.1+libaom.3.15.3/vendor/third_party/fastfeat/LICENSE",
+      "sha256": "499041ddee5227b6f29ca06c17803e5fe24d60f243c69635cd76b7ba08d0ddd5"
     },
     {
-      "source": "libaom-sys@0.17.2+libaom.3.11.0/vendor/third_party/libyuv/LICENSE",
+      "source": "libaom-sys@0.18.1+libaom.3.15.3/vendor/third_party/libyuv/LICENSE",
       "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f"
     },
     {
-      "source": "libaom-sys@0.17.2+libaom.3.11.0/vendor/third_party/vector/LICENSE",
+      "source": "libaom-sys@0.18.1+libaom.3.15.3/vendor/third_party/vector/LICENSE",
       "sha256": "ff6c857ce2708e87701323078aef115c1872a1f80a9649f86dc899b48083bc60"
     },
     {
-      "source": "libaom-sys@0.17.2+libaom.3.11.0/vendor/third_party/x86inc/LICENSE",
+      "source": "libaom-sys@0.18.1+libaom.3.15.3/vendor/third_party/x86inc/LICENSE",
       "sha256": "719d8fa235f2068e0ae6d6a7dceb0a7720d7840f0f0ebed29957989e6ded3cd8"
     },
     {
-      "source": "libavif-sys@0.17.0+libavif.1.0.4 — https://raw.githubusercontent.com/njaard/libavif-rs/c39a91dbf6c9414298d0066e5335c5312287af02/LICENSE",
+      "source": "libavif-sys@0.18.0+libavif.1.4.2 — https://raw.githubusercontent.com/njaard/libavif-rs/5ecd9ad247e1cbfdfda48b3fa0ffdbbc1d0ee5d1/LICENSE",
       "sha256": "fe490679de7d4c113698ef4a4f130b10c2b561f6b847db87efbaefa64b9ac057"
     },
     {
-      "source": "libavif-sys@0.17.0+libavif.1.0.4/libavif/LICENSE",
-      "sha256": "10952217a6d404de8bf8a997fbea9b88f682df1fe98cb9b9f467ade641525639"
+      "source": "libavif-sys@0.18.0+libavif.1.4.2/libavif/LICENSE",
+      "sha256": "165abf92cc04b39e80d29cadea7a6a7e8fddf59407d4ad2616507a7ebe8216f9"
     },
     {
       "source": "libc@0.2.190/LICENSE-APACHE",
@@ -11073,11 +11022,11 @@
       "sha256": "123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e"
     },
     {
-      "source": "libdav1d-sys@0.7.1+libdav1d.1.4.3/vendor/COPYING",
-      "sha256": "b327887de263238deaa80c34cdd2ff3e0ba1d35db585ce14a37ce3e74ee389e9"
+      "source": "libdav1d-sys@0.8.0+libdav1d.1.5.4/vendor/COPYING",
+      "sha256": "dd92c3c2247c5651606fc23a5e2d6a1ebc5ace9a3e49cbde0e12f05ad1cb1ee5"
     },
     {
-      "source": "libdav1d-sys@0.7.1+libdav1d.1.4.3/vendor/doc/PATENTS",
+      "source": "libdav1d-sys@0.8.0+libdav1d.1.5.4/vendor/doc/PATENTS",
       "sha256": "c10bb0330073d2a497dc36c3d4ce989987dfad6297287e078b46a34e7c82fa64"
     },
     {
@@ -11249,6 +11198,14 @@
       "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
     },
     {
+      "source": "pastey@0.1.1/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "source": "pastey@0.1.1/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
       "source": "pin-project-internal@1.1.13/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
@@ -11365,11 +11322,11 @@
       "sha256": "ba00052102ed87948bb8822d6e1c496260c83042887b22bb5caad922ec025a60"
     },
     {
-      "source": "rav1e@0.7.1/LICENSE",
+      "source": "rav1e@0.8.1/LICENSE",
       "sha256": "2dd0a109751e939dec3f80ddcfbc1ba91553f18c574399e85c159632182a2c0a"
     },
     {
-      "source": "rav1e@0.7.1/PATENTS",
+      "source": "rav1e@0.8.1/PATENTS",
       "sha256": "abf8546fcdc946085eacc189162bda511689cdef06812e90c0479076ccfd5a5c"
     },
     {
@@ -11417,11 +11374,11 @@
       "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d"
     },
     {
-      "source": "resvg@0.48.1/LICENSE-APACHE",
+      "source": "resvg@0.50.0/LICENSE-APACHE",
       "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
     },
     {
-      "source": "resvg@0.48.1/LICENSE-MIT",
+      "source": "resvg@0.50.0/LICENSE-MIT",
       "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d"
     },
     {
@@ -11705,11 +11662,11 @@
       "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d"
     },
     {
-      "source": "usvg@0.48.1/LICENSE-APACHE",
+      "source": "usvg@0.50.0/LICENSE-APACHE",
       "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
     },
     {
-      "source": "usvg@0.48.1/LICENSE-MIT",
+      "source": "usvg@0.50.0/LICENSE-MIT",
       "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d"
     },
     {
@@ -11721,19 +11678,19 @@
       "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
     },
     {
-      "source": "vello_common@0.0.8/LICENSE-APACHE",
+      "source": "vello_common@0.3.0/LICENSE-APACHE",
       "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
     },
     {
-      "source": "vello_common@0.0.8/LICENSE-MIT",
+      "source": "vello_common@0.3.0/LICENSE-MIT",
       "sha256": "adf157330f722fe7cfd5964a2a6974eff851b718228c6735724a11706e6f4dec"
     },
     {
-      "source": "vello_cpu@0.0.8/LICENSE-APACHE",
+      "source": "vello_cpu@0.3.0/LICENSE-APACHE",
       "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
     },
     {
-      "source": "vello_cpu@0.0.8/LICENSE-MIT",
+      "source": "vello_cpu@0.3.0/LICENSE-MIT",
       "sha256": "adf157330f722fe7cfd5964a2a6974eff851b718228c6735724a11706e6f4dec"
     },
     {
@@ -11825,5 +11782,5 @@
       "sha256": "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
     }
   ],
-  "documentSha256": "388f00c45bf24e475272be64c55ae0b344adbc6be4ea69d35c30fce5466f422e"
+  "documentSha256": "97d36e18bf1279845ed9805ec969a334e049f79f1dc34e3745be01c39f4d40a2"
 }

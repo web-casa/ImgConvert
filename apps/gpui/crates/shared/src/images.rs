@@ -20,7 +20,7 @@ pub fn decode_png(bytes: &[u8]) -> Result<Arc<RenderImage>, String> {
 
 fn render_image_from(image: DynamicImage) -> Arc<RenderImage> {
     let mut data = image.into_rgba8();
-    for pixel in data.chunks_exact_mut(4) {
+    for pixel in data.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
     Arc::new(RenderImage::new(vec![Frame::new(data)]))

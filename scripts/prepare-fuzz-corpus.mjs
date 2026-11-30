@@ -132,7 +132,7 @@ function runCargoSeedGenerator() {
   const result = spawnSync(
     "cargo",
     [
-      "+1.96.0",
+      "+1.100.1",
       "run",
       "-p",
       "imgconvert-core",

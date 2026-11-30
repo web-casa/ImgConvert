@@ -238,7 +238,7 @@ async function main() {
   const verify = spawnSync(
     "cargo",
     [
-      "+1.96.0",
+      "+1.100.1",
       "run",
       "--locked",
       "--quiet",

@@ -362,8 +362,8 @@ fn transform_rgba16_to_srgb(samples: &[u16], source: &Profile, srgb: &Profile) -
         let pixels = rgba16_pixels(src_chunk)?;
         let mut out_pixels = vec![[0u16; 4]; pixels.len()];
         transform.transform_pixels(&pixels, &mut out_pixels);
-        for (dst, pixel) in dst_chunk.chunks_exact_mut(4).zip(out_pixels) {
-            dst.copy_from_slice(&pixel);
+        for (dst, pixel) in dst_chunk.as_chunks_mut::<4>().0.iter_mut().zip(out_pixels) {
+            *dst = pixel;
         }
     }
     Ok(out)
@@ -395,7 +395,7 @@ fn transform_rgba_f32_to_srgb(
         let pixels = rgba_f32_pixels(src_chunk)?;
         let mut out_pixels = vec![[0.0f32; 4]; pixels.len()];
         transform.transform_pixels(&pixels, &mut out_pixels);
-        for (dst, pixel) in dst_chunk.chunks_exact_mut(4).zip(out_pixels) {
+        for (dst, pixel) in dst_chunk.as_chunks_mut::<4>().0.iter_mut().zip(out_pixels) {
             for (dst_sample, sample) in dst.iter_mut().zip(pixel) {
                 *dst_sample = sanitize_unit_f32(sample);
             }
@@ -408,10 +408,7 @@ fn rgba16_pixels(samples: &[u16]) -> Result<Vec<[u16; 4]>> {
     if !samples.len().is_multiple_of(4) {
         return Err(Error::Invalid("RGBA16 缓冲长度不是 4 的倍数".into()));
     }
-    Ok(samples
-        .chunks_exact(4)
-        .map(|pixel| [pixel[0], pixel[1], pixel[2], pixel[3]])
-        .collect())
+    Ok(samples.as_chunks::<4>().0.to_vec())
 }
 
 fn rgba_f32_pixels(samples: &[f32]) -> Result<Vec<[f32; 4]>> {
@@ -419,7 +416,9 @@ fn rgba_f32_pixels(samples: &[f32]) -> Result<Vec<[f32; 4]>> {
         return Err(Error::Invalid("RGBAF32 缓冲长度不是 4 的倍数".into()));
     }
     Ok(samples
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|pixel| {
             [
                 sanitize_unit_f32(pixel[0]),
@@ -608,7 +607,7 @@ impl ImageData {
     fn flatten_to_rgb(&self, bg: [u8; 3]) -> Vec<u8> {
         let mut rgb = Vec::with_capacity(self.width as usize * self.height as usize * 3);
         let rgba = self.rgba8_cow();
-        for px in rgba.chunks_exact(4) {
+        for px in rgba.as_chunks::<4>().0 {
             let a = px[3] as u32;
             let inv = 255 - a;
             for c in 0..3 {
@@ -1472,12 +1471,20 @@ fn convert_decoded_workflow_inner(
 
     let alpha_flattened = target == Format::Jpeg
         && match &image.pixels {
-            PixelBuffer::Rgba8(samples) => samples.chunks_exact(4).any(|pixel| pixel[3] != u8::MAX),
-            PixelBuffer::Rgba16(samples) => {
-                samples.chunks_exact(4).any(|pixel| pixel[3] != u16::MAX)
-            }
+            PixelBuffer::Rgba8(samples) => samples
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|pixel| pixel[3] != u8::MAX),
+            PixelBuffer::Rgba16(samples) => samples
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|pixel| pixel[3] != u16::MAX),
             PixelBuffer::RgbaF32(samples) => samples
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .any(|pixel| !pixel[3].is_finite() || pixel[3] < 1.0),
         };
     let (bytes, selected_quality, target_size_met) = if let Some(target_size) = options.target_size
@@ -2089,7 +2096,7 @@ fn ssimulacra2_frame(img: &ImageData) -> Result<Xyb> {
 fn composited_srgb_for_score(img: &ImageData) -> Vec<[f32; 3]> {
     let rgba = img.rgba8_cow();
     let mut rgb = Vec::with_capacity(rgba.len() / 4);
-    for pixel in rgba.chunks_exact(4) {
+    for pixel in rgba.as_chunks::<4>().0 {
         let alpha = f32::from(pixel[3]) / 255.0;
         let inv_alpha = 1.0 - alpha;
         rgb.push([
@@ -2449,7 +2456,7 @@ fn thumbnail_inner(input: &[u8], max_edge: u32) -> Result<Option<Thumbnail>> {
         codec_for(src).decode(input)?
     };
     let source = img.rgba8_cow();
-    if source.chunks_exact(4).all(|pixel| pixel[3] == 0) {
+    if source.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 0) {
         return Ok(None);
     }
 
@@ -3255,9 +3262,13 @@ fn avif_declares_sequence(bytes: &[u8]) -> bool {
         .unwrap_or(bytes.len())
         .min(bytes.len());
     bytes.get(header..header + 4) == Some(b"avis")
-        || bytes
-            .get(header + 8..end)
-            .is_some_and(|brands| brands.chunks_exact(4).any(|brand| brand == b"avis"))
+        || bytes.get(header + 8..end).is_some_and(|brands| {
+            brands
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|brand| brand == b"avis")
+        })
 }
 
 // Walk only top-level box headers; payload sizes are skipped without allocation.
@@ -3879,7 +3890,7 @@ fn parse_tiff_ifd_entries(
     let entries_end = entries_start.checked_add(entries_len)?;
     let entries_bytes = bytes.get(entries_start..entries_end)?;
     let mut entries = Vec::with_capacity(count);
-    for entry in entries_bytes.chunks_exact(12) {
+    for entry in entries_bytes.as_chunks::<12>().0 {
         entries.push(TiffEntry {
             tag: read_tiff_u16(&entry[0..2], endian)?,
             field_type: read_tiff_u16(&entry[2..4], endian)?,
@@ -5272,7 +5283,7 @@ fn quantize_rgba_for_png(rgba: &[u8], colors: usize) -> Vec<u8> {
     }
     let quantizer = color_quant::NeuQuant::new(10, colors.clamp(64, 256), rgba);
     let mut out = rgba.to_vec();
-    for pixel in out.chunks_exact_mut(4) {
+    for pixel in out.as_chunks_mut::<4>().0 {
         quantizer.map_pixel(pixel);
     }
     out
@@ -5335,7 +5346,7 @@ impl Codec for WebpCodec {
             .map_err(|e| Error::Encode(format!("libwebp: {e:?}")))?;
         let encoded = mem.to_vec();
         if opts.preserve_metadata {
-            let has_alpha = rgba.chunks_exact(4).any(|pixel| pixel[3] < 255);
+            let has_alpha = rgba.as_chunks::<4>().0.iter().any(|pixel| pixel[3] < 255);
             insert_webp_metadata(
                 encoded,
                 img.width,
@@ -7131,7 +7142,7 @@ mod tests {
     #[test]
     fn thumbnail_skips_fully_transparent_images() {
         let mut img = synth(32, 32);
-        for pixel in img.rgba8_mut().unwrap().chunks_exact_mut(4) {
+        for pixel in img.rgba8_mut().unwrap().as_chunks_mut::<4>().0 {
             pixel[3] = 0;
         }
         let png = PngCodec.encode(&img, &EncodeOptions::default()).unwrap();
@@ -7354,7 +7365,7 @@ mod tests {
             bytes[8..12].copy_from_slice(b"avif");
             let ftyp_end = u32::from_be_bytes(bytes[..4].try_into().unwrap()) as usize;
             if !keep_sequence_brand {
-                for brand in bytes[16..ftyp_end].chunks_exact_mut(4) {
+                for brand in bytes[16..ftyp_end].as_chunks_mut::<4>().0 {
                     if brand == b"avis" {
                         brand.copy_from_slice(b"mif1");
                     }
@@ -7535,8 +7546,10 @@ mod tests {
         let unique = back
             .rgba8()
             .unwrap()
-            .chunks_exact(4)
-            .map(|pixel| [pixel[0], pixel[1], pixel[2], pixel[3]])
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .copied()
             .collect::<std::collections::HashSet<_>>();
 
         assert!(unique.len() <= 64);
@@ -7769,7 +7782,7 @@ mod tests {
     fn jpeg_alpha_flatten() {
         // 全透明图转 JPEG:应合成到白底、不 panic、尺寸正确。
         let mut img = synth(32, 32);
-        for px in img.rgba8_mut().unwrap().chunks_exact_mut(4) {
+        for px in img.rgba8_mut().unwrap().as_chunks_mut::<4>().0 {
             px[3] = 0;
         }
         let jpg = JpegCodec

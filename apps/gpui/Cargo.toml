@@ -70,6 +70,8 @@ return_self_not_must_use = "allow"
 map_unwrap_or = "allow"
 # View render helpers take &self for symmetry even when they only read globals.
 unused_self = "allow"
+# `assert!(vec.is_empty())` is clearer in tests than `assert_eq!(vec, [] as [T; 0])`.
+assert_is_empty = "allow"
 
 [profile.release]
 lto = "thin"

@@ -224,6 +224,7 @@ project documentation (docs/LEGAL.md).
 
 ## Package inventory
 
+- ab_glyph_rasterizer@0.1.10 — Apache-2.0 — Authors: Alex Butler <alexheretic@gmail.com> — https://github.com/alexheretic/ab-glyph
 - accesskit@0.24.1 — MIT OR Apache-2.0 — Authors: The AccessKit contributors — https://github.com/AccessKit/accesskit
 - accesskit_atspi_common@0.19.1 — MIT OR Apache-2.0 — Authors: The AccessKit contributors — https://github.com/AccessKit/accesskit
 - accesskit_consumer@0.38.0 — MIT OR Apache-2.0 — Authors: The AccessKit contributors — https://github.com/AccessKit/accesskit
@@ -236,6 +237,7 @@ project documentation (docs/LEGAL.md).
 - ahash@0.8.12 — MIT OR Apache-2.0 — Authors: Tom Kaitchuck <Tom.Kaitchuck@gmail.com> — https://github.com/tkaitchuck/ahash
 - aho-corasick@1.1.5 — Unlicense OR MIT — Authors: Andrew Gallant <jamslam@gmail.com> — https://github.com/BurntSushi/aho-corasick
 - aligned-vec@0.6.4 — MIT — Authors: sarah <> — https://github.com/sarah-ek/aligned-vec/
+- aligned@0.4.3 — MIT OR Apache-2.0 — https://github.com/rust-embedded-community/aligned
 - alloc-no-stdlib@2.0.4 — BSD-3-Clause — Authors: Daniel Reiter Horn <danielrh@dropbox.com> — https://github.com/dropbox/rust-alloc-no-stdlib
 - alloc-stdlib@0.2.4 — BSD-3-Clause — Authors: Daniel Reiter Horn <danielrh@dropbox.com> — https://github.com/dropbox/rust-alloc-no-stdlib
 - allocator-api2@0.2.21 — MIT OR Apache-2.0 — Authors: Zakarum <zaq.dev@icloud.com> — https://github.com/zakarumych/allocator-api2
@@ -251,6 +253,7 @@ project documentation (docs/LEGAL.md).
 - arrayref@0.3.9 — BSD-2-Clause — Authors: David Roundy <roundyd@physics.oregonstate.edu> — https://github.com/droundy/arrayref
 - arrayvec@0.7.8 — MIT OR Apache-2.0 — Authors: bluss — https://github.com/bluss/arrayvec
 - as-raw-xcb-connection@1.0.1 — MIT OR Apache-2.0 — https://github.com/psychon/as-raw-xcb-connection
+- as-slice@0.2.1 — MIT OR Apache-2.0 — Authors: Jorge Aparicio <jorge@japaric.io>; Emil Fresk <emil.fresk@gmail.com> — https://github.com/japaric/as-slice
 - ash@0.38.0+1.3.281 — MIT OR Apache-2.0 — Authors: Maik Klein <maikklein@googlemail.com>; Benjamin Saunders <ben.e.saunders@gmail.com>; Marijn Suijten <marijn@traverseresearch.nl> — https://github.com/ash-rs/ash
 - ashpd@0.13.13 — MIT — Authors: Bilal Elmoussaoui <bil.elmoussaoui@gmail.com> — https://github.com/bilelmoussaoui/ashpd
 - async-broadcast@0.7.2 — MIT OR Apache-2.0 — Authors: Stjepan Glavina <stjepang@gmail.com>; Yoshua Wuyts <yoshuawuyts@gmail.com>; Zeeshan Ali Khan <zeeshanak@gnome.org> — https://github.com/smol-rs/async-broadcast
@@ -273,6 +276,7 @@ project documentation (docs/LEGAL.md).
 - atspi@0.29.0 — Apache-2.0 OR MIT — Authors: Alberto Tirla <albertotirla@gmail.com>; DataTriny <datatriny@gmail.com>; Luuk van der Duim <luukvanderduim@gmail.com>; Michael Connor Buchan <mikey@blindcomputing.org>; Tait Hoyem <tait@tait.tech> — https://github.com/odilia-app/atspi
 - autocfg@1.5.1 — Apache-2.0 OR MIT — Authors: Josh Stone <cuviper@gmail.com> — https://github.com/cuviper/autocfg
 - av-data@0.4.4 — MIT — Authors: Luca Barbato <lu_zero@gentoo.org>
+- av-scenechange@0.14.1 — MIT — Authors: Josh Holmer <jholmer.in@gmail.com> — https://github.com/rust-av/av-scenechange
 - av1-grain@0.2.5 — BSD-2-Clause — https://github.com/rust-av/av1-grain
 - backtrace@0.3.76 — MIT OR Apache-2.0 — Authors: The Rust Project Developers — https://github.com/rust-lang/backtrace-rs
 - base62@2.2.6 — MIT — Authors: François Bernier <frankbernier@gmail.com>; Chai T. Rex <ChaiTRex@users.noreply.github.com> — https://github.com/fbernier/base62
@@ -286,8 +290,7 @@ project documentation (docs/LEGAL.md).
 - bit_field@0.10.3 — Apache-2.0 OR MIT — Authors: Philipp Oppermann <dev@phil-opp.com> — https://github.com/phil-opp/rust-bit-field
 - bitflags@1.3.2 — MIT OR Apache-2.0 — Authors: The Rust Project Developers — https://github.com/bitflags/bitflags
 - bitflags@2.13.2 — MIT OR Apache-2.0 — Authors: The Rust Project Developers — https://github.com/bitflags/bitflags
-- bitstream-io@2.6.0 — MIT OR Apache-2.0 — Authors: Brian Langenberger <bjl@usa.net> — https://github.com/tuffy/bitstream-io
-- bitvec@1.1.1 — MIT — https://github.com/bitvecto-rs/bitvec
+- bitstream-io@4.10.0 — MIT OR Apache-2.0 — Authors: Brian Langenberger <bjl@usa.net> — https://github.com/tuffy/bitstream-io
 - blake3@1.8.7 — CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception — Authors: Jack O'Connor <oconnor663@gmail.com>; Samuel Neves — https://github.com/BLAKE3-team/BLAKE3
 - block-buffer@0.10.4 — MIT OR Apache-2.0 — Authors: RustCrypto Developers — https://github.com/RustCrypto/utils
 - block-buffer@0.12.1 — MIT OR Apache-2.0 — Authors: RustCrypto Developers — https://github.com/RustCrypto/utils
@@ -298,7 +301,7 @@ project documentation (docs/LEGAL.md).
 - brotli-decompressor@5.0.3 — BSD-3-Clause OR MIT — Authors: Daniel Reiter Horn <danielrh@dropbox.com>; The Brotli Authors — https://github.com/dropbox/rust-brotli-decompressor
 - brotli@8.0.4 — BSD-3-Clause AND MIT — Authors: Daniel Reiter Horn <danielrh@dropbox.com>; The Brotli Authors — https://github.com/dropbox/rust-brotli
 - bstr@1.13.1 — MIT OR Apache-2.0 — Authors: Andrew Gallant <jamslam@gmail.com> — https://github.com/BurntSushi/bstr
-- built@0.7.7 — MIT — Authors: Lukas Lueg <lukas.lueg@gmail.com> — https://github.com/lukaslueg/built
+- built@0.8.1 — MIT — Authors: Lukas Lueg <lukas.lueg@gmail.com> — https://github.com/lukaslueg/built
 - bumpalo@3.20.3 — MIT OR Apache-2.0 — Authors: Nick Fitzgerald <fitzgen@gmail.com> — https://github.com/fitzgen/bumpalo
 - byte-slice-cast@1.2.3 — MIT — Authors: Sebastian Dröge <sebastian@centricular.com> — https://github.com/sdroege/bytes-num-slice-cast
 - bytemuck@1.25.2 — Zlib OR Apache-2.0 OR MIT — Authors: Lokathor <zefria@gmail.com> — https://github.com/Lokathor/bytemuck
@@ -315,7 +318,6 @@ project documentation (docs/LEGAL.md).
 - cbindgen@0.28.0 — MPL-2.0 — Authors: Emilio Cobos Álvarez <emilio@crisal.io>; Jeff Muizelaar <jmuizelaar@mozilla.com>; Kartikaya Gupta <kats@mozilla.com>; Ryan Hunt <rhunt@eqrion.net> — https://github.com/mozilla/cbindgen
 - cc@1.8.0 — MIT OR Apache-2.0 — https://github.com/rust-lang/cc-rs
 - cexpr@0.6.0 — Apache-2.0 OR MIT — Authors: Jethro Beekman <jethro@jbeekman.nl> — https://github.com/jethrogb/rust-cexpr
-- cfg-expr@0.15.8 — MIT OR Apache-2.0 — Authors: Embark <opensource@embark-studios.com>; Jake Shadle <jake.shadle@embark-studios.com> — https://github.com/EmbarkStudios/cfg-expr
 - cfg-if@1.0.5 — MIT OR Apache-2.0 — Authors: Alex Crichton <alex@alexcrichton.com> — https://github.com/rust-lang/cfg-if
 - cfg_aliases@0.2.2 — MIT — Authors: Zicklag <zicklag@katharostech.com> — https://github.com/katharostech/cfg_aliases
 - cgl@0.3.2 — MIT  OR  Apache-2.0 — Authors: The Servo Project Developers — https://github.com/servo/cgl-rs
@@ -406,7 +408,7 @@ project documentation (docs/LEGAL.md).
 - fastrand@2.5.0 — Apache-2.0 OR MIT — Authors: Stjepan Glavina <stjepang@gmail.com> — https://github.com/smol-rs/fastrand
 - fax@0.2.7 — MIT — Authors: Sebastian K <s3bk@protonmail.com> — https://github.com/pdf-rs/fax
 - fdeflate@0.3.7 — MIT OR Apache-2.0 — Authors: The image-rs Developers — https://github.com/image-rs/fdeflate
-- fearless_simd@0.4.1 — Apache-2.0 OR MIT — Authors: Raph Levien <raph.levien@gmail.com> — https://github.com/linebender/fearless_simd
+- fearless_simd@0.7.0 — Apache-2.0 OR MIT — Authors: Raph Levien <raph.levien@gmail.com> — https://github.com/linebender/fearless_simd
 - fearless_simd@1.1.0 — Apache-2.0 OR MIT — Authors: Raph Levien <raph.levien@gmail.com> — https://github.com/linebender/fearless_simd
 - filedescriptor@0.8.3 — MIT — Authors: Wez Furlong — https://github.com/wezterm/wezterm
 - filetime@0.2.29 — MIT OR Apache-2.0 — Authors: Alex Crichton <alex@alexcrichton.com> — https://github.com/alexcrichton/filetime
@@ -432,7 +434,6 @@ project documentation (docs/LEGAL.md).
 - form_urlencoded@1.2.3 — MIT OR Apache-2.0 — Authors: The rust-url developers — https://github.com/servo/rust-url
 - freetype-sys@0.20.1 — MIT — Authors: Coeuvre <coeuvre@gmail.com> — https://github.com/PistonDevelopers/freetype-sys.git
 - fsevent-sys@4.1.0 — MIT — Authors: Pierre Baillet <pierre@baillet.name> — https://github.com/octplane/fsevent-rust/tree/master/fsevent-sys
-- funty@2.0.0 — MIT — Authors: myrrlyn <self@myrrlyn.dev> — https://github.com/myrrlyn/funty
 - futf@0.1.5 — MIT  OR  Apache-2.0 — Authors: Keegan McAllister <kmcallister@mozilla.com> — https://github.com/servo/futf
 - futures-channel@0.3.34 — MIT OR Apache-2.0 — https://github.com/rust-lang/futures-rs
 - futures-concurrency@7.7.1 — MIT OR Apache-2.0 — Authors: Yoshua Wuyts <yoshuawuyts@gmail.com> — https://github.com/yoshuawuyts/futures-concurrency
@@ -494,22 +495,22 @@ project documentation (docs/LEGAL.md).
 - guillotiere@0.7.0 — MIT OR Apache-2.0 — Authors: Nicolas Silva <nical@fastmail.com> — https://github.com/nical/guillotiere
 - h2@0.4.20 — MIT — Authors: Carl Lerche <me@carllerche.com>; Sean McArthur <sean@seanmonstar.com> — https://github.com/hyperium/h2
 - half@2.7.1 — MIT OR Apache-2.0 — Authors: Kathryn Long <squeeself@gmail.com> — https://github.com/VoidStarKat/half-rs
-- harfrust@0.12.0 — MIT — https://github.com/harfbuzz/harfrust
+- harfrust@0.15.0 — MIT — https://github.com/harfbuzz/harfrust
 - harfrust@0.5.2 — MIT — https://github.com/harfbuzz/harfrust
 - hash32@0.3.1 — MIT OR Apache-2.0 — Authors: Jorge Aparicio <jorge@japaric.io> — https://github.com/japaric/hash32
 - hashbrown@0.14.5 — MIT OR Apache-2.0 — Authors: Amanieu d'Antras <amanieu@gmail.com> — https://github.com/rust-lang/hashbrown
 - hashbrown@0.15.5 — MIT OR Apache-2.0 — Authors: Amanieu d'Antras <amanieu@gmail.com> — https://github.com/rust-lang/hashbrown
 - hashbrown@0.16.1 — MIT OR Apache-2.0 — Authors: Amanieu d'Antras <amanieu@gmail.com> — https://github.com/rust-lang/hashbrown
 - hashbrown@0.17.1 — MIT OR Apache-2.0 — https://github.com/rust-lang/hashbrown
-- hayro-ccitt@0.3.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
-- hayro-ccitt@0.4.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
-- hayro-cmap@0.1.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
-- hayro-interpret@0.7.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
-- hayro-jbig2@0.3.1 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
-- hayro-jpeg2000@0.3.5 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
-- hayro-postscript@0.1.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
-- hayro-syntax@0.7.2 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
-- hayro@0.7.1 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
+- hayro-ccitt@0.5.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
+- hayro-cmap@0.1.1 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
+- hayro-font@0.5.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
+- hayro-interpret@0.9.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
+- hayro-jbig2@0.4.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
+- hayro-jpeg2000@0.5.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
+- hayro-postscript@0.2.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
+- hayro-syntax@0.9.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
+- hayro@0.9.0 — Apache-2.0 OR MIT — Authors: Laurenz Stampfl <laurenz.stampfl@gmail.com> — https://github.com/LaurenzV/hayro
 - heapless@0.9.4 — MIT OR Apache-2.0 — Authors: Jorge Aparicio <jorge@japaric.io>; Per Lindgren <per.lindgren@ltu.se>; Emil Fresk <emil.fresk@gmail.com> — https://github.com/rust-embedded/heapless
 - heck@0.4.1 — MIT OR Apache-2.0 — Authors: Without Boats <woboats@gmail.com> — https://github.com/withoutboats/heck
 - heck@0.5.0 — MIT OR Apache-2.0 — https://github.com/withoutboats/heck
@@ -567,7 +568,6 @@ project documentation (docs/LEGAL.md).
 - is-docker@0.2.0 — MIT — Authors: Sean Larkin <TheLarkInn@users.noreply.github.com> — https://github.com/TheLarkInn/is-docker
 - is-wsl@0.4.0 — MIT — Authors: Sean Larkin <TheLarkInn@users.noreply.github.com> — https://github.com/TheLarkInn/is-wsl
 - itertools@0.11.0 — MIT OR Apache-2.0 — Authors: bluss — https://github.com/rust-itertools/itertools
-- itertools@0.12.1 — MIT OR Apache-2.0 — Authors: bluss — https://github.com/rust-itertools/itertools
 - itertools@0.13.0 — MIT OR Apache-2.0 — Authors: bluss — https://github.com/rust-itertools/itertools
 - itertools@0.14.0 — MIT OR Apache-2.0 — Authors: bluss — https://github.com/rust-itertools/itertools
 - itoa@1.0.18 — MIT OR Apache-2.0 — Authors: David Tolnay <dtolnay@gmail.com> — https://github.com/dtolnay/itoa
@@ -588,11 +588,11 @@ project documentation (docs/LEGAL.md).
 - leak@0.1.2 — Apache-2.0 OR MIT — Authors: Cody P Schafer <dev@codyps.com> — https://github.com/jmesmon/leak.git
 - leaky-cow@0.1.1 — MIT  OR  Apache-2.0 — Authors: Michael Howell <michael@notriddle.com> — https://github.com/notriddle/rust-leaky-cow
 - lebe@0.5.3 — BSD-3-Clause — Authors: johannesvollmer <contact@johannesvollmer.com> — https://github.com/johannesvollmer/lebe
-- libaom-sys@0.17.2+libaom.3.11.0 — BSD-2-Clause — Authors: Charles Samuels <ks@ks.ax>; Paolo Barbolini <paolo@paolo565.org>; Kornel <kornel@geekhood.net> — https://github.com/njaard/libavif-rs
-- libavif-sys@0.17.0+libavif.1.0.4 — BSD-2-Clause — Authors: Charles Samuels <ks@ks.ax>; Paolo Barbolini <paolo@paolo565.org> — https://github.com/njaard/libavif-rs
+- libaom-sys@0.18.1+libaom.3.15.3 — BSD-2-Clause — Authors: Charles Samuels <ks@ks.ax>; Paolo Barbolini <paolo@paolo565.org>; Kornel <kornel@geekhood.net> — https://github.com/njaard/libavif-rs
+- libavif-sys@0.18.0+libavif.1.4.2 — BSD-2-Clause — Authors: Charles Samuels <ks@ks.ax>; Paolo Barbolini <paolo@paolo565.org> — https://github.com/njaard/libavif-rs
 - libbz2-rs-sys@0.2.5 — bzip2-1.0.6 — https://github.com/trifectatechfoundation/libbzip2-rs
 - libc@0.2.190 — MIT OR Apache-2.0 — https://github.com/rust-lang/libc
-- libdav1d-sys@0.7.1+libdav1d.1.4.3 — BSD-2-Clause — Authors: Charles Samuels <ks@ks.ax>; Paolo Barbolini <paolo@paolo565.org>; Kornel <kornel@geekhood.net> — https://github.com/njaard/libavif-rs
+- libdav1d-sys@0.8.0+libdav1d.1.5.4 — BSD-2-Clause — Authors: Charles Samuels <ks@ks.ax>; Paolo Barbolini <paolo@paolo565.org>; Kornel <kornel@geekhood.net> — https://github.com/njaard/libavif-rs
 - libdeflate-sys@1.26.1 — Apache-2.0 — Authors: Adam Kewley <contact@adamkewley.com> — https://github.com/libdeflater/libdeflater
 - libdeflater@1.26.1 — Apache-2.0 — Authors: Adam Kewley <contact@adamkewley.com> — https://github.com/libdeflater/libdeflater
 - libfuzzer-sys@0.4.13 — (MIT OR Apache-2.0) AND NCSA — Authors: The rust-fuzz Project Developers — https://github.com/rust-fuzz/libfuzzer
@@ -639,11 +639,11 @@ project documentation (docs/LEGAL.md).
 - mozjpeg@0.10.13 — IJG — Authors: Kornel <kornel@geekhood.net> — https://github.com/ImageOptim/mozjpeg-rust
 - multiversion_no_op@1.0.0 — Apache-2.0 OR MIT — Authors: Henri Sivonen <hsivonen@hsivonen.fi> — https://github.com/hsivonen/multiversion_no_op
 - naga@29.0.4 — MIT OR Apache-2.0 — Authors: gfx-rs developers — https://github.com/gfx-rs/wgpu
-- nasm-rs@0.2.5 — MIT OR Apache-2.0 — Authors: Allen Goodman <allen@goodman.io>; Gavin Massey <mdk@mystacktrace.org>; Jerome Rasky <jyrome.112@gmail.com>; Justinas Stankevičius <justinas@users.noreply.github.com>; Kornel Lesinski <kornel@geekhood.net> — https://github.com/medek/nasm-rs
 - nasm-rs@0.3.2 — MIT OR Apache-2.0 — Authors: Allen Goodman <allen@goodman.io>; Gavin Massey <mdk@mystacktrace.org>; Jerome Rasky <jyrome.112@gmail.com>; Justinas Stankevičius <justinas@users.noreply.github.com>; Kornel Lesinski <kornel@geekhood.net> — https://github.com/medek/nasm-rs
 - ndk-sys@0.6.0+11769913 — MIT OR Apache-2.0 — Authors: The Rust Windowing contributors — https://github.com/rust-mobile/ndk
 - new_debug_unreachable@1.0.6 — MIT — Authors: Matt Brubeck <mbrubeck@limpet.net>; Jonathan Reem <jonathan.reem@gmail.com> — https://github.com/mbrubeck/rust-debug-unreachable
 - nix@0.31.3 — MIT — https://github.com/nix-rust/nix
+- no_std_io2@0.9.4 — Apache-2.0 OR MIT — https://github.com/wcampbell0x2a/no-std-io2
 - nohash-hasher@0.2.0 — Apache-2.0 OR MIT — Authors: Parity Technologies <admin@parity.io> — https://github.com/paritytech/nohash-hasher
 - nom@7.1.3 — MIT — Authors: contact@geoffroycouprie.com — https://github.com/Geal/nom
 - nom@8.0.0 — MIT — Authors: contact@geoffroycouprie.com — https://github.com/rust-bakery/nom
@@ -697,11 +697,12 @@ project documentation (docs/LEGAL.md).
 - ordered-stream@0.2.0 — MIT OR Apache-2.0 — Authors: Daniel De Graaf <code@danieldg.net>; Zeeshan Ali Khan <zeeshanak@gnome.org> — https://github.com/danieldg/ordered-stream
 - os_info@3.15.0 — MIT — Authors: Jan Schulte <hello@unexpected-co.de>; Stanislav Tkach <stanislav.tkach@gmail.com> — https://github.com/stanislav-tkach/os_info
 - os_pipe@1.2.3 — MIT — Authors: Jack O'Connor — https://github.com/oconnor663/os_pipe.rs
-- oxipng@9.1.5 — MIT — Authors: Joshua Holmer <jholmer.in@gmail.com> — https://github.com/shssoichiro/oxipng
+- oxipng@10.2.1 — MIT — Authors: Joshua Holmer <jholmer.in@gmail.com> — https://github.com/oxipng/oxipng
 - parking@2.2.1 — Apache-2.0 OR MIT — Authors: Stjepan Glavina <stjepang@gmail.com>; The Rust Project Developers — https://github.com/smol-rs/parking
 - parking_lot@0.12.5 — MIT OR Apache-2.0 — Authors: Amanieu d'Antras <amanieu@gmail.com> — https://github.com/Amanieu/parking_lot
 - parking_lot_core@0.9.12 — MIT OR Apache-2.0 — Authors: Amanieu d'Antras <amanieu@gmail.com> — https://github.com/Amanieu/parking_lot
 - paste@1.0.15 — MIT OR Apache-2.0 — Authors: David Tolnay <dtolnay@gmail.com> — https://github.com/dtolnay/paste
+- pastey@0.1.1 — MIT OR Apache-2.0 — Authors: Aditya Kumar <git@adityais.dev>; David Tolnay <dtolnay@gmail.com> — https://github.com/as1100k/pastey
 - pathfinder_geometry@0.5.1 — MIT OR Apache-2.0 — Authors: Patrick Walton <pcwalton@mimiga.net> — https://github.com/servo/pathfinder
 - pathfinder_simd@0.5.6 — MIT OR Apache-2.0 — Authors: Patrick Walton <pcwalton@mimiga.net> — https://github.com/servo/pathfinder
 - pbkdf2@0.12.2 — MIT OR Apache-2.0 — Authors: RustCrypto Developers — https://github.com/RustCrypto/password-hashes/tree/master/pbkdf2
@@ -754,11 +755,9 @@ project documentation (docs/LEGAL.md).
 - quote@1.0.47 — MIT OR Apache-2.0 — Authors: David Tolnay <dtolnay@gmail.com> — https://github.com/dtolnay/quote
 - r-efi@5.3.0 — MIT OR Apache-2.0 OR LGPL-2.1-or-later — https://github.com/r-efi/r-efi
 - r-efi@6.0.0 — MIT OR Apache-2.0 OR LGPL-2.1-or-later — https://github.com/r-efi/r-efi
-- radium@0.7.0 — MIT — Authors: Nika Layzell <nika@thelayzells.com>; myrrlyn <self@myrrlyn.dev> — https://github.com/bitvecto-rs/radium
 - rand@0.10.3 — MIT OR Apache-2.0 — Authors: The Rand Project Developers; The Rust Project Developers — https://github.com/rust-random/rand
 - rand@0.8.8 — MIT OR Apache-2.0 — Authors: The Rand Project Developers; The Rust Project Developers — https://github.com/rust-random/rand
 - rand@0.9.5 — MIT OR Apache-2.0 — Authors: The Rand Project Developers; The Rust Project Developers — https://github.com/rust-random/rand
-- rand_chacha@0.3.1 — MIT OR Apache-2.0 — Authors: The Rand Project Developers; The Rust Project Developers; The CryptoCorrosion Contributors — https://github.com/rust-random/rand
 - rand_chacha@0.9.0 — MIT OR Apache-2.0 — Authors: The Rand Project Developers; The Rust Project Developers; The CryptoCorrosion Contributors — https://github.com/rust-random/rand
 - rand_core@0.10.1 — MIT OR Apache-2.0 — Authors: The Rand Project Developers — https://github.com/rust-random/rand_core
 - rand_core@0.6.4 — MIT OR Apache-2.0 — Authors: The Rand Project Developers; The Rust Project Developers — https://github.com/rust-random/rand
@@ -766,15 +765,15 @@ project documentation (docs/LEGAL.md).
 - rand_xorshift@0.5.0 — MIT OR Apache-2.0 — Authors: The Rand Project Developers; The Rust Project Developers — https://github.com/rust-random/rngs
 - range-alloc@0.1.5 — MIT OR Apache-2.0 — Authors: the gfx-rs Developers — https://github.com/gfx-rs/range-alloc
 - rangemap@1.8.0 — MIT OR Apache-2.0 — Authors: Jeff Parsons <jeff@parsons.io> — https://github.com/jeffparsons/rangemap
-- rav1e@0.7.1 — BSD-2-Clause — Authors: Thomas Daede <tdaede@xiph.org> — https://github.com/xiph/rav1e/
+- rav1e@0.8.1 — BSD-2-Clause — Authors: Thomas Daede <tdaede@xiph.org> — https://github.com/xiph/rav1e/
 - raw-cpuid@11.6.0 — MIT — Authors: Gerd Zellweger <mail@gerdzellweger.com> — https://github.com/gz/rust-cpuid
 - raw-window-handle@0.6.2 — MIT OR Apache-2.0 OR Zlib — Authors: Osspial <osspial@gmail.com> — https://github.com/rust-windowing/raw-window-handle
 - raw-window-metal@1.1.0 — MIT OR Apache-2.0 — https://github.com/rust-windowing/raw-window-metal
 - rayon-core@1.13.0 — MIT OR Apache-2.0 — https://github.com/rayon-rs/rayon
 - rayon@1.12.0 — MIT OR Apache-2.0 — https://github.com/rayon-rs/rayon
 - read-fonts@0.37.0 — MIT OR Apache-2.0 — https://github.com/googlefonts/fontations
-- read-fonts@0.39.2 — MIT OR Apache-2.0 — https://github.com/googlefonts/fontations
 - read-fonts@0.41.0 — MIT OR Apache-2.0 — https://github.com/googlefonts/fontations
+- read-fonts@0.46.0 — MIT OR Apache-2.0 — https://github.com/googlefonts/fontations
 - reborrow@0.5.5 — MIT — Authors: sarah <> — https://github.com/sarah-ek/reborrow/
 - redox_syscall@0.5.18 — MIT — Authors: Jeremy Soller <jackpot51@gmail.com> — https://gitlab.redox-os.org/redox-os/syscall
 - redox_users@0.4.6 — MIT — Authors: Jose Narvaez <goyox86@gmail.com>; Wesley Hershberger <mggmugginsmc@gmail.com> — https://gitlab.redox-os.org/redox-os/users
@@ -788,7 +787,7 @@ project documentation (docs/LEGAL.md).
 - reqwest@0.12.28 — MIT OR Apache-2.0 — Authors: Sean McArthur <sean@seanmonstar.com> — https://github.com/seanmonstar/reqwest
 - resvg@0.45.1 — Apache-2.0 OR MIT — https://github.com/linebender/resvg
 - resvg@0.46.0 — Apache-2.0 OR MIT — https://github.com/linebender/resvg
-- resvg@0.48.1 — Apache-2.0 OR MIT — https://github.com/linebender/resvg
+- resvg@0.50.0 — Apache-2.0 OR MIT — https://github.com/linebender/resvg
 - rgb@0.8.53 — MIT — Authors: Kornel Lesiński <kornel@geekhood.net>; James Forster <james.forsterer@gmail.com> — https://github.com/kornelski/rust-rgb
 - ring@0.17.14 — Apache-2.0 AND ISC — https://github.com/briansmith/ring
 - ropey@2.0.0-beta.1 — MIT OR Apache-2.0 — Authors: Nathan Vegdahl <cessen@cessen.com> — https://github.com/cessen/ropey
@@ -852,8 +851,8 @@ project documentation (docs/LEGAL.md).
 - simplecss@0.2.2 — Apache-2.0 OR MIT — https://github.com/linebender/simplecss
 - siphasher@1.0.4 — MIT OR Apache-2.0 — Authors: Frank Denis <github@pureftpd.org> — https://github.com/jedisct1/rust-siphash
 - skrifa@0.40.0 — MIT OR Apache-2.0 — https://github.com/googlefonts/fontations
-- skrifa@0.42.1 — MIT OR Apache-2.0 — https://github.com/googlefonts/fontations
 - skrifa@0.44.0 — MIT OR Apache-2.0 — https://github.com/googlefonts/fontations
+- skrifa@0.49.0 — MIT OR Apache-2.0 — https://github.com/googlefonts/fontations
 - slab@0.4.12 — MIT — Authors: Carl Lerche <me@carllerche.com> — https://github.com/tokio-rs/slab
 - slotmap@1.1.1 — Zlib — Authors: Orson Peters <orsonpeters@gmail.com> — https://github.com/orlp/slotmap
 - smallvec@1.16.3 — MIT OR Apache-2.0 — Authors: The Servo Project Developers — https://github.com/servo/rust-smallvec
@@ -875,7 +874,7 @@ project documentation (docs/LEGAL.md).
 - subtle@2.6.1 — BSD-3-Clause — Authors: Isis Lovecruft <isis@patternsinthevoid.net>; Henry de Valence <hdevalence@hdevalence.ca> — https://github.com/dalek-cryptography/subtle
 - svg_fmt@0.4.5 — MIT OR Apache-2.0 — Authors: Nicolas Silva <nical@fastmail.com> — https://github.com/nical/rust_debug
 - svgtypes@0.15.3 — Apache-2.0 OR MIT — https://github.com/linebender/svgtypes
-- svgtypes@0.16.1 — Apache-2.0 OR MIT — https://github.com/linebender/svgtypes
+- svgtypes@0.16.2 — Apache-2.0 OR MIT — https://github.com/linebender/svgtypes
 - swash@0.2.10 — Apache-2.0 OR MIT — Authors: Chad Brokaw <cbrokaw@gmail.com> — https://github.com/dfrg/swash
 - syn@2.0.119 — MIT OR Apache-2.0 — Authors: David Tolnay <dtolnay@gmail.com> — https://github.com/dtolnay/syn
 - syn@3.0.9 — MIT OR Apache-2.0 — Authors: David Tolnay <dtolnay@gmail.com> — https://github.com/dtolnay/syn
@@ -884,11 +883,8 @@ project documentation (docs/LEGAL.md).
 - sys-locale@0.3.2 — MIT OR Apache-2.0 — Authors: 1Password — https://github.com/1Password/sys-locale
 - system-configuration-sys@0.6.0 — MIT OR Apache-2.0 — Authors: Mullvad VPN — https://github.com/mullvad/system-configuration-rs
 - system-configuration@0.6.1 — MIT OR Apache-2.0 — Authors: Mullvad VPN — https://github.com/mullvad/system-configuration-rs
-- system-deps@6.2.2 — MIT OR Apache-2.0 — Authors: Guillaume Desmottes <guillaume.desmottes@collabora.com>; Josh Triplett <josh@joshtriplett.org> — https://github.com/gdesmott/system-deps
 - taffy@0.13.0 — MIT — Authors: Alice Cecile <alice.i.cecile@gmail.com>; Johnathan Kelley <jkelleyrtp@gmail.com>; Nico Burns <nico@nicoburns.com> — https://github.com/DioxusLabs/taffy
-- tap@1.0.1 — MIT — Authors: Elliott Linder <elliott.darfink@gmail.com>; myrrlyn <self@myrrlyn.dev> — https://github.com/myrrlyn/tap
 - tar@0.4.46 — MIT OR Apache-2.0 — Authors: Alex Crichton <alex@alexcrichton.com> — https://github.com/composefs/tar-rs
-- target-lexicon@0.12.16 — Apache-2.0 WITH LLVM-exception — Authors: Dan Gohman <sunfish@mozilla.com> — https://github.com/bytecodealliance/target-lexicon
 - tauri-winrt-notification@0.8.1 — MIT OR Apache-2.0 — Authors: allenbenz; Tauri Programme within The Commons Conservancy — https://github.com/tauri-apps/winrt-notification
 - tempfile@3.27.0 — MIT OR Apache-2.0 — Authors: Steven Allen <steven@stebalien.com>; The Rust Project Developers; Ashley Mannix <ashleymannix@live.com.au>; Jason White <me@jasonwhite.io> — https://github.com/Stebalien/tempfile
 - tendril@0.4.3 — MIT OR Apache-2.0 — Authors: Keegan McAllister <mcallister.keegan@gmail.com>; Simon Sapin <simon.sapin@exyr.org>; Chris Morgan <me@chrismorgan.info> — https://github.com/servo/tendril
@@ -955,16 +951,15 @@ project documentation (docs/LEGAL.md).
 - url@2.5.9 — MIT OR Apache-2.0 — Authors: The rust-url developers — https://github.com/servo/rust-url
 - usvg@0.45.1 — Apache-2.0 OR MIT — https://github.com/linebender/resvg
 - usvg@0.46.0 — Apache-2.0 OR MIT — https://github.com/linebender/resvg
-- usvg@0.48.1 — Apache-2.0 OR MIT — https://github.com/linebender/resvg
+- usvg@0.50.0 — Apache-2.0 OR MIT — https://github.com/linebender/resvg
 - utf-8@0.7.6 — MIT OR Apache-2.0 — Authors: Simon Sapin <simon.sapin@exyr.org> — https://github.com/SimonSapin/rust-utf8
 - utf8_iter@1.0.4 — Apache-2.0 OR MIT — Authors: Henri Sivonen <hsivonen@hsivonen.fi> — https://github.com/hsivonen/utf8_iter
 - uuid@1.28.0 — Apache-2.0 OR MIT — Authors: Ashley Mannix<ashleymannix@live.com.au>; Dylan DPC<dylan.dpc@gmail.com>; Hunar Roop Kahlon<hunar.roop@gmail.com> — https://github.com/uuid-rs/uuid
 - v_frame@0.3.9 — BSD-2-Clause — Authors: Luca Barbato <lu_zero@gentoo.org> — https://github.com/rust-av/v_frame
 - value-bag-serde1@1.14.1 — Apache-2.0 OR MIT — Authors: Ashley Mannix <ashleymannix@live.com.au>
 - value-bag@1.14.1 — Apache-2.0 OR MIT — Authors: Ashley Mannix <ashleymannix@live.com.au> — https://github.com/sval-rs/value-bag
-- vello_common@0.0.8 — Apache-2.0 OR MIT — https://github.com/linebender/vello
-- vello_cpu@0.0.8 — Apache-2.0 OR MIT — https://github.com/linebender/vello
-- version-compare@0.2.1 — MIT — Authors: Tim Visee <3a4fb3964f@sinenomine.email> — https://gitlab.com/timvisee/version-compare
+- vello_common@0.3.0 — Apache-2.0 OR MIT — https://github.com/linebender/vello
+- vello_cpu@0.3.0 — Apache-2.0 OR MIT — https://github.com/linebender/vello
 - version_check@0.9.5 — MIT OR Apache-2.0 — Authors: Sergio Benitez <sb@sergio.bz> — https://github.com/SergioBenitez/version_check
 - vswhom-sys@0.1.3 — MIT — Authors: наб <nabijaczleweli@nabijaczleweli.xyz>; forrestsmithfb <forrest.smith@fb.com> — https://github.com/nabijaczleweli/vswhom-sys.rs
 - vswhom@0.1.0 — MIT — Authors: nabijaczleweli <nabijaczleweli@gmail.com> — https://github.com/nabijaczleweli/vswhom.rs
@@ -1074,7 +1069,6 @@ project documentation (docs/LEGAL.md).
 - wit-bindgen@0.57.1 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT — Authors: Alex Crichton <alex@alexcrichton.com> — https://github.com/bytecodealliance/wit-bindgen
 - wl-clipboard-rs@0.9.4 — MIT OR Apache-2.0 — Authors: Ivan Molodetskikh <yalterz@gmail.com> — https://github.com/YaLTeR/wl-clipboard-rs
 - writeable@0.6.4 — Unicode-3.0 — Authors: The ICU4X Project Developers — https://github.com/unicode-org/icu4x
-- wyz@0.5.1 — MIT — Authors: myrrlyn <self@myrrlyn.dev> — https://github.com/myrrlyn/wyz
 - x11rb-protocol@0.13.2 — MIT OR Apache-2.0 — Authors: Uli Schlachter <psychon@znc.in>; Eduardo Sánchez Muñoz <eduardosm-dev@e64.io>; notgull <jtnunley01@gmail.com> — https://github.com/psychon/x11rb
 - x11rb@0.13.2 — MIT OR Apache-2.0 — Authors: Uli Schlachter <psychon@znc.in>; Eduardo Sánchez Muñoz <eduardosm-dev@e64.io>; notgull <jtnunley01@gmail.com> — https://github.com/psychon/x11rb
 - xattr@1.6.1 — MIT OR Apache-2.0 — Authors: Steven Allen <steven@stebalien.com> — https://github.com/Stebalien/xattr
@@ -1086,6 +1080,7 @@ project documentation (docs/LEGAL.md).
 - xml-rs@0.8.29 — MIT — Authors: Vladimir Matveev <vmatveev@citrine.cc> — https://github.com/kornelski/xml-rs
 - xml5ever@0.18.1 — MIT OR Apache-2.0 — Authors: The xml5ever project developers — https://github.com/servo/html5ever
 - xmlwriter@0.1.0 — MIT — Authors: Evgeniy Reizner <razrfalcon@gmail.com> — https://github.com/RazrFalcon/xmlwriter
+- y4m@0.8.0 — MIT — Authors: Kagami Hiiragi <kagami@genshiken.org> — https://github.com/image-rs/y4m.git
 - yazi@0.2.1 — Apache-2.0 OR MIT — Authors: Chad Brokaw <cbrokaw@gmail.com> — https://github.com/dfrg/yazi
 - yeslogic-fontconfig-sys@6.0.1 — MIT — Authors: Austin Bonander <austin.bonander@gmail.com>; The Servo Project Developers; YesLogic Pty. Ltd. <info@yeslogic.com> — https://github.com/yeslogic/fontconfig-rs
 - yoke-derive@0.8.4 — Unicode-3.0 — Authors: Manish Goregaokar <manishsmail@gmail.com> — https://github.com/unicode-org/icu4x
@@ -1111,6 +1106,7 @@ project documentation (docs/LEGAL.md).
 - zerotrie@0.2.5 — Unicode-3.0 — Authors: The ICU4X Project Developers — https://github.com/unicode-org/icu4x
 - zerovec-derive@0.11.6 — Unicode-3.0 — Authors: Manish Goregaokar <manishsmail@gmail.com> — https://github.com/unicode-org/icu4x
 - zerovec@0.11.8 — Unicode-3.0 — Authors: The ICU4X Project Developers — https://github.com/unicode-org/icu4x
+- zlib-rs@0.6.8 — Zlib — https://github.com/trifectatechfoundation/zlib-rs
 - zmij@1.0.23 — MIT — Authors: David Tolnay <dtolnay@gmail.com> — https://github.com/dtolnay/zmij
 - zune-core@0.4.12 — MIT OR Apache-2.0 OR Zlib
 - zune-core@0.5.3 — MIT OR Apache-2.0 OR Zlib — https://github.com/etemesi254/zune-image
@@ -2465,6 +2461,7 @@ Used by:
 ### Apache-2.0
 
 Used by:
+- ab_glyph_rasterizer@0.1.10
 - accesskit@0.24.1
 - accesskit_atspi_common@0.19.1
 - accesskit_consumer@0.38.0
@@ -2494,7 +2491,7 @@ Used by:
 - erased-serde@0.4.10
 - etagere@0.2.15
 - fdeflate@0.3.7
-- fearless_simd@0.4.1
+- fearless_simd@0.7.0
 - fearless_simd@1.1.0
 - gl_generator@0.14.0
 - gpu-descriptor-types@0.2.0
@@ -2504,15 +2501,15 @@ Used by:
 - granit-parser@1.3.0
 - guillotiere@0.7.0
 - half@2.7.1
-- hayro-ccitt@0.3.0
-- hayro-ccitt@0.4.0
-- hayro-cmap@0.1.0
-- hayro-interpret@0.7.0
-- hayro-jbig2@0.3.1
-- hayro-jpeg2000@0.3.5
-- hayro-postscript@0.1.0
-- hayro-syntax@0.7.2
-- hayro@0.7.1
+- hayro-ccitt@0.5.0
+- hayro-cmap@0.1.1
+- hayro-font@0.5.0
+- hayro-interpret@0.9.0
+- hayro-jbig2@0.4.0
+- hayro-jpeg2000@0.5.0
+- hayro-postscript@0.2.0
+- hayro-syntax@0.9.0
+- hayro@0.9.0
 - image-webp@0.2.4
 - image@0.25.10
 - imgconvert-backend@0.1.0
@@ -2565,6 +2562,7 @@ Used by:
 - objc2-ui-kit@0.3.2
 - objc2-user-notifications@0.3.2
 - paste@1.0.15
+- pastey@0.1.1
 - pathfinder_geometry@0.5.1
 - pathfinder_simd@0.5.6
 - pin-project-internal@1.1.13
@@ -2590,7 +2588,7 @@ Used by:
 - ref-cast@1.0.27
 - resvg@0.45.1
 - resvg@0.46.0
-- resvg@0.48.1
+- resvg@0.50.0
 - rustc-hash@2.1.3
 - rustversion@1.0.23
 - ryu@1.0.23
@@ -2623,10 +2621,10 @@ Used by:
 - unicode-ident@1.0.27
 - usvg@0.45.1
 - usvg@0.46.0
-- usvg@0.48.1
+- usvg@0.50.0
 - utf-8@0.7.6
-- vello_common@0.0.8
-- vello_cpu@0.0.8
+- vello_common@0.3.0
+- vello_cpu@0.3.0
 - wasm-streams@0.4.2
 - wgpu-core-deps-apple@29.0.4
 - wgpu-core-deps-emscripten@29.0.4
@@ -6331,7 +6329,6 @@ Used by:
 - bit-set@0.9.1
 - bit-vec@0.10.1
 - bit-vec@0.9.1
-- cfg-expr@0.15.8
 - downcast-rs@1.2.1
 - minimal-lexical@0.2.1
 - presser@0.3.1
@@ -7375,9 +7372,7 @@ Used by:
 Used by:
 - font-types@0.11.3
 - read-fonts@0.37.0
-- read-fonts@0.39.2
 - skrifa@0.40.0
-- skrifa@0.42.1
 
 Apache License
 
@@ -7869,9 +7864,11 @@ limitations under the License.
 Used by:
 - addr2line@0.25.1
 - ahash@0.8.12
+- aligned@0.4.3
 - arbitrary@1.5.0
 - arc-swap@1.9.2
 - arrayvec@0.7.8
+- as-slice@0.2.1
 - async-channel@2.5.0
 - async-compression@0.4.50
 - async-executor@1.14.1
@@ -7890,7 +7887,7 @@ Used by:
 - base64@0.23.1
 - bitflags@1.3.2
 - bitflags@2.13.2
-- bitstream-io@2.6.0
+- bitstream-io@4.10.0
 - blocking@1.7.0
 - bstr@1.13.1
 - bumpalo@3.20.3
@@ -7957,7 +7954,6 @@ Used by:
 - indexmap@2.14.2
 - io-surface@0.16.1
 - itertools@0.11.0
-- itertools@0.12.1
 - itertools@0.13.0
 - itertools@0.14.0
 - jobserver@0.1.35
@@ -7974,7 +7970,6 @@ Used by:
 - markup5ever_rcdom@0.3.0
 - metal@0.33.0
 - mime@0.3.17
-- nasm-rs@0.2.5
 - nasm-rs@0.3.2
 - num-bigint-dig@0.9.1
 - num-bigint@0.4.8
@@ -8037,11 +8032,10 @@ Used by:
 - string_cache@0.8.9
 - string_cache_codegen@0.5.4
 - svgtypes@0.15.3
-- svgtypes@0.16.1
+- svgtypes@0.16.2
 - swash@0.2.10
 - system-configuration-sys@0.6.0
 - system-configuration@0.6.1
-- system-deps@6.2.2
 - tar@0.4.46
 - tempfile@3.27.0
 - tendril@0.4.3
@@ -8910,7 +8904,6 @@ limitations under the License.
 Used by:
 - linux-raw-sys@0.12.1
 - rustix@1.1.6
-- target-lexicon@0.12.16
 - wasi@0.11.1+wasi-snapshot-preview1
 - wasip2@1.0.4+wasi-0.2.12
 - wit-bindgen@0.57.1
@@ -9785,7 +9778,6 @@ Used by:
 - getrandom@0.2.17
 - getrandom@0.3.4
 - getrandom@0.4.3
-- rand_chacha@0.3.1
 
                               Apache License
                         Version 2.0, January 2004
@@ -10212,6 +10204,7 @@ Used by:
 - hex@0.4.3
 - jni-sys@0.3.1
 - jni-sys@0.4.1
+- no_std_io2@0.9.4
 - quick-error@1.2.3
 - quick-error@2.0.1
 - serde_spanned@0.6.9
@@ -12632,7 +12625,9 @@ Used by:
 Used by:
 - font-types@0.12.7
 - read-fonts@0.41.0
+- read-fonts@0.46.0
 - skrifa@0.44.0
+- skrifa@0.49.0
 
 Apache License
 
@@ -12913,11 +12908,11 @@ Used by:
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
- * Copyright © 2022, VideoLAN and dav1d authors
- * Copyright © 2022, Nathan Egge
+ * Copyright © 2023, VideoLAN and dav1d authors
+ * Copyright © 2024, Bogdan Gligorijevic
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -12942,29 +12937,17 @@ Used by:
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "config.h"
+#include "src/cpu.h"
+#include "src/pal.h"
 
-#include "common/attributes.h"
+decl_pal_idx_finish_fn(dav1d_pal_idx_finish_rvv);
 
-#include "src/riscv/cpu.h"
+static ALWAYS_INLINE void pal_dsp_init_riscv(Dav1dPalDSPContext *const c) {
+    const unsigned flags = dav1d_get_cpu_flags();
 
-#if defined(HAVE_GETAUXVAL)
-#include <sys/auxv.h>
+  if (!(flags & DAV1D_RISCV_CPU_FLAG_V)) return;
 
-#define HWCAP_RVV (1 << ('v' - 'a'))
-
-#endif
-
-int dav1d_has_compliant_rvv(void);
-
-COLD unsigned dav1d_get_cpu_flags_riscv(void) {
-    unsigned flags = 0;
-#if defined(HAVE_GETAUXVAL)
-    unsigned long hw_cap = getauxval(AT_HWCAP);
-    flags |= (hw_cap & HWCAP_RVV) && dav1d_has_compliant_rvv() ? DAV1D_RISCV_CPU_FLAG_V : 0;
-#endif
-
-    return flags;
+    c->pal_idx_finish = dav1d_pal_idx_finish_rvv;
 }
 
 ### BSD-2-Clause
@@ -13001,7 +12984,61 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+/*
+ * Copyright © 2019, VideoLAN and dav1d authors
+ * Copyright © 2019, Michail Alvanos
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#include "common/intops.h"
+
+#include "src/cpu.h"
+#include "src/looprestoration.h"
+
+void dav1d_wiener_filter_vsx(uint8_t *p, const ptrdiff_t stride,
+                             const uint8_t (*const left)[4],
+                             const uint8_t *lpf,
+                             const int w, const int h,
+                             const LooprestorationParams *const params,
+                             const enum LrEdgeFlags edges);
+
+static ALWAYS_INLINE void loop_restoration_dsp_init_ppc(Dav1dLoopRestorationDSPContext *const c, const int bpc) {
+    const unsigned flags = dav1d_get_cpu_flags();
+
+    if (!(flags & DAV1D_PPC_CPU_FLAG_VSX)) return;
+
+#if BITDEPTH == 8
+    c->wiener[0] = c->wiener[1] = dav1d_wiener_filter_vsx;
+#endif
+}
+
+### BSD-2-Clause
+
+Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -13042,7 +13079,7 @@ DAV1D_API void dav1d_setup_alloc_fail(unsigned seed, unsigned probability);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2023, VideoLAN and dav1d authors
@@ -13082,19 +13119,23 @@ unsigned dav1d_msac_decode_symbol_adapt16_lsx(MsacContext *s, uint16_t *cdf,
                                                size_t n_symbols);
 unsigned dav1d_msac_decode_bool_adapt_lsx(MsacContext *s, uint16_t *cdf);
 unsigned dav1d_msac_decode_bool_lsx(MsacContext *s, unsigned f);
+unsigned dav1d_msac_decode_bool_equi_lsx(MsacContext *s);
+unsigned dav1d_msac_decode_hi_tok_lsx(MsacContext *s, uint16_t *cdf);
 
 #define dav1d_msac_decode_symbol_adapt4  dav1d_msac_decode_symbol_adapt4_lsx
 #define dav1d_msac_decode_symbol_adapt8  dav1d_msac_decode_symbol_adapt8_lsx
 #define dav1d_msac_decode_symbol_adapt16 dav1d_msac_decode_symbol_adapt16_lsx
 #define dav1d_msac_decode_bool_adapt     dav1d_msac_decode_bool_adapt_lsx
 #define dav1d_msac_decode_bool           dav1d_msac_decode_bool_lsx
+#define dav1d_msac_decode_bool_equi      dav1d_msac_decode_bool_equi_lsx
+#define dav1d_msac_decode_hi_tok         dav1d_msac_decode_hi_tok_lsx
 
 #endif /* DAV1D_SRC_LOONGARCH_MSAC_H */
 
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -13152,7 +13193,7 @@ typedef struct Muxer {
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2021, VideoLAN and dav1d authors
@@ -13224,7 +13265,54 @@ static ALWAYS_INLINE void refmvs_dsp_init_x86(Dav1dRefmvsDSPContext *const c) {
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+/*
+ * Copyright © 2022, VideoLAN and dav1d authors
+ * Copyright © 2022, Nathan Egge
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#ifndef DAV1D_SRC_RISCV_CPU_H
+#define DAV1D_SRC_RISCV_CPU_H
+
+enum CpuFlags {
+    DAV1D_RISCV_CPU_FLAG_V = 1 << 0,
+};
+
+unsigned dav1d_get_cpu_flags_riscv(void);
+
+int dav1d_get_vlenb(void);
+
+#define dav1d_get_vlen() (dav1d_get_vlenb()*8)
+
+#endif /* DAV1D_SRC_RISCV_CPU_H */
+
+### BSD-2-Clause
+
+Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -13269,7 +13357,7 @@ void bytefn(dav1d_cdef_brow)(Dav1dTaskContext *tc, pixel *const p[3],
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -13319,7 +13407,7 @@ unsigned dav1d_get_cpu_flags_x86(void);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -13394,58 +13482,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
-
-# Copyright © 2019, VideoLAN and dav1d authors
-# All rights reserved.
-#
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions are met:
-#
-# 1. Redistributions of source code must retain the above copyright notice, this
-#    list of conditions and the following disclaimer.
-#
-# 2. Redistributions in binary form must reproduce the above copyright notice,
-#    this list of conditions and the following disclaimer in the documentation
-#    and/or other materials provided with the distribution.
-#
-# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-# ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-# WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
-# ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-# (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-# LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-# ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-# SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-# installed version.h header generation
-version_h_data = configuration_data()
-version_h_data.set('DAV1D_API_VERSION_MAJOR', dav1d_api_version_major)
-version_h_data.set('DAV1D_API_VERSION_MINOR', dav1d_api_version_minor)
-version_h_data.set('DAV1D_API_VERSION_PATCH', dav1d_api_version_revision)
-version_h_target = configure_file(input: 'version.h.in',
-                                  output: 'version.h',
-                                  configuration: version_h_data)
-
-dav1d_api_headers = [
-    'common.h',
-    'data.h',
-    'dav1d.h',
-    'headers.h',
-    'picture.h',
-]
-
-# install headers
-install_headers(dav1d_api_headers,
-                version_h_target,
-                subdir : 'dav1d')
-
-### BSD-2-Clause
-
-Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -13495,7 +13532,66 @@ const Muxer null_muxer = {
 ### BSD-2-Clause
 
 Used by:
-- rav1e@0.7.1
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+/*
+ * Copyright © 2018-2019, VideoLAN and dav1d authors
+ * Copyright © 2018-2019, Two Orioles, LLC
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "src/levels.h"
+
+#ifndef DAV1D_SRC_ITX_1D_H
+#define DAV1D_SRC_ITX_1D_H
+
+enum Tx1dType {
+    DCT,
+    ADST,
+    IDENTITY,
+    FLIPADST,
+    N_TX_1D_TYPES,
+};
+
+#define decl_itx_1d_fn(name) \
+void (name)(int32_t *c, ptrdiff_t stride, int min, int max)
+typedef decl_itx_1d_fn(*itx_1d_fn);
+
+EXTERN const itx_1d_fn dav1d_tx1d_fns[N_TX_SIZES][N_TX_1D_TYPES];
+EXTERN const uint8_t /* enum Tx1dType */ dav1d_tx1d_types[N_TX_TYPES][2];
+
+void dav1d_inv_wht4_1d_c(int32_t *c, ptrdiff_t stride);
+
+#endif /* DAV1D_SRC_ITX_1D_H */
+
+### BSD-2-Clause
+
+Used by:
+- rav1e@0.8.1
 
 BSD 2-Clause License
 
@@ -13526,7 +13622,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2019, VideoLAN and dav1d authors
@@ -13559,25 +13655,19 @@ Used by:
 
 #include "common/attributes.h"
 
+#include "src/cpu.h"
 #include "src/ppc/cpu.h"
 
-#if (defined(HAVE_GETAUXVAL) || defined(HAVE_ELF_AUX_INFO)) && ARCH_PPC64LE
+#define HAVE_AUX ((HAVE_GETAUXVAL || HAVE_ELF_AUX_INFO) && ARCH_PPC64LE)
+#if HAVE_AUX
 #include <sys/auxv.h>
-#define HAVE_AUX
 #endif
 
 COLD unsigned dav1d_get_cpu_flags_ppc(void) {
-    unsigned flags = 0;
-#if defined(HAVE_GETAUXVAL) && ARCH_PPC64LE
-    unsigned long hw_cap = getauxval(AT_HWCAP);
-    unsigned long hw_cap2 = getauxval(AT_HWCAP2);
-#elif defined(HAVE_ELF_AUX_INFO) && ARCH_PPC64LE
-    unsigned long hw_cap = 0;
-    unsigned long hw_cap2 = 0;
-    elf_aux_info(AT_HWCAP, &hw_cap, sizeof(hw_cap));
-    elf_aux_info(AT_HWCAP2, &hw_cap2, sizeof(hw_cap2));
-#endif
-#ifdef HAVE_AUX
+    unsigned flags = dav1d_get_default_cpu_flags();
+#if HAVE_AUX
+    unsigned long hw_cap = dav1d_getauxval(AT_HWCAP);
+    unsigned long hw_cap2 = dav1d_getauxval(AT_HWCAP2);
     flags |= (hw_cap & PPC_FEATURE_HAS_VSX) ? DAV1D_PPC_CPU_FLAG_VSX : 0;
     flags |= (hw_cap2 & PPC_FEATURE2_ARCH_3_00) ? DAV1D_PPC_CPU_FLAG_PWR9 : 0;
 #endif
@@ -13587,7 +13677,7 @@ COLD unsigned dav1d_get_cpu_flags_ppc(void) {
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2023, VideoLAN and dav1d authors
@@ -13643,8 +13733,8 @@ static ALWAYS_INLINE void pal_dsp_init_x86(Dav1dPalDSPContext *const c) {
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
-- rav1e@0.7.1
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+- rav1e@0.8.1
 
 ; Copyright © 2019-2022, VideoLAN and dav1d authors
 ; Copyright © 2019-2022, Two Orioles, LLC
@@ -13696,7 +13786,7 @@ cextern gaussian_sequence
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -13757,56 +13847,7 @@ void parse(const int argc, char *const *const argv,
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
-
-/*
- * Copyright © 2021, VideoLAN and dav1d authors
- * All rights reserved.
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the documentation
- *    and/or other materials provided with the distribution.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
- * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
- * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
- * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
- * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-
-#ifndef ARM_ASM_OFFSETS_H
-#define ARM_ASM_OFFSETS_H
-
-#define FGD_SEED                         0
-#define FGD_AR_COEFF_LAG                 92
-#define FGD_AR_COEFFS_Y                  96
-#define FGD_AR_COEFFS_UV                 120
-#define FGD_AR_COEFF_SHIFT               176
-#define FGD_GRAIN_SCALE_SHIFT            184
-
-#define FGD_SCALING_SHIFT                88
-#define FGD_UV_MULT                      188
-#define FGD_UV_LUMA_MULT                 196
-#define FGD_UV_OFFSET                    204
-#define FGD_CLIP_TO_RESTRICTED_RANGE     216
-
-#endif /* ARM_ASM_OFFSETS_H */
-
-### BSD-2-Clause
-
-Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -13854,7 +13895,61 @@ void input_close(DemuxerContext *ctx);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+/*
+ * Copyright © 2026, VideoLAN and dav1d authors
+ * Copyright © 2026, Mohd Zaid
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#ifndef DAV1D_SRC_RISCV_64_FILMGRAIN_H
+#define DAV1D_SRC_RISCV_64_FILMGRAIN_H
+
+#include "src/cpu.h"
+#include "src/filmgrain.h"
+
+decl_generate_grain_y_fn(BF(dav1d_generate_grain_y, rvv));
+
+static ALWAYS_INLINE void film_grain_dsp_init_riscv(Dav1dFilmGrainDSPContext *const c){
+    const unsigned flags = dav1d_get_cpu_flags();
+
+    if (!(flags & DAV1D_RISCV_CPU_FLAG_V)) return;
+
+#if BITDEPTH == 8
+    c->generate_grain_y = dav1d_generate_grain_y_8bpc_rvv;
+#elif BITDEPTH == 16
+    c->generate_grain_y = dav1d_generate_grain_y_16bpc_rvv;
+#endif
+}
+
+#endif /* DAV1D_SRC_RISCV_FILMGRAIN_H */
+
+### BSD-2-Clause
+
+Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -13921,7 +14016,7 @@ Used by:
 ### BSD-2-Clause
 
 Used by:
-- libaom-sys@0.17.2+libaom.3.11.0
+- libaom-sys@0.18.1+libaom.3.15.3
 
 Copyright (c) 2016, Alliance for Open Media. All rights reserved.
 
@@ -13953,7 +14048,7 @@ POSSIBILITY OF SUCH DAMAGE.
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 # Copyright © 2018, VideoLAN and dav1d authors
 # All rights reserved.
@@ -13993,7 +14088,7 @@ subdir('dav1d')
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14056,7 +14151,7 @@ bitfn_decls(void dav1d_loop_filter_dsp_init, Dav1dLoopFilterDSPContext *c);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14110,7 +14205,7 @@ int output_verify(MuxerContext *ctx, const char *hash_string);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14163,7 +14258,7 @@ void dav1d_log(Dav1dContext *c, const char *format, ...) ATTR_FORMAT_PRINTF(2, 3
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14206,7 +14301,7 @@ void dav1d_init_qm_tables(void);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14251,7 +14346,7 @@ void dav1d_set_affine_mv2d(int bw4, int bh4,
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 ; Copyright © 2018, VideoLAN and dav1d authors
 ; Copyright © 2018, Two Orioles, LLC
@@ -14312,7 +14407,7 @@ cglobal cpu_xgetbv, 0, 0, 0, xcr
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2023, VideoLAN and dav1d authors
@@ -14355,7 +14450,7 @@ unsigned dav1d_get_cpu_flags_loongarch(void);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14401,7 +14496,7 @@ struct thread_data {
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 # Copyright © 2018-2022, VideoLAN and dav1d authors
 # All rights reserved.
@@ -14458,7 +14553,7 @@ custom_target('doc',
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018-2021, VideoLAN and dav1d authors
@@ -14501,7 +14596,62 @@ EXTERN const uint16_t dav1d_dq_tbl[3][QINDEX_RANGE][2];
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+/*
+ * Copyright © 2023, VideoLAN and dav1d authors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#include "config.h"
+#include "common/attributes.h"
+
+#include "src/cpu.h"
+#include "src/loongarch/cpu.h"
+
+#if HAVE_GETAUXVAL
+#include <sys/auxv.h>
+
+#define LA_HWCAP_LSX    ( 1 << 4 )
+#define LA_HWCAP_LASX   ( 1 << 5 )
+#endif
+
+COLD unsigned dav1d_get_cpu_flags_loongarch(void) {
+    unsigned flags = dav1d_get_default_cpu_flags();
+#if HAVE_GETAUXVAL
+    unsigned long hw_cap = dav1d_getauxval(AT_HWCAP);
+    flags |= (hw_cap & LA_HWCAP_LSX) ? DAV1D_LOONGARCH_CPU_FLAG_LSX : 0;
+    flags |= (hw_cap & LA_HWCAP_LASX) ? DAV1D_LOONGARCH_CPU_FLAG_LASX : 0;
+#endif
+
+    return flags;
+}
+
+### BSD-2-Clause
+
+Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14554,10 +14704,11 @@ static ALWAYS_INLINE void loop_filter_dsp_init_ppc(Dav1dLoopFilterDSPContext *co
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2023, VideoLAN and dav1d authors
+ * Copyright © 2023, Loongson Technology Corporation Limited
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -14582,32 +14733,32 @@ Used by:
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "config.h"
-#include "common/attributes.h"
-#include "src/loongarch/cpu.h"
+#ifndef DAV1D_SRC_LOONGARCH_REFMVS_H
+#define DAV1D_SRC_LOONGARCH_REFMVS_H
 
-#if defined(HAVE_GETAUXVAL)
-#include <sys/auxv.h>
+#include "src/cpu.h"
+#include "src/refmvs.h"
 
-#define LA_HWCAP_LSX    ( 1 << 4 )
-#define LA_HWCAP_LASX   ( 1 << 5 )
-#endif
+decl_splat_mv_fn(dav1d_splat_mv_lsx);
+decl_load_tmvs_fn(dav1d_load_tmvs_lsx);
+decl_save_tmvs_fn(dav1d_save_tmvs_lsx);
 
-COLD unsigned dav1d_get_cpu_flags_loongarch(void) {
-    unsigned flags = 0;
-#if defined(HAVE_GETAUXVAL)
-    unsigned long hw_cap = getauxval(AT_HWCAP);
-    flags |= (hw_cap & LA_HWCAP_LSX) ? DAV1D_LOONGARCH_CPU_FLAG_LSX : 0;
-    flags |= (hw_cap & LA_HWCAP_LASX) ? DAV1D_LOONGARCH_CPU_FLAG_LASX : 0;
-#endif
+static ALWAYS_INLINE void refmvs_dsp_init_loongarch(Dav1dRefmvsDSPContext *const c) {
+    const unsigned flags = dav1d_get_cpu_flags();
 
-    return flags;
+    if (!(flags & DAV1D_LOONGARCH_CPU_FLAG_LSX)) return;
+
+    c->splat_mv = dav1d_splat_mv_lsx;
+    c->load_tmvs = dav1d_load_tmvs_lsx;
+    c->save_tmvs = dav1d_save_tmvs_lsx;
 }
+
+#endif /* DAV1D_SRC_LOONGARCH_REFMVS_H */
 
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14661,7 +14812,7 @@ void bytefn(dav1d_copy_lpf)(Dav1dFrameContext *const f,
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14712,7 +14863,7 @@ static ALWAYS_INLINE void loop_filter_dsp_init_arm(Dav1dLoopFilterDSPContext *co
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2021, VideoLAN and dav1d authors
@@ -14763,7 +14914,7 @@ Used by:
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14805,6 +14956,58 @@ ptrdiff_t dav1d_parse_obus(Dav1dContext *c, Dav1dData *in);
 ### BSD-2-Clause
 
 Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+/*
+ * Copyright © 2024, VideoLAN and dav1d authors
+ * Copyright © 2024, Luca Barbato
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#include "src/cpu.h"
+#include "src/mc.h"
+
+decl_blend_fn(BF(dav1d_blend, pwr9));
+decl_blend_dir_fn(BF(dav1d_blend_h, pwr9));
+decl_blend_dir_fn(BF(dav1d_blend_v, pwr9));
+
+static ALWAYS_INLINE void mc_dsp_init_ppc(Dav1dMCDSPContext *const c) {
+  const unsigned flags = dav1d_get_cpu_flags();
+
+  if (!(flags & DAV1D_PPC_CPU_FLAG_PWR9)) return;
+
+#if BITDEPTH == 8
+  c->blend = BF(dav1d_blend, pwr9);
+  c->blend_h = BF(dav1d_blend_h, pwr9);
+  c->blend_v = BF(dav1d_blend_v, pwr9);
+#endif
+
+}
+
+### BSD-2-Clause
+
+Used by:
 - av1-grain@0.2.5
 - ssimulacra2@0.5.1
 
@@ -14837,7 +15040,72 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+/*
+ * Copyright © 2021, VideoLAN and dav1d authors
+ * Copyright © 2021, Two Orioles, LLC
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#include "src/arm/asm-offsets.h"
+#include "src/cpu.h"
+#include "src/refmvs.h"
+
+#if ARCH_AARCH64
+CHECK_OFFSET(refmvs_frame, iw8, RMVSF_IW8);
+CHECK_OFFSET(refmvs_frame, ih8, RMVSF_IH8);
+CHECK_OFFSET(refmvs_frame, mfmv_ref, RMVSF_MFMV_REF);
+CHECK_OFFSET(refmvs_frame, mfmv_ref2cur, RMVSF_MFMV_REF2CUR);
+CHECK_OFFSET(refmvs_frame, mfmv_ref2ref, RMVSF_MFMV_REF2REF);
+CHECK_OFFSET(refmvs_frame, n_mfmvs, RMVSF_N_MFMVS);
+CHECK_OFFSET(refmvs_frame, rp_ref, RMVSF_RP_REF);
+CHECK_OFFSET(refmvs_frame, rp_proj, RMVSF_RP_PROJ);
+CHECK_OFFSET(refmvs_frame, rp_stride, RMVSF_RP_STRIDE);
+CHECK_OFFSET(refmvs_frame, n_tile_threads, RMVSF_N_TILE_THREADS);
+#endif
+
+decl_load_tmvs_fn(dav1d_load_tmvs_neon);
+decl_save_tmvs_fn(dav1d_save_tmvs_neon);
+decl_splat_mv_fn(dav1d_splat_mv_neon);
+
+static ALWAYS_INLINE void refmvs_dsp_init_arm(Dav1dRefmvsDSPContext *const c) {
+    const unsigned flags = dav1d_get_cpu_flags();
+
+    if (!(flags & DAV1D_ARM_CPU_FLAG_NEON)) return;
+
+#if ARCH_AARCH64
+    c->load_tmvs = dav1d_load_tmvs_neon;
+#endif
+    c->save_tmvs = dav1d_save_tmvs_neon;
+    c->splat_mv = dav1d_splat_mv_neon;
+}
+
+### BSD-2-Clause
+
+Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14884,7 +15152,7 @@ unsigned dav1d_get_cpu_flags_arm(void);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -14936,40 +15204,11 @@ typedef struct Demuxer {
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
-
-Copyright © 2018-2019, VideoLAN and dav1d authors
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
-ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-### BSD-2-Clause
-
-Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
- * Copyright © 2019, VideoLAN and dav1d authors
- * Copyright © 2019, Michail Alvanos
+ * Copyright © 2022, VideoLAN and dav1d authors
+ * Copyright © 2022, Nathan Egge
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -14994,75 +15233,34 @@ Used by:
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "common/intops.h"
+#include "config.h"
+
+#include "common/attributes.h"
 
 #include "src/cpu.h"
-#include "src/looprestoration.h"
+#include "src/riscv/cpu.h"
 
-void dav1d_wiener_filter_vsx(uint8_t *p, const ptrdiff_t stride,
-                             const uint8_t (*const left)[4],
-                             const uint8_t *lpf,
-                             const int w, const int h,
-                             const LooprestorationParams *const params,
-                             const enum LrEdgeFlags edges HIGHBD_DECL_SUFFIX);
-
-static ALWAYS_INLINE void loop_restoration_dsp_init_ppc(Dav1dLoopRestorationDSPContext *const c, const int bpc) {
-    const unsigned flags = dav1d_get_cpu_flags();
-
-    if (!(flags & DAV1D_PPC_CPU_FLAG_VSX)) return;
-
-#if BITDEPTH == 8
-    c->wiener[0] = c->wiener[1] = dav1d_wiener_filter_vsx;
+#if HAVE_GETAUXVAL || HAVE_ELF_AUX_INFO
+#include <sys/auxv.h>
+#define HWCAP_RVV (1 << ('v' - 'a'))
 #endif
+
+int dav1d_has_compliant_rvv(void);
+
+COLD unsigned dav1d_get_cpu_flags_riscv(void) {
+    unsigned flags = dav1d_get_default_cpu_flags();
+#if HAVE_GETAUXVAL || HAVE_ELF_AUX_INFO
+    unsigned long hw_cap = dav1d_getauxval(AT_HWCAP);
+    flags |= (hw_cap & HWCAP_RVV) && dav1d_has_compliant_rvv() ? DAV1D_RISCV_CPU_FLAG_V : 0;
+#endif
+
+    return flags;
 }
 
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
-
-/*
- * Copyright © 2018-2021, VideoLAN and dav1d authors
- * Copyright © 2018, Two Orioles, LLC
- * All rights reserved.
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the documentation
- *    and/or other materials provided with the distribution.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
- * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
- * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
- * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
- * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-
-#ifndef DAV1D_SRC_SCAN_H
-#define DAV1D_SRC_SCAN_H
-
-#include <stdint.h>
-
-#include "src/levels.h"
-
-EXTERN const uint16_t *const dav1d_scans[N_RECT_TX_SIZES];
-
-#endif /* DAV1D_SRC_SCAN_H */
-
-### BSD-2-Clause
-
-Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -15101,72 +15299,7 @@ int main(void)
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
-
-/*
- * Copyright © 2018-2019, VideoLAN and dav1d authors
- * Copyright © 2018-2019, Two Orioles, LLC
- * All rights reserved.
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the documentation
- *    and/or other materials provided with the distribution.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
- * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
- * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
- * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
- * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-
-#include <stddef.h>
-#include <stdint.h>
-
-#ifndef DAV1D_SRC_ITX_1D_H
-#define DAV1D_SRC_ITX_1D_H
-
-#define decl_itx_1d_fn(name) \
-void (name)(int32_t *c, ptrdiff_t stride, int min, int max)
-typedef decl_itx_1d_fn(*itx_1d_fn);
-
-decl_itx_1d_fn(dav1d_inv_dct4_1d_c);
-decl_itx_1d_fn(dav1d_inv_dct8_1d_c);
-decl_itx_1d_fn(dav1d_inv_dct16_1d_c);
-decl_itx_1d_fn(dav1d_inv_dct32_1d_c);
-decl_itx_1d_fn(dav1d_inv_dct64_1d_c);
-
-decl_itx_1d_fn(dav1d_inv_adst4_1d_c);
-decl_itx_1d_fn(dav1d_inv_adst8_1d_c);
-decl_itx_1d_fn(dav1d_inv_adst16_1d_c);
-
-decl_itx_1d_fn(dav1d_inv_flipadst4_1d_c);
-decl_itx_1d_fn(dav1d_inv_flipadst8_1d_c);
-decl_itx_1d_fn(dav1d_inv_flipadst16_1d_c);
-
-decl_itx_1d_fn(dav1d_inv_identity4_1d_c);
-decl_itx_1d_fn(dav1d_inv_identity8_1d_c);
-decl_itx_1d_fn(dav1d_inv_identity16_1d_c);
-decl_itx_1d_fn(dav1d_inv_identity32_1d_c);
-
-void dav1d_inv_wht4_1d_c(int32_t *c, ptrdiff_t stride);
-
-#endif /* DAV1D_SRC_ITX_1D_H */
-
-### BSD-2-Clause
-
-Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -15219,7 +15352,66 @@ void bytefn(dav1d_lr_sbrow)(Dav1dFrameContext *const f, pixel *const dst[3],
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+/*
+ * Copyright © 2024, VideoLAN and dav1d authors
+ * Copyright © 2024, Loongson Technology Corporation Limited
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#ifndef DAV1D_SRC_LOONGARCH_CDEF_H
+#define DAV1D_SRC_LOONGARCH_CDEF_H
+
+#include "config.h"
+#include "src/cdef.h"
+#include "src/cpu.h"
+
+decl_cdef_dir_fn(BF(dav1d_cdef_find_dir, lsx));
+decl_cdef_fn(BF(dav1d_cdef_filter_block_4x4, lsx));
+decl_cdef_fn(BF(dav1d_cdef_filter_block_4x8, lsx));
+decl_cdef_fn(BF(dav1d_cdef_filter_block_8x8, lsx));
+
+static ALWAYS_INLINE void cdef_dsp_init_loongarch(Dav1dCdefDSPContext *const c) {
+    const unsigned flags = dav1d_get_cpu_flags();
+
+    if (!(flags & DAV1D_LOONGARCH_CPU_FLAG_LSX)) return;
+
+#if BITDEPTH == 8
+    c->dir = BF(dav1d_cdef_find_dir, lsx);
+    c->fb[0] = BF(dav1d_cdef_filter_block_8x8, lsx);
+    c->fb[1] = BF(dav1d_cdef_filter_block_4x8, lsx);
+    c->fb[2] = BF(dav1d_cdef_filter_block_4x4, lsx);
+#endif
+}
+
+#endif /* DAV1D_SRC_LOONGARCH_CDEF_H */
+
+### BSD-2-Clause
+
+Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -15260,11 +15452,11 @@ int dav1d_submit_frame(Dav1dContext *c);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
- * Copyright © 2021, VideoLAN and dav1d authors
- * Copyright © 2021, Two Orioles, LLC
+ * Copyright © 2018-2021, VideoLAN and dav1d authors
+ * Copyright © 2018, Two Orioles, LLC
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -15289,81 +15481,66 @@ Used by:
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "src/cpu.h"
-#include "src/refmvs.h"
+#ifndef DAV1D_SRC_SCAN_H
+#define DAV1D_SRC_SCAN_H
 
-decl_save_tmvs_fn(dav1d_save_tmvs_neon);
-decl_splat_mv_fn(dav1d_splat_mv_neon);
+#include <stdint.h>
 
-static ALWAYS_INLINE void refmvs_dsp_init_arm(Dav1dRefmvsDSPContext *const c) {
-    const unsigned flags = dav1d_get_cpu_flags();
+#include "src/levels.h"
 
-    if (!(flags & DAV1D_ARM_CPU_FLAG_NEON)) return;
+EXTERN const uint16_t *const dav1d_scans[N_RECT_TX_SIZES];
+EXTERN const uint8_t *const dav1d_last_nonzero_col_from_eob[N_RECT_TX_SIZES];
 
-    c->save_tmvs = dav1d_save_tmvs_neon;
-    c->splat_mv = dav1d_splat_mv_neon;
-}
+void dav1d_init_last_nonzero_col_from_eob_tables(void);
 
-### BSD-2-Clause
-
-Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
-
-/*
- * Copyright © 2019, VideoLAN and dav1d authors
- * All rights reserved.
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the documentation
- *    and/or other materials provided with the distribution.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
- * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
- * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
- * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
- * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-
-#ifndef DAV1D_VERSION_H
-#define DAV1D_VERSION_H
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-#define DAV1D_API_VERSION_MAJOR @DAV1D_API_VERSION_MAJOR@
-#define DAV1D_API_VERSION_MINOR @DAV1D_API_VERSION_MINOR@
-#define DAV1D_API_VERSION_PATCH @DAV1D_API_VERSION_PATCH@
-
-/**
- * Extract version components from the value returned by
- * dav1d_version_int()
- */
-#define DAV1D_API_MAJOR(v) (((v) >> 16) & 0xFF)
-#define DAV1D_API_MINOR(v) (((v) >>  8) & 0xFF)
-#define DAV1D_API_PATCH(v) (((v) >>  0) & 0xFF)
-
-#ifdef __cplusplus
-} /* extern "C" */
-#endif
-
-#endif /* DAV1D_VERSION_H */
+#endif /* DAV1D_SRC_SCAN_H */
 
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+# Copyright © 2019, VideoLAN and dav1d authors
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+# ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+# WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+# ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+# (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+# LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+# ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+# SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+dav1d_api_headers = [
+    'common.h',
+    'data.h',
+    'dav1d.h',
+    'headers.h',
+    'picture.h',
+    'version.h',
+]
+
+# install headers
+install_headers(dav1d_api_headers,
+                subdir : 'dav1d')
+
+### BSD-2-Clause
+
+Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2023, VideoLAN and dav1d authors
@@ -15421,7 +15598,36 @@ static ALWAYS_INLINE void loop_filter_dsp_init_loongarch(Dav1dLoopFilterDSPConte
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+Copyright © 2018-2025, VideoLAN and dav1d authors
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### BSD-2-Clause
+
+Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018-2021, VideoLAN and dav1d authors
@@ -15480,11 +15686,10 @@ int dav1d_decode_tile_sbrow(Dav1dTaskContext *t);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
- * Copyright © 2022, VideoLAN and dav1d authors
- * Copyright © 2022, Nathan Egge
+ * Copyright © 2021, VideoLAN and dav1d authors
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -15509,25 +15714,47 @@ Used by:
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#ifndef DAV1D_SRC_RISCV_CPU_H
-#define DAV1D_SRC_RISCV_CPU_H
+#ifndef ARM_ASM_OFFSETS_H
+#define ARM_ASM_OFFSETS_H
 
-enum CpuFlags {
-    DAV1D_RISCV_CPU_FLAG_V = 1 << 0,
-};
+#include "config.h"
 
-unsigned dav1d_get_cpu_flags_riscv(void);
+#define FGD_SEED                         0
+#define FGD_AR_COEFF_LAG                 92
+#define FGD_AR_COEFFS_Y                  96
+#define FGD_AR_COEFFS_UV                 120
+#define FGD_AR_COEFF_SHIFT               176
+#define FGD_GRAIN_SCALE_SHIFT            184
 
-#endif /* DAV1D_SRC_RISCV_CPU_H */
+#define FGD_SCALING_SHIFT                88
+#define FGD_UV_MULT                      188
+#define FGD_UV_LUMA_MULT                 196
+#define FGD_UV_OFFSET                    204
+#define FGD_CLIP_TO_RESTRICTED_RANGE     216
+
+#if ARCH_AARCH64
+#define RMVSF_IW8                        16
+#define RMVSF_IH8                        20
+#define RMVSF_MFMV_REF                   53
+#define RMVSF_MFMV_REF2CUR               56
+#define RMVSF_MFMV_REF2REF               59
+#define RMVSF_N_MFMVS                    80
+#define RMVSF_RP_REF                     96
+#define RMVSF_RP_PROJ                    104
+#define RMVSF_RP_STRIDE                  112
+#define RMVSF_N_TILE_THREADS             128
+#endif
+
+#endif /* ARM_ASM_OFFSETS_H */
 
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
- * Copyright © 2023, VideoLAN and dav1d authors
- * Copyright © 2023, Loongson Technology Corporation Limited
+ * Copyright © 2026, VideoLAN and dav1d authors
+ * Copyright © 2026, Mohd Zaid
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -15552,28 +15779,28 @@ Used by:
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#ifndef DAV1D_SRC_LOONGARCH_REFMVS_H
-#define DAV1D_SRC_LOONGARCH_REFMVS_H
+#ifndef DAV1D_SRC_RISCV_64_ASM_OFFSETS_H
+#define DAV1D_SRC_RISCV_64_ASM_OFFSETS_H
 
-#include "src/cpu.h"
-#include "src/refmvs.h"
+#define FGD_SEED                         0
+#define FGD_AR_COEFF_LAG                 92
+#define FGD_AR_COEFFS_Y                  96
+#define FGD_AR_COEFFS_UV                 120
+#define FGD_AR_COEFF_SHIFT               176
+#define FGD_GRAIN_SCALE_SHIFT            184
 
-decl_splat_mv_fn(dav1d_splat_mv_lsx);
+#define FGD_SCALING_SHIFT                88
+#define FGD_UV_MULT                      188
+#define FGD_UV_LUMA_MULT                 196
+#define FGD_UV_OFFSET                    204
+#define FGD_CLIP_TO_RESTRICTED_RANGE     216
 
-static ALWAYS_INLINE void refmvs_dsp_init_loongarch(Dav1dRefmvsDSPContext *const c) {
-    const unsigned flags = dav1d_get_cpu_flags();
-
-    if (!(flags & DAV1D_LOONGARCH_CPU_FLAG_LSX)) return;
-
-    c->splat_mv = dav1d_splat_mv_lsx;
-}
-
-#endif /* DAV1D_SRC_LOONGARCH_REFMVS_H */
+#endif /*DAV1D_SRC_RISCV_64_ASM_OFFSETS_H*/
 
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2019, VideoLAN and dav1d authors
@@ -15617,7 +15844,63 @@ unsigned dav1d_get_cpu_flags_ppc(void);
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
+
+/*
+ * Copyright © 2019-2024, VideoLAN and dav1d authors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#ifndef DAV1D_VERSION_H
+#define DAV1D_VERSION_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define DAV1D_API_VERSION_MAJOR 7
+#define DAV1D_API_VERSION_MINOR 0
+#define DAV1D_API_VERSION_PATCH 0
+
+/**
+ * Extract version components from the value returned by
+ * dav1d_version_int()
+ */
+#define DAV1D_API_MAJOR(v) (((v) >> 16) & 0xFF)
+#define DAV1D_API_MINOR(v) (((v) >>  8) & 0xFF)
+#define DAV1D_API_PATCH(v) (((v) >>  0) & 0xFF)
+
+#ifdef __cplusplus
+} /* extern "C" */
+#endif
+
+#endif /* DAV1D_VERSION_H */
+
+### BSD-2-Clause
+
+Used by:
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2023, VideoLAN and dav1d authors
@@ -15666,7 +15949,7 @@ void dav1d_pal_dsp_init(Dav1dPalDSPContext *dsp);
 ### BSD-2-Clause
 
 Used by:
-- libavif-sys@0.17.0+libavif.1.0.4
+- libavif-sys@0.18.0+libavif.1.4.2
 
 Copyright (c) <year> <owner> 
 
@@ -15681,7 +15964,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 ### BSD-2-Clause
 
 Used by:
-- libdav1d-sys@0.7.1+libdav1d.1.4.3
+- libdav1d-sys@0.8.0+libdav1d.1.5.4
 
 /*
  * Copyright © 2018, VideoLAN and dav1d authors
@@ -17426,7 +17709,7 @@ THE SOFTWARE.
 ### MIT
 
 Used by:
-- built@0.7.7
+- built@0.8.1
 
 MIT License
 
@@ -17509,31 +17792,6 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-### MIT
-
-Used by:
-- version-compare@0.2.1
-
-Copyright (c) 2017 Tim Visée
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 ### MIT
 
@@ -17625,11 +17883,12 @@ SOFTWARE.
 ### MIT
 
 Used by:
-- radium@0.7.0
+- y4m@0.8.0
 
-MIT License
+The MIT License (MIT)
 
-Copyright (c) 2019 kneecaw (Nika Layzell)
+Copyright (c) 2015-2019 PistonDevelopers
+Copyright (c) 2019 image-rs contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -17791,7 +18050,7 @@ SOFTWARE.
 ### MIT
 
 Used by:
-- oxipng@9.1.5
+- oxipng@10.2.1
 
 The MIT License (MIT)
 Copyright (c) 2016 Joshua Holmer
@@ -17845,6 +18104,33 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+### MIT
+
+Used by:
+- av-scenechange@0.14.1
+
+MIT License
+
+Copyright (c) 2019 Multimedia and Rust
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ### MIT
 
@@ -18261,7 +18547,7 @@ endef
 ### MIT
 
 Used by:
-- harfrust@0.12.0
+- harfrust@0.15.0
 - rustybuzz@0.20.1
 
 The MIT License (MIT)
@@ -18441,34 +18727,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
-
-### MIT
-
-Used by:
-- bitvec@1.1.1
-- wyz@0.5.1
-
-MIT License
-
-Copyright (c) 2018 myrrlyn (Alexander Payne)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 ### MIT
 
@@ -19277,33 +19535,6 @@ Used by:
 The MIT License (MIT)
 
 Copyright (c) 2016 Jelte Fennema
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-### MIT
-
-Used by:
-- tap@1.0.1
-
-MIT License
-
-Copyright (c) 2017 Elliot Linder <darfink@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20915,33 +21146,6 @@ DEALINGS IN THE SOFTWARE.
 ### MIT
 
 Used by:
-- funty@2.0.0
-
-MIT License
-
-Copyright (c) 2020 myrrlyn (Alexander Payne)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-### MIT
-
-Used by:
 - imagesize@0.15.0
 
 MIT License
@@ -22012,6 +22216,31 @@ Used by:
 ### Zlib
 
 Used by:
+- zlib-rs@0.6.8
+
+(C) 2024 Trifecta Tech Foundation 
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
+
+### Zlib
+
+Used by:
 - mozjpeg-sys@2.2.3
 
 /*
@@ -22101,6 +22330,185 @@ bzip2/libbzip2 version 1.1.0 of 6 September 2010
 
 These reproduce published source notices; inclusion of source-tree notices does
 not claim that every optional source component is linked into every target.
+
+### ab_glyph_rasterizer@0.1.10/LICENSE
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
 
 ### alloc-stdlib@0.2.4 — https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/ae42d22078b98549e987d2f03d12df7b984fde47/LICENSE
 
@@ -26038,7 +26446,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-### fearless_simd@0.4.1/LICENSE-APACHE
+### fearless_simd@0.7.0/LICENSE-APACHE
 
                                  Apache License
                            Version 2.0, January 2004
@@ -26217,7 +26625,7 @@ DEALINGS IN THE SOFTWARE.
 
    END OF TERMS AND CONDITIONS
 
-### fearless_simd@0.4.1/LICENSE-MIT
+### fearless_simd@0.7.0/LICENSE-MIT
 
 Copyright (c) 2018 Raph Levien
 
@@ -26953,7 +27361,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-### hayro-ccitt@0.3.0/LICENSE-APACHE
+### hayro-ccitt@0.5.0/LICENSE-APACHE
 
 
                                  Apache License
@@ -27133,7 +27541,7 @@ SOFTWARE.
 
    END OF TERMS AND CONDITIONS
 
-### hayro-ccitt@0.3.0/LICENSE-MIT
+### hayro-ccitt@0.5.0/LICENSE-MIT
 
 Copyright (c) The Hayro Authors
 
@@ -27143,7 +27551,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### hayro-ccitt@0.4.0/LICENSE-APACHE
+### hayro-cmap@0.1.1/LICENSE-APACHE
 
 
                                  Apache License
@@ -27323,7 +27731,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
    END OF TERMS AND CONDITIONS
 
-### hayro-ccitt@0.4.0/LICENSE-MIT
+### hayro-cmap@0.1.1/LICENSE-MIT
 
 Copyright (c) The Hayro Authors
 
@@ -27333,7 +27741,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### hayro-cmap@0.1.0/LICENSE-APACHE
+### hayro-font@0.5.0/LICENSE-APACHE
 
 
                                  Apache License
@@ -27513,7 +27921,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
    END OF TERMS AND CONDITIONS
 
-### hayro-cmap@0.1.0/LICENSE-MIT
+### hayro-font@0.5.0/LICENSE-MIT
 
 Copyright (c) The Hayro Authors
 
@@ -27523,7 +27931,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### hayro-interpret@0.7.0/LICENSE-APACHE
+### hayro-interpret@0.9.0/LICENSE-APACHE
 
 
                                  Apache License
@@ -27703,7 +28111,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
    END OF TERMS AND CONDITIONS
 
-### hayro-interpret@0.7.0/LICENSE-MIT
+### hayro-interpret@0.9.0/LICENSE-MIT
 
 Copyright (c) The Hayro Authors
 
@@ -27713,7 +28121,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### hayro-jbig2@0.3.1/LICENSE-APACHE
+### hayro-jbig2@0.4.0/LICENSE-APACHE
 
 
                                  Apache License
@@ -27893,7 +28301,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
    END OF TERMS AND CONDITIONS
 
-### hayro-jbig2@0.3.1/LICENSE-MIT
+### hayro-jbig2@0.4.0/LICENSE-MIT
 
 Copyright (c) The Hayro Authors
 
@@ -27903,7 +28311,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### hayro-jpeg2000@0.3.5/LICENSE-APACHE
+### hayro-jpeg2000@0.5.0/LICENSE-APACHE
 
 
                                  Apache License
@@ -28083,7 +28491,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
    END OF TERMS AND CONDITIONS
 
-### hayro-jpeg2000@0.3.5/LICENSE-MIT
+### hayro-jpeg2000@0.5.0/LICENSE-MIT
 
 Copyright (c) The Hayro Authors
 
@@ -28093,7 +28501,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### hayro-postscript@0.1.0/LICENSE-APACHE
+### hayro-postscript@0.2.0/LICENSE-APACHE
 
 
                                  Apache License
@@ -28273,7 +28681,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
    END OF TERMS AND CONDITIONS
 
-### hayro-postscript@0.1.0/LICENSE-MIT
+### hayro-postscript@0.2.0/LICENSE-MIT
 
 Copyright (c) The Hayro Authors
 
@@ -28283,7 +28691,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### hayro-syntax@0.7.2/LICENSE-APACHE
+### hayro-syntax@0.9.0/LICENSE-APACHE
 
 
                                  Apache License
@@ -28463,7 +28871,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
    END OF TERMS AND CONDITIONS
 
-### hayro-syntax@0.7.2/LICENSE-MIT
+### hayro-syntax@0.9.0/LICENSE-MIT
 
 Copyright (c) The Hayro Authors
 
@@ -28473,7 +28881,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### hayro@0.7.1/LICENSE-APACHE
+### hayro@0.9.0/LICENSE-APACHE
 
 
                                  Apache License
@@ -28653,7 +29061,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
    END OF TERMS AND CONDITIONS
 
-### hayro@0.7.1/LICENSE-MIT
+### hayro@0.9.0/LICENSE-MIT
 
 Copyright (c) The Hayro Authors
 
@@ -29514,7 +29922,7 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### libaom-sys@0.17.2+libaom.3.11.0/vendor/LICENSE
+### libaom-sys@0.18.1+libaom.3.15.3/vendor/LICENSE
 
 Copyright (c) 2016, Alliance for Open Media. All rights reserved.
 
@@ -29543,7 +29951,7 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
 ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
-### libaom-sys@0.17.2+libaom.3.11.0/vendor/PATENTS
+### libaom-sys@0.18.1+libaom.3.15.3/vendor/PATENTS
 
 Alliance for Open Media Patent License 1.0
 
@@ -29653,7 +30061,7 @@ Alliance for Open Media Patent License 1.0
       the Alliance for Open Media as a Final Deliverable for which this
       License was issued.
 
-### libaom-sys@0.17.2+libaom.3.11.0/vendor/third_party/fastfeat/LICENSE
+### libaom-sys@0.18.1+libaom.3.15.3/vendor/third_party/fastfeat/LICENSE
 
 Copyright (c) 2006, 2008 Edward Rosten
 All rights reserved.
@@ -29670,8 +30078,8 @@ are met:
 	 notice, this list of conditions and the following disclaimer in the
 	 documentation and/or other materials provided with the distribution.
 
-	*Neither the name of the University of Cambridge nor the names of 
-	 its contributors may be used to endorse or promote products derived 
+	*Neither the name of the University of Cambridge nor the names of
+	 its contributors may be used to endorse or promote products derived
 	 from this software without specific prior written permission.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
@@ -29686,7 +30094,7 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### libaom-sys@0.17.2+libaom.3.11.0/vendor/third_party/libyuv/LICENSE
+### libaom-sys@0.18.1+libaom.3.15.3/vendor/third_party/libyuv/LICENSE
 
 Copyright 2011 The LibYuv Project Authors. All rights reserved.
 
@@ -29718,7 +30126,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### libaom-sys@0.17.2+libaom.3.11.0/vendor/third_party/vector/LICENSE
+### libaom-sys@0.18.1+libaom.3.15.3/vendor/third_party/vector/LICENSE
 
 The MIT License (MIT)
 Copyright (c) 2016 Peter Goldsborough
@@ -29740,7 +30148,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### libaom-sys@0.17.2+libaom.3.11.0/vendor/third_party/x86inc/LICENSE
+### libaom-sys@0.18.1+libaom.3.15.3/vendor/third_party/x86inc/LICENSE
 
 Copyright (C) 2005-2012 x264 project
 
@@ -29761,7 +30169,7 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-### libavif-sys@0.17.0+libavif.1.0.4 — https://raw.githubusercontent.com/njaard/libavif-rs/c39a91dbf6c9414298d0066e5335c5312287af02/LICENSE
+### libavif-sys@0.18.0+libavif.1.4.2 — https://raw.githubusercontent.com/njaard/libavif-rs/5ecd9ad247e1cbfdfda48b3fa0ffdbbc1d0ee5d1/LICENSE
 
 Copyright 2020 Charles Samuels <ks@ks.ax>, Paolo Barbolini <paolo@paolo565.org>
 
@@ -29786,7 +30194,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### libavif-sys@0.17.0+libavif.1.0.4/libavif/LICENSE
+### libavif-sys@0.18.0+libavif.1.4.2/libavif/LICENSE
 
 Copyright 2019 Joe Drago. All rights reserved.
 
@@ -29841,7 +30249,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
 
-Files: apps/shared/iccjpeg.*
+Files: third_party/iccjpeg/*
 
 In plain English:
 
@@ -30142,6 +30550,40 @@ Files: android_jni/gradlew*
    See the License for the specific language governing permissions and
    limitations under the License.
 
+------------------------------------------------------------------------------
+
+Files: third_party/libyuv/*
+
+Copyright 2011 The LibYuv Project Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of Google nor the names of its contributors may
+    be used to endorse or promote products derived from this software
+    without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 ### libc@0.2.190/LICENSE-APACHE
 
                               Apache License
@@ -30349,9 +30791,9 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-### libdav1d-sys@0.7.1+libdav1d.1.4.3/vendor/COPYING
+### libdav1d-sys@0.8.0+libdav1d.1.5.4/vendor/COPYING
 
-Copyright © 2018-2019, VideoLAN and dav1d authors
+Copyright © 2018-2025, VideoLAN and dav1d authors
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -30375,7 +30817,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### libdav1d-sys@0.7.1+libdav1d.1.4.3/vendor/doc/PATENTS
+### libdav1d-sys@0.8.0+libdav1d.1.5.4/vendor/doc/PATENTS
 
 Alliance for Open Media Patent License 1.0
 
@@ -34266,6 +34708,211 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
+### pastey@0.1.1/LICENSE-APACHE
+
+                              Apache License
+                        Version 2.0, January 2004
+                     http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+   "License" shall mean the terms and conditions for use, reproduction,
+   and distribution as defined by Sections 1 through 9 of this document.
+
+   "Licensor" shall mean the copyright owner or entity authorized by
+   the copyright owner that is granting the License.
+
+   "Legal Entity" shall mean the union of the acting entity and all
+   other entities that control, are controlled by, or are under common
+   control with that entity. For the purposes of this definition,
+   "control" means (i) the power, direct or indirect, to cause the
+   direction or management of such entity, whether by contract or
+   otherwise, or (ii) ownership of fifty percent (50%) or more of the
+   outstanding shares, or (iii) beneficial ownership of such entity.
+
+   "You" (or "Your") shall mean an individual or Legal Entity
+   exercising permissions granted by this License.
+
+   "Source" form shall mean the preferred form for making modifications,
+   including but not limited to software source code, documentation
+   source, and configuration files.
+
+   "Object" form shall mean any form resulting from mechanical
+   transformation or translation of a Source form, including but
+   not limited to compiled object code, generated documentation,
+   and conversions to other media types.
+
+   "Work" shall mean the work of authorship, whether in Source or
+   Object form, made available under the License, as indicated by a
+   copyright notice that is included in or attached to the work
+   (an example is provided in the Appendix below).
+
+   "Derivative Works" shall mean any work, whether in Source or Object
+   form, that is based on (or derived from) the Work and for which the
+   editorial revisions, annotations, elaborations, or other modifications
+   represent, as a whole, an original work of authorship. For the purposes
+   of this License, Derivative Works shall not include works that remain
+   separable from, or merely link (or bind by name) to the interfaces of,
+   the Work and Derivative Works thereof.
+
+   "Contribution" shall mean any work of authorship, including
+   the original version of the Work and any modifications or additions
+   to that Work or Derivative Works thereof, that is intentionally
+   submitted to Licensor for inclusion in the Work by the copyright owner
+   or by an individual or Legal Entity authorized to submit on behalf of
+   the copyright owner. For the purposes of this definition, "submitted"
+   means any form of electronic, verbal, or written communication sent
+   to the Licensor or its representatives, including but not limited to
+   communication on electronic mailing lists, source code control systems,
+   and issue tracking systems that are managed by, or on behalf of, the
+   Licensor for the purpose of discussing and improving the Work, but
+   excluding communication that is conspicuously marked or otherwise
+   designated in writing by the copyright owner as "Not a Contribution."
+
+   "Contributor" shall mean Licensor and any individual or Legal Entity
+   on behalf of whom a Contribution has been received by Licensor and
+   subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   copyright license to reproduce, prepare Derivative Works of,
+   publicly display, publicly perform, sublicense, and distribute the
+   Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   (except as stated in this section) patent license to make, have made,
+   use, offer to sell, sell, import, and otherwise transfer the Work,
+   where such license applies only to those patent claims licensable
+   by such Contributor that are necessarily infringed by their
+   Contribution(s) alone or by combination of their Contribution(s)
+   with the Work to which such Contribution(s) was submitted. If You
+   institute patent litigation against any entity (including a
+   cross-claim or counterclaim in a lawsuit) alleging that the Work
+   or a Contribution incorporated within the Work constitutes direct
+   or contributory patent infringement, then any patent licenses
+   granted to You under this License for that Work shall terminate
+   as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the
+   Work or Derivative Works thereof in any medium, with or without
+   modifications, and in Source or Object form, provided that You
+   meet the following conditions:
+
+   (a) You must give any other recipients of the Work or
+       Derivative Works a copy of this License; and
+
+   (b) You must cause any modified files to carry prominent notices
+       stating that You changed the files; and
+
+   (c) You must retain, in the Source form of any Derivative Works
+       that You distribute, all copyright, patent, trademark, and
+       attribution notices from the Source form of the Work,
+       excluding those notices that do not pertain to any part of
+       the Derivative Works; and
+
+   (d) If the Work includes a "NOTICE" text file as part of its
+       distribution, then any Derivative Works that You distribute must
+       include a readable copy of the attribution notices contained
+       within such NOTICE file, excluding those notices that do not
+       pertain to any part of the Derivative Works, in at least one
+       of the following places: within a NOTICE text file distributed
+       as part of the Derivative Works; within the Source form or
+       documentation, if provided along with the Derivative Works; or,
+       within a display generated by the Derivative Works, if and
+       wherever such third-party notices normally appear. The contents
+       of the NOTICE file are for informational purposes only and
+       do not modify the License. You may add Your own attribution
+       notices within Derivative Works that You distribute, alongside
+       or as an addendum to the NOTICE text from the Work, provided
+       that such additional attribution notices cannot be construed
+       as modifying the License.
+
+   You may add Your own copyright statement to Your modifications and
+   may provide additional or different license terms and conditions
+   for use, reproduction, or distribution of Your modifications, or
+   for any such Derivative Works as a whole, provided Your use,
+   reproduction, and distribution of the Work otherwise complies with
+   the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise,
+   any Contribution intentionally submitted for inclusion in the Work
+   by You to the Licensor shall be under the terms and conditions of
+   this License, without any additional terms or conditions.
+   Notwithstanding the above, nothing herein shall supersede or modify
+   the terms of any separate license agreement you may have executed
+   with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade
+   names, trademarks, service marks, or product names of the Licensor,
+   except as required for reasonable and customary use in describing the
+   origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or
+   agreed to in writing, Licensor provides the Work (and each
+   Contributor provides its Contributions) on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied, including, without limitation, any warranties or conditions
+   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+   PARTICULAR PURPOSE. You are solely responsible for determining the
+   appropriateness of using or redistributing the Work and assume any
+   risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory,
+   whether in tort (including negligence), contract, or otherwise,
+   unless required by applicable law (such as deliberate and grossly
+   negligent acts) or agreed to in writing, shall any Contributor be
+   liable to You for damages, including any direct, indirect, special,
+   incidental, or consequential damages of any character arising as a
+   result of this License or out of the use or inability to use the
+   Work (including but not limited to damages for loss of goodwill,
+   work stoppage, computer failure or malfunction, or any and all
+   other commercial damages or losses), even if such Contributor
+   has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing
+   the Work or Derivative Works thereof, You may choose to offer,
+   and charge a fee for, acceptance of support, warranty, indemnity,
+   or other liability obligations and/or rights consistent with this
+   License. However, in accepting such obligations, You may act only
+   on Your own behalf and on Your sole responsibility, not on behalf
+   of any other Contributor, and only if You agree to indemnify,
+   defend, and hold each Contributor harmless for any liability
+   incurred by, or claims asserted against, such Contributor by reason
+   of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+### pastey@0.1.1/LICENSE-MIT
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
 ### pin-project-internal@1.1.13/LICENSE-APACHE
 
 
@@ -37178,7 +37825,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-### rav1e@0.7.1/LICENSE
+### rav1e@0.8.1/LICENSE
 
 BSD 2-Clause License
 
@@ -37206,7 +37853,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### rav1e@0.7.1/PATENTS
+### rav1e@0.8.1/PATENTS
 
 Alliance for Open Media Patent License 1.0
 
@@ -38358,7 +39005,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-### resvg@0.48.1/LICENSE-APACHE
+### resvg@0.50.0/LICENSE-APACHE
 
                                  Apache License
                            Version 2.0, January 2004
@@ -38537,7 +39184,7 @@ DEALINGS IN THE SOFTWARE.
 
    END OF TERMS AND CONDITIONS
 
-### resvg@0.48.1/LICENSE-MIT
+### resvg@0.50.0/LICENSE-MIT
 
 Copyright 2017 the Resvg Authors
 
@@ -45001,7 +45648,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-### usvg@0.48.1/LICENSE-APACHE
+### usvg@0.50.0/LICENSE-APACHE
 
                                  Apache License
                            Version 2.0, January 2004
@@ -45180,7 +45827,7 @@ DEALINGS IN THE SOFTWARE.
 
    END OF TERMS AND CONDITIONS
 
-### usvg@0.48.1/LICENSE-MIT
+### usvg@0.50.0/LICENSE-MIT
 
 Copyright 2017 the Resvg Authors
 
@@ -45413,7 +46060,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-### vello_common@0.0.8/LICENSE-APACHE
+### vello_common@0.3.0/LICENSE-APACHE
 
                                  Apache License
                            Version 2.0, January 2004
@@ -45592,7 +46239,7 @@ DEALINGS IN THE SOFTWARE.
 
    END OF TERMS AND CONDITIONS
 
-### vello_common@0.0.8/LICENSE-MIT
+### vello_common@0.3.0/LICENSE-MIT
 
 Copyright 2020 the Vello Authors
 
@@ -45620,7 +46267,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-### vello_cpu@0.0.8/LICENSE-APACHE
+### vello_cpu@0.3.0/LICENSE-APACHE
 
                                  Apache License
                            Version 2.0, January 2004
@@ -45799,7 +46446,7 @@ DEALINGS IN THE SOFTWARE.
 
    END OF TERMS AND CONDITIONS
 
-### vello_cpu@0.0.8/LICENSE-MIT
+### vello_cpu@0.3.0/LICENSE-MIT
 
 Copyright 2020 the Vello Authors
 

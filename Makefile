@@ -2,7 +2,7 @@
 
 PNPM ?= pnpm
 CARGO ?= cargo
-RUST_GPUI ?= cargo +1.96.0
+RUST_GPUI ?= cargo +1.100.1
 
 .PHONY: check frontend rust security test gpui-test release-linux verify-linux-bundles linux-checksums smoke-linux-deb smoke-linux-deb-docker smoke-linux-deb-debian smoke-linux-rpm-docker smoke-linux-appimage-docker smoke-linux-docker verify-flatpak format
 

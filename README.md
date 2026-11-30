@@ -172,7 +172,7 @@ remaining work.
 | Web & extension | Svelte 5 runes, Vite, WXT MV3 (`web-app/`, `browser-extension/`), in-browser WASM codecs |
 | Image core      | Rust, `resvg`, `mozjpeg`, `oxipng`, `webp`, `libavif-sys`, `image`, `hayro` (PDF)        |
 | HEIC            | No bundled HEIC codec; system provider or optional helper depending on platform          |
-| Toolchain       | Rust 1.96.0, pnpm, Node 24 LTS, CMake, Meson, Ninja, NASM                                |
+| Toolchain       | Rust 1.100.1, pnpm, Node 24 LTS, CMake, Meson, Ninja, NASM                               |
 
 The image engine combines permissively licensed in-process Rust codecs with platform
 HEIC providers. The main application neither distributes x265 nor exports HEIC. See
@@ -185,13 +185,13 @@ to JPEG, PNG, WebP, or AVIF.
 
 ## Quick start
 
-Install [Rust](https://rustup.rs/) (`1.96.0`), Node 24 LTS, [pnpm](https://pnpm.io/), and the
+Install [Rust](https://rustup.rs/) (`1.100.1`), Node 24 LTS, [pnpm](https://pnpm.io/), and the
 native build toolchain (CMake, Meson, Ninja, NASM; on Linux also `libxkbcommon-dev`,
 `libwayland-dev`, `libfontconfig1-dev`, and `libvulkan-dev`).
 
 ```bash
 pnpm install
-cargo +1.96.0 run --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
+cargo +1.100.1 run --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
 ```
 
 Common checks and build commands:

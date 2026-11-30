@@ -82,7 +82,9 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - uses: dtolnay/rust-toolchain@01ba1edad32c6f80dbcce879d3e0fa5a00b2a84e # 1.96.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master (1.100.1)
+        with:
+          toolchain: "1.100.1"
       - name: Verify native Rust target
         run: |
           expected="x86_64-unknown-linux-gnu"
@@ -92,8 +94,8 @@ jobs:
           rustup target list --installed | grep -Fx "$expected"
       - name: Install pinned Linux packagers
         run: |
-          cargo +1.96.0 install cargo-deb --version 3.8.0 --locked
-          cargo +1.96.0 install cargo-generate-rpm --version 0.21.1 --locked
+          cargo +1.100.1 install cargo-deb --version 3.8.0 --locked
+          cargo +1.100.1 install cargo-generate-rpm --version 0.21.1 --locked
       - run: pnpm install --frozen-lockfile
       - run: pnpm run toolchain:check:linux:all
       - run: pnpm run release:platform:check

@@ -71,10 +71,10 @@ parts:
       # GNOME's SDK injects its libc through LD_LIBRARY_PATH. Build tools from
       # the Rust snap must use the managed core24 instance's libc.
       unset LD_LIBRARY_PATH
-      rustup toolchain install 1.96.0 --profile minimal
+      rustup toolchain install 1.100.1 --profile minimal
       export IMGCONVERT_DISABLE_EXTERNAL_CODECS=1
       export IMGCONVERT_DISABLE_UPDATER=1
-      cargo +1.96.0 build --release --locked --no-default-features \
+      cargo +1.100.1 build --release --locked --no-default-features \
         --manifest-path apps/gpui/Cargo.toml \
         -p imgconvert-gpui
 

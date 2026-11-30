@@ -107,7 +107,7 @@ function runCommand(command, args, { cwd = repoRoot, env = process.env, label } 
 
 function buildBinary(options) {
   const args = [
-    "+1.96.0",
+    "+1.100.1",
     "build",
     "--manifest-path",
     "apps/gpui/Cargo.toml",
