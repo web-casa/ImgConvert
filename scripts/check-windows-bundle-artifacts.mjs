@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import {
+  inferMsiExpectationsFromFilename,
+  inspectMsiOnWindows,
+  validateMsiInspectionRecord,
+} from "./check-windows-msi-properties.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -73,6 +80,30 @@ for (const bundle of options.bundles) {
       failures.push(`artifact name must include ImgConvert: ${path.relative(repoRoot, artifact)}`);
       continue;
     }
+    if (bundle === "msi") {
+      try {
+        const expected = inferMsiExpectationsFromFilename(artifact, packageJson.version);
+        if (process.platform === "win32") {
+          const record = inspectMsiOnWindows(artifact);
+          const propertyFailures = validateMsiInspectionRecord(record, expected);
+          if (propertyFailures.length > 0) {
+            failures.push(...propertyFailures.map((entry) => `${basename}: ${entry}`));
+            continue;
+          }
+        }
+      } catch (error) {
+        failures.push(error instanceof Error ? error.message : String(error));
+        continue;
+      }
+    } else if (bundle === "nsis" && process.platform === "win32") {
+      const signatureStatus = authenticodeStatusOnWindows(artifact);
+      if (signatureStatus !== "NotSigned") {
+        failures.push(
+          `GitHub direct Windows NSIS installer must remain intentionally unsigned (NotSigned), got ${signatureStatus}: ${basename}`,
+        );
+        continue;
+      }
+    }
     verified.push({ artifact, size });
   }
 }
@@ -97,10 +128,14 @@ function verifyMainExecutableArchitecture() {
   if (process.platform !== "win32") {
     return;
   }
-  const executable = path.join(cargoTargetRoot(), options.profile, "imgconvert.exe");
-  if (!existsSync(executable)) {
+  const candidates = [
+    path.join(cargoTargetRoot(), options.profile, "ImgConvert.exe"),
+    path.join(cargoTargetRoot(), options.profile, "imgconvert-gpui.exe"),
+  ];
+  const executable = candidates.find((candidate) => existsSync(candidate));
+  if (!executable) {
     failures.push(
-      `missing built ImgConvert.exe for architecture verification: ${path.relative(repoRoot, executable)}`,
+      `missing built GPUI executable for architecture verification under ${path.relative(repoRoot, path.join(cargoTargetRoot(), options.profile))}`,
     );
     return;
   }
@@ -108,11 +143,30 @@ function verifyMainExecutableArchitecture() {
   const actual = peProcessorArchitecture(executable);
   if (actual !== expected) {
     failures.push(
-      `ImgConvert.exe architecture mismatch: expected ${expected} native build, got ${actual}`,
+      `${path.basename(executable)} architecture mismatch: expected ${expected} native build, got ${actual}`,
     );
     return;
   }
   console.log(`ok ${path.relative(repoRoot, executable)} (${actual})`);
+}
+
+function authenticodeStatusOnWindows(filePath) {
+  const script = "(Get-AuthenticodeSignature -FilePath $env:IMGCONVERT_SIG_FILE).Status";
+  const encoded = Buffer.from(script, "utf16le").toString("base64");
+  const result = spawnSync(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+    {
+      cwd: repoRoot,
+      env: { ...process.env, IMGCONVERT_SIG_FILE: filePath },
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  if (result.error || result.status !== 0) {
+    return "<error>";
+  }
+  return result.stdout.trim().split(/\r?\n/u).pop()?.trim() ?? "<missing>";
 }
 
 function peProcessorArchitecture(file) {

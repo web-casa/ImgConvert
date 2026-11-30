@@ -64,9 +64,28 @@ if (!options.skipConvertSmoke) {
 }
 
 if (options.buildDirect) {
-  fail(
-    "Windows GPUI unsigned MSI/NSIS direct installer packaging is scheduled for Route 1 Batch 4; run without --build-direct for GPUI conversion smoke.",
+  run(
+    "node",
+    [
+      "scripts/package-windows-gpui.mjs",
+      `--profile=${options.profile}`,
+      `--bundles=${options.bundles}`,
+      ...(options.allowNonWindows ? ["--allow-non-windows"] : []),
+    ],
+    "build unsigned GPUI Windows direct installers",
   );
+  if (options.installSmoke) {
+    run(
+      "node",
+      [
+        "scripts/smoke-windows-installers.mjs",
+        `--profile=${options.profile}`,
+        `--bundles=${options.bundles}`,
+        ...(options.allowNonWindows ? ["--allow-non-windows"] : []),
+      ],
+      "Windows installer install smoke",
+    );
+  }
 }
 
 console.log("Windows runtime smoke completed.");
@@ -149,10 +168,10 @@ function printHelp() {
 
 Options:
   --allow-non-windows     Allow non-Windows script preflight.
-  --build-direct          Reserved for GPUI unsigned MSI/NSIS direct packaging (Batch 4).
+  --build-direct          Build GPUI unsigned MSI/NSIS direct installers.
   --profile=<profile>     release or debug, defaults to release.
   --bundles=<list>        Comma-separated Windows installer bundles, defaults to msi,nsis.
-  --install-smoke         Install built installers and run hidden app smoke (Batch 4).
+  --install-smoke         Install built installers and run hidden app smoke.
   --skip-convert-smoke    Skip hidden package conversion smoke.
 `);
 }

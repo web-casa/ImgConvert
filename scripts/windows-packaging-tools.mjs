@@ -1,0 +1,529 @@
+// SPDX-License-Identifier: Apache-2.0
+
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+export const CARGO_PACKAGER_VERSION = "0.11.8";
+export const WINDOWS_PRODUCT_NAME = "ImgConvert";
+export const WINDOWS_PUBLISHER = "ImgConvert contributors";
+export const WINDOWS_IDENTIFIER = "com.ivmm.imgconvert";
+export const WINDOWS_MSI_UPGRADE_CODE = "ba075ad0-d952-596d-89cd-74db50d2c403";
+export const WINDOWS_MSI_ALLUSERS = "1";
+export const WINDOWS_MSI_LANGUAGES = Object.freeze(["en-US", "zh-CN"]);
+export const WINDOWS_NSIS_LANGUAGES = Object.freeze(["English", "SimpChinese"]);
+export const WINDOWS_MSIX_MIN_VERSION = "10.0.18362.0";
+export const WINDOWS_MSIX_RESOURCE_LANGUAGES = Object.freeze([
+  "en-US",
+  "zh-Hans",
+  "zh-Hant",
+  "ja-JP",
+  "ko-KR",
+  "de-DE",
+  "es-ES",
+  "fr-FR",
+  "pt-BR",
+]);
+
+export const WINDOWS_WIX_VERSION = "3.14.1";
+export const WINDOWS_WIX_TOOLSET = Object.freeze({
+  url: "https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip",
+  sha256: "6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31",
+  requiredFiles: Object.freeze([
+    "candle.exe",
+    "candle.exe.config",
+    "darice.cub",
+    "light.exe",
+    "light.exe.config",
+    "wconsole.dll",
+    "winterop.dll",
+    "wix.dll",
+    "WixUIExtension.dll",
+    "WixUtilExtension.dll",
+  ]),
+});
+
+export const WINDOWS_NSIS_TOOLSET = Object.freeze({
+  nsis: Object.freeze({
+    version: "3.09",
+    url: "https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.9/nsis-3.09.zip",
+    sha256: "f5dc52eef1f3884230520199bac6f36b82d643d86b003ce51bd24b05c6ba7c91",
+  }),
+  applicationIdPlugin: Object.freeze({
+    url: "https://github.com/tauri-apps/binary-releases/releases/download/nsis-plugins-v0/NSIS-ApplicationID.zip",
+    sha256: "1c2772b0edfb0f96a7524734d6c8fac1fc011f26221faf88f3ed2c950f0c06c0",
+  }),
+  tauriUtilsPlugin: Object.freeze({
+    version: "0.2.1",
+    url: "https://github.com/tauri-apps/nsis-tauri-utils/releases/download/nsis_tauri_utils-v0.2.1/nsis_tauri_utils.dll",
+    sha256: "0eed48313a7f904d7cc1977b70000ab3f11f18cadc8e6a69b807d288ca71f9db",
+  }),
+  requiredFiles: Object.freeze([
+    "makensis.exe",
+    "Bin/makensis.exe",
+    "Stubs/lzma-x86-unicode",
+    "Stubs/lzma_solid-x86-unicode",
+    "Plugins/x86-unicode/ApplicationID.dll",
+    "Plugins/x86-unicode/nsis_tauri_utils.dll",
+    "Include/MUI2.nsh",
+    "Include/FileFunc.nsh",
+    "Include/x64.nsh",
+    "Include/nsDialogs.nsh",
+    "Include/WinMessages.nsh",
+  ]),
+});
+
+export const WINDOWS_WIX_LOCALE_META = Object.freeze({
+  "en-US": Object.freeze({ lcid: "1033", codepage: "1252", culture: "en-us" }),
+  "zh-CN": Object.freeze({ lcid: "2052", codepage: "936", culture: "zh-cn;en-us" }),
+});
+
+/**
+ * Maps a SemVer release string to a numeric 4-part Windows Installer
+ * ProductVersion (`major.minor.patch.build`, each within MSI integer bounds).
+ *
+ * Windows Installer compares `major.minor.patch` for MajorUpgrade; paired with
+ * `AllowSameVersionUpgrades="yes"` and `AllowDowngrades="no"`, prereleases such
+ * as `0.4.0-alpha.1` (`0.4.0.1`) cleanly upgrade `0.3.1` (`0.3.1.0`), upgrade
+ * forward to `0.4.0` (`0.4.0.0`), and still block downgrades back to `0.3.1`.
+ */
+export function semverToMsiProductVersion(semver) {
+  if (typeof semver !== "string" || !semver.trim()) {
+    throw new Error("release version is required");
+  }
+  const withoutBuild = semver.trim().split("+", 1)[0];
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/u.exec(withoutBuild);
+  if (!match) {
+    throw new Error(`invalid SemVer release version for MSI: ${semver}`);
+  }
+  const major = Number.parseInt(match[1], 10);
+  const minor = Number.parseInt(match[2], 10);
+  const patch = Number.parseInt(match[3], 10);
+  if (major > 255 || minor > 255 || patch > 65535) {
+    throw new Error(
+      `MSI ProductVersion bounds exceeded (max 255.255.65535): ${major}.${minor}.${patch}`,
+    );
+  }
+  const pre = match[4];
+  if (!pre) {
+    return `${major}.${minor}.${patch}.0`;
+  }
+  const alpha = /^alpha\.(\d+)$/iu.exec(pre);
+  if (alpha) {
+    const num = Number.parseInt(alpha[1], 10);
+    if (num >= 1 && num <= 999) {
+      return `${major}.${minor}.${patch}.${num}`;
+    }
+  }
+  const beta = /^beta\.(\d+)$/iu.exec(pre);
+  if (beta) {
+    const num = Number.parseInt(beta[1], 10);
+    if (num >= 1 && num <= 999) {
+      return `${major}.${minor}.${patch}.${1000 + num}`;
+    }
+  }
+  const rc = /^rc\.(\d+)$/iu.exec(pre);
+  if (rc) {
+    const num = Number.parseInt(rc[1], 10);
+    if (num >= 1 && num <= 999) {
+      return `${major}.${minor}.${patch}.${2000 + num}`;
+    }
+  }
+  if (/^\d+$/u.test(pre)) {
+    const num = Number.parseInt(pre, 10);
+    if (num >= 0 && num <= 65535) {
+      return `${major}.${minor}.${patch}.${num}`;
+    }
+  }
+  throw new Error(
+    `unsupported SemVer prerelease for deterministic MSI ProductVersion mapping: ${semver}`,
+  );
+}
+
+export function windowsArchDescriptor(archOrTarget = "") {
+  const normalized = String(archOrTarget || process.arch)
+    .trim()
+    .toLowerCase();
+  if (
+    normalized === "x64" ||
+    normalized === "amd64" ||
+    normalized === "x86_64" ||
+    normalized.includes("x86_64") ||
+    /(?:^|[._/-])x64(?:$|[._/-])/u.test(normalized)
+  ) {
+    return Object.freeze({
+      arch: "x64",
+      rustTarget: "x86_64-pc-windows-msvc",
+      wixArch: "x64",
+      msiPlatform: "x64",
+      peMachine: 0x8664,
+    });
+  }
+  if (
+    normalized === "arm64" ||
+    normalized === "aarch64" ||
+    normalized.includes("aarch64") ||
+    /(?:^|[._/-])arm64(?:$|[._/-])/u.test(normalized)
+  ) {
+    return Object.freeze({
+      arch: "arm64",
+      rustTarget: "aarch64-pc-windows-msvc",
+      wixArch: "arm64",
+      msiPlatform: "Arm64",
+      peMachine: 0xaa64,
+    });
+  }
+  throw new Error(`unsupported Windows architecture or target: ${archOrTarget}`);
+}
+
+export function windowsBundleArtifactNames(version, archOrTarget = "") {
+  const { arch } = windowsArchDescriptor(archOrTarget);
+  return Object.freeze({
+    msi: Object.freeze(
+      WINDOWS_MSI_LANGUAGES.map((lang) => `${WINDOWS_PRODUCT_NAME}_${version}_${arch}_${lang}.msi`),
+    ),
+    nsis: `${WINDOWS_PRODUCT_NAME}_${version}_${arch}-setup.exe`,
+  });
+}
+
+export function normalizeGuid(value) {
+  return String(value ?? "")
+    .trim()
+    .replace(/^\{|\}$/gu, "")
+    .toLowerCase();
+}
+
+export function sha256FileSync(filePath) {
+  return createHash("sha256").update(readFileSync(filePath)).digest("hex");
+}
+
+export function verifyFileSha256(filePath, expectedSha256, label = filePath) {
+  if (!existsSync(filePath) || statSync(filePath).size <= 0) {
+    throw new Error(`${label} is missing or empty`);
+  }
+  const actual = sha256FileSync(filePath);
+  if (actual.toLowerCase() !== expectedSha256.toLowerCase()) {
+    throw new Error(`${label} SHA-256 mismatch: expected ${expectedSha256}, got ${actual}`);
+  }
+  return actual;
+}
+
+export function cargoPackagerToolsDir() {
+  const configured = process.env.IMGCONVERT_WINDOWS_TOOLS_DIR?.trim();
+  if (configured) {
+    return path.resolve(configured);
+  }
+  // Matches `dirs::cache_dir().join(".cargo-packager")` inside cargo-packager 0.11.8.
+  const localAppData =
+    process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), "AppData", "Local");
+  return path.join(localAppData, ".cargo-packager");
+}
+
+export function buildCargoPackagerConfig({
+  format,
+  version,
+  archOrTarget,
+  binariesDir,
+  outDir,
+  repoRoot,
+}) {
+  if (!["wix", "nsis"].includes(format)) {
+    throw new Error(`unsupported cargo-packager Windows format: ${format}`);
+  }
+  const arch = windowsArchDescriptor(archOrTarget);
+  const configVersion = format === "wix" ? semverToMsiProductVersion(version) : version;
+  const iconPath = path.join(repoRoot, "assets", "brand", "icons", "icon.ico");
+  const licensePath = path.join(repoRoot, "LICENSE");
+  const noticePath = path.join(repoRoot, "NOTICE");
+  const thirdPartyPath = path.join(repoRoot, "apps", "gpui", "THIRD_PARTY_LICENSES.md");
+
+  const config = {
+    name: "imgconvert-gpui",
+    productName: WINDOWS_PRODUCT_NAME,
+    version: configVersion,
+    identifier: WINDOWS_IDENTIFIER,
+    publisher: WINDOWS_PUBLISHER,
+    description: "Local-first batch image converter",
+    homepage: "https://imgconvert.web.casa/",
+    copyright: "Copyright (C) 2026 ImgConvert contributors",
+    licenseFile: licensePath,
+    outDir,
+    binariesDir,
+    targetTriple: arch.rustTarget,
+    formats: [format],
+    binaries: [{ path: WINDOWS_PRODUCT_NAME, main: true }],
+    icons: [iconPath],
+    resources: [
+      { src: licensePath, target: "LICENSE" },
+      { src: noticePath, target: "NOTICE" },
+      { src: thirdPartyPath, target: "THIRD_PARTY_LICENSES.md" },
+    ],
+    windows: {
+      allowDowngrades: false,
+    },
+  };
+
+  if (format === "wix") {
+    config.wix = {
+      template: path.join(repoRoot, "packaging", "windows", "main.wxs"),
+      languages: WINDOWS_MSI_LANGUAGES.map((identifier) => ({
+        identifier,
+        path: path.join(repoRoot, "packaging", "windows", "wix", `${identifier}.wxl`),
+      })),
+    };
+  } else {
+    config.nsis = {
+      installMode: "currentUser",
+      languages: [...WINDOWS_NSIS_LANGUAGES],
+      displayLanguageSelector: false,
+      compression: "lzma",
+      installerIcon: iconPath,
+    };
+  }
+
+  return config;
+}
+
+/**
+ * Deterministic renderer for `packaging/windows/main.wxs` used by the native
+ * WiX 3.14.1 (`candle.exe` + `light.exe`) fallback backend.
+ */
+export function renderNativeWixTemplate(template, vars) {
+  let rendered = template;
+
+  const conditionals = {
+    banner_path: Boolean(vars.banner_path),
+    dialog_image_path: Boolean(vars.dialog_image_path),
+    license: Boolean(vars.license),
+    icon_path: Boolean(vars.icon_path),
+  };
+
+  for (const [key, truthy] of Object.entries(conditionals)) {
+    const ifPattern = new RegExp(`\\{\\{#if ${key}\\}\\}([\\s\\S]*?)\\{\\{/if\\}\\}`, "gu");
+    rendered = rendered.replace(ifPattern, (_, body) => (truthy ? body : ""));
+    const unlessPattern = new RegExp(
+      `\\{\\{#unless ${key}\\}\\}([\\s\\S]*?)\\{\\{/unless\\}\\}`,
+      "gu",
+    );
+    rendered = rendered.replace(unlessPattern, (_, body) => (truthy ? "" : body));
+  }
+
+  // Strip unused optional loops when empty (binaries / resource_file_ids).
+  rendered = rendered.replace(/\{\{#each binaries as \|bin\| ~?\}\}[\s\S]*?\{\{\/each~?\}\}/gu, "");
+  const resourceIds = Array.isArray(vars.resource_file_ids) ? vars.resource_file_ids : [];
+  rendered = rendered.replace(
+    /\{\{#each resource_file_ids as \|resource_file_id\| ~?\}\}([\s\S]*?)\{\{\/each~?\}\}/gu,
+    (_, body) => resourceIds.map((id) => body.replaceAll("{{resource_file_id}}", id)).join(""),
+  );
+
+  const scalarReplacements = {
+    product_name: vars.product_name ?? WINDOWS_PRODUCT_NAME,
+    manufacturer: vars.manufacturer ?? WINDOWS_PUBLISHER,
+    version: vars.version,
+    identifier: vars.identifier ?? WINDOWS_IDENTIFIER,
+    path_component_guid: vars.path_component_guid,
+    app_exe_source: vars.app_exe_source,
+    icon_path: vars.icon_path ?? "",
+    license: vars.license ?? "",
+    banner_path: vars.banner_path ?? "",
+    dialog_image_path: vars.dialog_image_path ?? "",
+    resources: vars.resources ?? "",
+  };
+  for (const [key, value] of Object.entries(scalarReplacements)) {
+    rendered = rendered.replaceAll(`{{${key}}}`, String(value));
+  }
+
+  const unresolved = rendered.match(/\{\{[^}]+\}\}/gu);
+  if (unresolved) {
+    throw new Error(`unresolved WiX template token(s): ${unresolved.join(", ")}`);
+  }
+  return rendered;
+}
+
+export function deterministicGuidV5(seed) {
+  const hash = createHash("sha1").update(`imgconvert-wix:${seed}`).digest();
+  hash[6] = (hash[6] & 0x0f) | 0x50;
+  hash[8] = (hash[8] & 0x3f) | 0x80;
+  const hex = hash.subarray(0, 16).toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
+async function downloadVerifiedFile(url, expectedSha256, destination, label) {
+  if (existsSync(destination)) {
+    try {
+      verifyFileSha256(destination, expectedSha256, label);
+      return destination;
+    } catch {
+      rmSync(destination, { force: true });
+    }
+  }
+  mkdirSync(path.dirname(destination), { recursive: true });
+  const response = await fetch(url, { redirect: "follow" });
+  if (!response.ok) {
+    throw new Error(`failed to download ${label} from ${url}: HTTP ${response.status}`);
+  }
+  const buffer = Buffer.from(await response.arrayBuffer());
+  const actual = createHash("sha256").update(buffer).digest("hex");
+  if (actual.toLowerCase() !== expectedSha256.toLowerCase()) {
+    throw new Error(
+      `${label} download SHA-256 mismatch: expected ${expectedSha256}, got ${actual}`,
+    );
+  }
+  const tempPath = `${destination}.${process.pid}.tmp`;
+  writeFileSync(tempPath, buffer);
+  renameSync(tempPath, destination);
+  return destination;
+}
+
+function expandZipOnWindows(archivePath, destinationDir, label) {
+  mkdirSync(destinationDir, { recursive: true });
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    "Expand-Archive -LiteralPath $env:IMGCONVERT_ZIP_SRC -DestinationPath $env:IMGCONVERT_ZIP_DEST -Force",
+  ].join("; ");
+  const encoded = Buffer.from(script, "utf16le").toString("base64");
+  const result = spawnSync(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+    {
+      env: {
+        ...process.env,
+        IMGCONVERT_ZIP_SRC: archivePath,
+        IMGCONVERT_ZIP_DEST: destinationDir,
+      },
+      stdio: "inherit",
+    },
+  );
+  if (result.error || result.status !== 0) {
+    throw new Error(`failed to extract ${label}`);
+  }
+}
+
+/**
+ * Pre-stages SHA-256-verified WiX 3.14.1 into `<toolsRoot>/WixTools` so both
+ * `cargo-packager 0.11.8` (which otherwise downloads WiX 3.11.2 lacking ARM64)
+ * and the native WiX backend execute the exact same pinned WiX 3.14.1 binaries.
+ */
+export async function ensurePinnedWixToolset(toolsRoot = cargoPackagerToolsDir()) {
+  const wixDir = path.join(toolsRoot, "WixTools");
+  const markerFile = path.join(wixDir, ".imgconvert-wix-version");
+  const ready =
+    existsSync(markerFile) &&
+    readFileSync(markerFile, "utf8").trim() ===
+      `${WINDOWS_WIX_VERSION}:${WINDOWS_WIX_TOOLSET.sha256}` &&
+    WINDOWS_WIX_TOOLSET.requiredFiles.every((file) => existsSync(path.join(wixDir, file)));
+  if (ready) {
+    return wixDir;
+  }
+
+  const archiveCache = path.join(toolsRoot, "archives", `wix${WINDOWS_WIX_VERSION}-binaries.zip`);
+  await downloadVerifiedFile(
+    WINDOWS_WIX_TOOLSET.url,
+    WINDOWS_WIX_TOOLSET.sha256,
+    archiveCache,
+    `WiX ${WINDOWS_WIX_VERSION}`,
+  );
+  rmSync(wixDir, { recursive: true, force: true });
+  expandZipOnWindows(archiveCache, wixDir, `WiX ${WINDOWS_WIX_VERSION}`);
+  for (const required of WINDOWS_WIX_TOOLSET.requiredFiles) {
+    if (!existsSync(path.join(wixDir, required))) {
+      throw new Error(`extracted WiX ${WINDOWS_WIX_VERSION} is missing ${required}`);
+    }
+  }
+  writeFileSync(markerFile, `${WINDOWS_WIX_VERSION}:${WINDOWS_WIX_TOOLSET.sha256}\n`, "utf8");
+  return wixDir;
+}
+
+/**
+ * Pre-stages SHA-256-verified NSIS 3.09 + ApplicationID + nsis_tauri_utils into
+ * `<toolsRoot>/NSIS` so `cargo-packager 0.11.8` never performs unhashed or
+ * SHA-1-only downloads during Windows direct builds.
+ */
+export async function ensurePinnedNsisToolset(toolsRoot = cargoPackagerToolsDir()) {
+  const nsisDir = path.join(toolsRoot, "NSIS");
+  const expectedMarker = [
+    WINDOWS_NSIS_TOOLSET.nsis.sha256,
+    WINDOWS_NSIS_TOOLSET.applicationIdPlugin.sha256,
+    WINDOWS_NSIS_TOOLSET.tauriUtilsPlugin.sha256,
+  ].join(":");
+  const markerFile = path.join(nsisDir, ".imgconvert-nsis-manifest");
+  const ready =
+    existsSync(markerFile) &&
+    readFileSync(markerFile, "utf8").trim() === expectedMarker &&
+    WINDOWS_NSIS_TOOLSET.requiredFiles.every((file) => existsSync(path.join(nsisDir, file)));
+  if (ready) {
+    verifyFileSha256(
+      path.join(nsisDir, "Plugins", "x86-unicode", "nsis_tauri_utils.dll"),
+      WINDOWS_NSIS_TOOLSET.tauriUtilsPlugin.sha256,
+      "cached nsis_tauri_utils.dll",
+    );
+    return nsisDir;
+  }
+
+  const archivesDir = path.join(toolsRoot, "archives");
+  const nsisZip = path.join(archivesDir, `nsis-${WINDOWS_NSIS_TOOLSET.nsis.version}.zip`);
+  const appIdZip = path.join(archivesDir, "NSIS-ApplicationID.zip");
+  const tauriUtilsDll = path.join(
+    archivesDir,
+    `nsis_tauri_utils-${WINDOWS_NSIS_TOOLSET.tauriUtilsPlugin.version}.dll`,
+  );
+
+  await downloadVerifiedFile(
+    WINDOWS_NSIS_TOOLSET.nsis.url,
+    WINDOWS_NSIS_TOOLSET.nsis.sha256,
+    nsisZip,
+    `NSIS ${WINDOWS_NSIS_TOOLSET.nsis.version}`,
+  );
+  await downloadVerifiedFile(
+    WINDOWS_NSIS_TOOLSET.applicationIdPlugin.url,
+    WINDOWS_NSIS_TOOLSET.applicationIdPlugin.sha256,
+    appIdZip,
+    "NSIS ApplicationID plugin",
+  );
+  await downloadVerifiedFile(
+    WINDOWS_NSIS_TOOLSET.tauriUtilsPlugin.url,
+    WINDOWS_NSIS_TOOLSET.tauriUtilsPlugin.sha256,
+    tauriUtilsDll,
+    `nsis_tauri_utils ${WINDOWS_NSIS_TOOLSET.tauriUtilsPlugin.version}`,
+  );
+
+  const stageDir = path.join(toolsRoot, `.nsis-stage-${process.pid}`);
+  rmSync(stageDir, { recursive: true, force: true });
+  rmSync(nsisDir, { recursive: true, force: true });
+  try {
+    expandZipOnWindows(nsisZip, stageDir, `NSIS ${WINDOWS_NSIS_TOOLSET.nsis.version}`);
+    const extractedRoot = path.join(stageDir, `nsis-${WINDOWS_NSIS_TOOLSET.nsis.version}`);
+    renameSync(extractedRoot, nsisDir);
+
+    const pluginsDir = path.join(nsisDir, "Plugins");
+    const unicodePluginsDir = path.join(pluginsDir, "x86-unicode");
+    mkdirSync(unicodePluginsDir, { recursive: true });
+    expandZipOnWindows(appIdZip, pluginsDir, "NSIS ApplicationID plugin");
+    copyFileSync(
+      path.join(pluginsDir, "ReleaseUnicode", "ApplicationID.dll"),
+      path.join(unicodePluginsDir, "ApplicationID.dll"),
+    );
+    copyFileSync(tauriUtilsDll, path.join(unicodePluginsDir, "nsis_tauri_utils.dll"));
+
+    for (const required of WINDOWS_NSIS_TOOLSET.requiredFiles) {
+      if (!existsSync(path.join(nsisDir, required))) {
+        throw new Error(`staged NSIS toolset is missing ${required}`);
+      }
+    }
+    writeFileSync(markerFile, `${expectedMarker}\n`, "utf8");
+    return nsisDir;
+  } finally {
+    rmSync(stageDir, { recursive: true, force: true });
+  }
+}

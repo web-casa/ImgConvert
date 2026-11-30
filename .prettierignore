@@ -18,6 +18,8 @@ docs
 packaging/flatpak/*.desktop
 packaging/flatpak/*.xml
 packaging/appimagehub/*.xml
+packaging/windows/*.wxs
+packaging/windows/wix/*.wxl
 snap/gui/*.desktop
 about.hbs
 Cargo.lock

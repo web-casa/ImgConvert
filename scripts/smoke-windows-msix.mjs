@@ -20,7 +20,10 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+import { verifySettingsPathsSmokeReport } from "./smoke-windows-installers.mjs";
+
+const scriptPath = fileURLToPath(import.meta.url);
+const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const isWindows = os.platform() === "win32";
 const msixRoot = path.join(repoRoot, "apps", "gpui", "target", "windows-msix");
 let tmpRoot = null;
@@ -32,34 +35,124 @@ const options = {
   keepInstalled: false,
 };
 
-for (const arg of process.argv.slice(2)) {
-  if (arg === "--") {
-    continue;
-  } else if (arg === "--allow-non-windows") {
-    options.allowNonWindows = true;
-  } else if (arg.startsWith("--export-signed-dir=")) {
-    const value = arg.slice("--export-signed-dir=".length).trim();
-    if (!value) {
-      console.error("--export-signed-dir requires a non-empty path");
-      process.exit(1);
-    }
-    options.exportSignedDir = path.resolve(repoRoot, value);
-  } else if (arg === "--keep-installed") {
-    options.keepInstalled = true;
-  } else if (arg === "--help" || arg === "-h") {
-    printHelp();
-    process.exit(0);
-  } else {
-    console.error(`unknown argument: ${arg}`);
-    process.exit(1);
-  }
+export function msixVirtualizedAppDataDir(localAppData, packageFamilyName) {
+  return path.win32.join(
+    String(localAppData),
+    "Packages",
+    String(packageFamilyName),
+    "LocalCache",
+    "Roaming",
+    "com.ivmm.imgconvert",
+  );
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exit(1);
+/**
+ * Verifies that an MSIX `runFullTrust` process keeps `settings.json`,
+ * `settings.json.pre-gpui`, `instance.lock`, and `write_journal` inside one
+ * single consistent storage domain — either virtualized under
+ * `%LOCALAPPDATA%\Packages\<PFN>\LocalCache\Roaming\com.ivmm.imgconvert` or
+ * directly under `%APPDATA%\com.ivmm.imgconvert` — with zero split-brain.
+ */
+export function verifyMsixVirtualizationPaths(
+  report,
+  { packageFamilyName, localAppData, roamingAppData, virtualizedFiles, hostFiles } = {},
+) {
+  const failures = verifySettingsPathsSmokeReport(report, {
+    requirePreGpuiBackup: true,
+    expectedLegacyMarker: "v0.3.1-seed",
+    expectedFormat: "webp",
+    expectedQuality: 77,
+  });
+  if (failures.length > 0) {
+    return { domain: "invalid", failures };
+  }
+
+  const normalize = (value) =>
+    String(value ?? "")
+      .replace(/^\\\\\?\\/u, "")
+      .replaceAll("/", "\\")
+      .replace(/[\\]+$/u, "")
+      .toLowerCase();
+
+  const expectedVirtualized =
+    localAppData && packageFamilyName
+      ? normalize(msixVirtualizedAppDataDir(localAppData, packageFamilyName))
+      : "";
+  const expectedRoaming = roamingAppData
+    ? normalize(path.win32.join(roamingAppData, "com.ivmm.imgconvert"))
+    : "";
+  const reportedCanonical = normalize(report.canonicalAppDataDir);
+  const reportedLogical = normalize(report.appDataDir);
+
+  const requiredFiles = [
+    "settings.json",
+    "settings.json.pre-gpui",
+    "instance.lock",
+    "pending-writes",
+  ];
+  const hasAll = (entries) =>
+    Array.isArray(entries) && requiredFiles.every((item) => entries.includes(item));
+  const hasAny = (entries) =>
+    Array.isArray(entries) && requiredFiles.some((item) => entries.includes(item));
+
+  let domain = "unknown";
+  if (hasAll(virtualizedFiles)) {
+    domain = "virtualized-localcache-roaming";
+    if (hasAny(hostFiles)) {
+      failures.push(
+        "MSIX split-brain detected: files appeared under both LocalCache\\Roaming and host %APPDATA%",
+      );
+    }
+  } else if (hasAll(hostFiles)) {
+    domain = "host-roaming-appdata";
+    if (hasAny(virtualizedFiles)) {
+      failures.push(
+        "MSIX split-brain detected: files appeared under both host %APPDATA% and LocalCache\\Roaming",
+      );
+    }
+  } else if (virtualizedFiles || hostFiles) {
+    failures.push(
+      `MSIX storage artifacts missing expected files (${requiredFiles.join(", ")}); virtualized=[${(virtualizedFiles ?? []).join(", ")}], host=[${(hostFiles ?? []).join(", ")}]`,
+    );
+  } else if (expectedVirtualized && reportedCanonical === expectedVirtualized) {
+    domain = "virtualized-localcache-roaming";
+  } else if (
+    expectedRoaming &&
+    (reportedCanonical === expectedRoaming || reportedLogical === expectedRoaming)
+  ) {
+    domain = "host-roaming-appdata";
+  } else {
+    failures.push(
+      `unexpected MSIX appDataDir: logical=${report.appDataDir}, canonical=${report.canonicalAppDataDir}`,
+    );
+  }
+
+  return { domain, failures };
+}
+
+function parseArgs(argv) {
+  for (const arg of argv) {
+    if (arg === "--") {
+      continue;
+    } else if (arg === "--allow-non-windows") {
+      options.allowNonWindows = true;
+    } else if (arg.startsWith("--export-signed-dir=")) {
+      const value = arg.slice("--export-signed-dir=".length).trim();
+      if (!value) {
+        console.error("--export-signed-dir requires a non-empty path");
+        process.exit(1);
+      }
+      options.exportSignedDir = path.resolve(repoRoot, value);
+    } else if (arg === "--keep-installed") {
+      options.keepInstalled = true;
+    } else if (arg === "--help" || arg === "-h") {
+      printHelp();
+      process.exit(0);
+    } else {
+      console.error(`unknown argument: ${arg}`);
+      process.exit(1);
+    }
+  }
 }
 
 async function main() {
@@ -114,6 +207,7 @@ async function main() {
     installPackage(smokePackagePath);
     packageInstalled = true;
     runInstalledSmoke(identityName);
+    await runVirtualizationPathSmoke(identityName);
     assertSourceArtifactUnchanged(sourcePackagePath, sourceArtifactSha256);
     exportSignedSmokeBundle(smokePackagePath, version, architecture, identityName, publisher);
     console.log(
@@ -429,6 +523,117 @@ function runInstalledSmoke(identityName) {
   });
 }
 
+async function runVirtualizationPathSmoke(identityName) {
+  const pkgQuery = runPowerShell(
+    "$pkg = Get-AppxPackage -Name $env:MSIX_SMOKE_IDENTITY | Select-Object -First 1; [ordered]@{ installLocation = $pkg.InstallLocation; packageFamilyName = $pkg.PackageFamilyName } | ConvertTo-Json -Compress",
+    "query installed MSIX PackageFamilyName for virtualization smoke",
+    { env: { MSIX_SMOKE_IDENTITY: identityName } },
+  );
+  const pkgInfo = JSON.parse(pkgQuery.stdout.trim().split(/\r?\n/u).pop()?.trim() ?? "{}");
+  const { installLocation, packageFamilyName } = pkgInfo;
+  if (!installLocation || !packageFamilyName) {
+    fail(`installed package ${identityName} did not report InstallLocation/PackageFamilyName`);
+  }
+
+  const localAppData = process.env.LOCALAPPDATA ?? "";
+  const roamingAppData = process.env.APPDATA ?? "";
+  const virtualizedDir = msixVirtualizedAppDataDir(localAppData, packageFamilyName);
+  const hostDir = path.join(roamingAppData, "com.ivmm.imgconvert");
+  const hostPreExisted = existsSync(hostDir);
+  if (hostPreExisted) {
+    console.warn(
+      `host ${hostDir} already exists before MSIX virtualization smoke; host-dir presence will not be treated as newly written`,
+    );
+  }
+
+  const smokeDir = path.join(requiredTmpRoot(), "msix-virtualization");
+  mkdirSync(smokeDir, { recursive: true });
+  const stdoutFile = path.join(smokeDir, "stdout.log");
+  const stderrFile = path.join(smokeDir, "stderr.log");
+  const doneFile = path.join(smokeDir, "done.txt");
+  const wrapperCmd = path.join(smokeDir, "run-msix-paths-smoke.cmd");
+  const executable = path.join(installLocation, "ImgConvert.exe");
+
+  writeFileSync(
+    wrapperCmd,
+    [
+      "@echo off",
+      "set IMGCONVERT_SETTINGS_PATHS_SMOKE=1",
+      "set IMGCONVERT_SETTINGS_PATHS_SMOKE_SEED_LEGACY=1",
+      `"${executable}" > "${stdoutFile}" 2> "${stderrFile}"`,
+      `echo %ERRORLEVEL% > "${doneFile}"`,
+      "",
+    ].join("\r\n"),
+    "utf8",
+  );
+
+  try {
+    runPowerShell(
+      "Invoke-CommandInDesktopPackage -PackageFamilyName $env:MSIX_PFN -AppId 'ImgConvert' -Command 'cmd.exe' -Args ('/c \"' + $env:MSIX_WRAPPER_CMD + '\"') -PreventBreakaway",
+      "run packaged MSIX virtualization path smoke via Invoke-CommandInDesktopPackage",
+      {
+        env: {
+          MSIX_PFN: packageFamilyName,
+          MSIX_WRAPPER_CMD: wrapperCmd,
+        },
+      },
+    );
+
+    const deadline = Date.now() + 30_000;
+    while (!existsSync(doneFile) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    if (!existsSync(doneFile)) {
+      const stderrText = existsSync(stderrFile) ? readFileSync(stderrFile, "utf8") : "";
+      fail(
+        `packaged MSIX virtualization smoke timed out waiting for completion. stderr: ${stderrText}`,
+      );
+    }
+    const exitCode = Number.parseInt(readFileSync(doneFile, "utf8").trim(), 10);
+    const stdoutText = existsSync(stdoutFile) ? readFileSync(stdoutFile, "utf8") : "";
+    const stderrText = existsSync(stderrFile) ? readFileSync(stderrFile, "utf8") : "";
+    if (exitCode !== 0) {
+      fail(
+        `packaged MSIX virtualization smoke failed with exit code ${exitCode}: ${(stderrText || stdoutText).trim()}`,
+      );
+    }
+    const jsonLine = stdoutText
+      .split(/\r?\n/u)
+      .map((line) => line.trim())
+      .find((line) => line.startsWith("{") && line.includes('"settings-paths-smoke"'));
+    if (!jsonLine) {
+      fail(`packaged MSIX virtualization smoke produced no JSON report:\n${stdoutText}`);
+    }
+    const report = JSON.parse(jsonLine);
+
+    const listEntries = (dir) => (existsSync(dir) ? readdirSync(dir) : []);
+    const virtualizedFiles = listEntries(virtualizedDir);
+    const hostFiles = hostPreExisted ? [] : listEntries(hostDir);
+    const verification = verifyMsixVirtualizationPaths(report, {
+      packageFamilyName,
+      localAppData,
+      roamingAppData,
+      virtualizedFiles,
+      hostFiles,
+    });
+    if (verification.failures.length > 0) {
+      fail(
+        `MSIX virtualization path consistency check failed:\n- ${verification.failures.join("\n- ")}`,
+      );
+    }
+    console.log(
+      `verified MSIX virtualization domain=${verification.domain} appDataDir=${report.appDataDir} canonical=${report.canonicalAppDataDir} virtualizedFiles=[${virtualizedFiles.join(", ")}]`,
+    );
+  } finally {
+    if (!options.keepInstalled) {
+      await rm(virtualizedDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      if (!hostPreExisted) {
+        await rm(hostDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      }
+    }
+  }
+}
+
 function removePackage(identityName) {
   runPowerShell(
     "Get-AppxPackage -Name $env:MSIX_SMOKE_IDENTITY | Remove-AppxPackage -ErrorAction SilentlyContinue",
@@ -552,4 +757,12 @@ Options:
 
 function fail(message) {
   throw new Error(message);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+  parseArgs(process.argv.slice(2));
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  });
 }

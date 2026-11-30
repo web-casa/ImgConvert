@@ -64,48 +64,46 @@ describe("release workflow gates", () => {
     },
   );
 
-  it.each(["linux-release-assets-finalize.yml", "macos-notarization-finalize.yml"])(
-    "records independent evidence before append-only finalization in %s",
-    (fileName) => {
-      const workflow = readWorkflow(fileName);
-      expect(workflow).toContain("github-release-assets-");
-      expect(workflow).toContain("cancel-in-progress: false");
-      expect(workflow).not.toContain("gh release upload");
-      expect(workflow).not.toContain("--draft=false");
-      expect(workflow).toContain("isDraft");
+  it.each([
+    "linux-release-assets-finalize.yml",
+    "macos-notarization-finalize.yml",
+    "windows-release-assets-finalize.yml",
+  ])("records independent evidence before append-only finalization in %s", (fileName) => {
+    const workflow = readWorkflow(fileName);
+    expect(workflow).toContain("github-release-assets-");
+    expect(workflow).toContain("cancel-in-progress: false");
+    expect(workflow).not.toContain("gh release upload");
+    expect(workflow).not.toContain("--draft=false");
+    expect(workflow).toContain("isDraft");
 
-      const steps = splitWorkflowSteps(workflow);
-      const record = steps.findIndex((step) =>
-        step.includes("scripts/github-release-evidence.mjs"),
+    const steps = splitWorkflowSteps(workflow);
+    const record = steps.findIndex((step) => step.includes("scripts/github-release-evidence.mjs"));
+    const upload = steps.findIndex(
+      (step) =>
+        step.includes("actions/upload-artifact@") && step.includes("imgconvert-release-evidence-"),
+    );
+    const append = steps.findIndex((step) =>
+      step.includes("scripts/append-github-release-assets.mjs"),
+    );
+    expect(record).toBeGreaterThan(0);
+    expect(upload).toBeGreaterThan(record);
+    expect(append).toBeGreaterThan(upload);
+    expect(steps[upload]).toContain("retention-days: 90");
+    expect(steps[append]).not.toContain("always()");
+    if (fileName === "macos-notarization-finalize.yml") {
+      expect(workflow).toContain(
+        "runs-on: ${{ inputs.architecture == 'x64' && 'macos-15-intel' || 'macos-15' }}",
       );
-      const upload = steps.findIndex(
+      const dmgVerify = steps.findIndex(
         (step) =>
-          step.includes("actions/upload-artifact@") &&
-          step.includes("imgconvert-release-evidence-"),
+          step.includes("scripts/check-macos-bundle-artifacts.mjs") &&
+          step.includes("--install-smoke"),
       );
-      const append = steps.findIndex((step) =>
-        step.includes("scripts/append-github-release-assets.mjs"),
-      );
-      expect(record).toBeGreaterThan(0);
-      expect(upload).toBeGreaterThan(record);
-      expect(append).toBeGreaterThan(upload);
-      expect(steps[upload]).toContain("retention-days: 90");
-      expect(steps[append]).not.toContain("always()");
-      if (fileName === "macos-notarization-finalize.yml") {
-        expect(workflow).toContain(
-          "runs-on: ${{ inputs.architecture == 'x64' && 'macos-15-intel' || 'macos-15' }}",
-        );
-        const dmgVerify = steps.findIndex(
-          (step) =>
-            step.includes("scripts/check-macos-bundle-artifacts.mjs") &&
-            step.includes("--install-smoke"),
-        );
-        expect(dmgVerify).toBeGreaterThan(0);
-        expect(dmgVerify).toBeLessThan(record);
-        expect(steps[record]).toContain("notarization_status == 'Accepted'");
-      }
-    },
-  );
+      expect(dmgVerify).toBeGreaterThan(0);
+      expect(dmgVerify).toBeLessThan(record);
+      expect(steps[record]).toContain("notarization_status == 'Accepted'");
+    }
+  });
 
   it("keeps release-updater.yml draft-only, GPUI latest-v2.json, build-commit bound, and evidence-backed", () => {
     const workflow = readWorkflow("release-updater.yml");
@@ -162,9 +160,8 @@ describe("release workflow gates", () => {
     } finally {
       rmSync(completeRepo, { recursive: true, force: true });
     }
-    // Rollout blockers stay explicitly surfaced until Batch 4.2 (windows) and Batch 5C (extensions) land.
+    // Rollout blockers stay explicitly surfaced until Batch 5C (extensions) lands.
     expect(missingReleaseEvidenceWorkflows(".")).toEqual([
-      { group: "windows", workflow: "windows-release-assets-finalize.yml" },
       { group: "extensions", workflow: "browser-extension-release-assets-finalize.yml" },
     ]);
 

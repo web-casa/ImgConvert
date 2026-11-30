@@ -1,0 +1,38 @@
+{
+  "en-US": {
+    "AppDisplayName": "ImgConvert",
+    "AppDescription": "Local-first batch image converter"
+  },
+  "zh-Hans": {
+    "AppDisplayName": "ImgConvert",
+    "AppDescription": "本地优先的批量图片转换工具"
+  },
+  "zh-Hant": {
+    "AppDisplayName": "ImgConvert",
+    "AppDescription": "本機優先的批次圖片轉換工具"
+  },
+  "ja-JP": {
+    "AppDisplayName": "ImgConvert",
+    "AppDescription": "ローカル優先の一括画像コンバーター"
+  },
+  "ko-KR": {
+    "AppDisplayName": "ImgConvert",
+    "AppDescription": "로컬 우선 일괄 이미지 변환기"
+  },
+  "de-DE": {
+    "AppDisplayName": "ImgConvert",
+    "AppDescription": "Lokaler Stapel-Bildkonverter"
+  },
+  "es-ES": {
+    "AppDisplayName": "ImgConvert",
+    "AppDescription": "Conversor local de imágenes por lotes"
+  },
+  "fr-FR": {
+    "AppDisplayName": "ImgConvert",
+    "AppDescription": "Convertisseur d'images par lots hors ligne"
+  },
+  "pt-BR": {
+    "AppDisplayName": "ImgConvert",
+    "AppDescription": "Conversor local de imagens em lote"
+  }
+}
