@@ -398,6 +398,15 @@ function checkLinux() {
       failures.push(`packaging/linux/ImgConvert.desktop missing marker: ${marker}`);
     }
   }
+  if (desktopEntry.includes("MimeType=") || desktopEntry.includes("%F")) {
+    failures.push(
+      "packaging/linux/ImgConvert.desktop must not advertise file associations before CLI file activation is wired",
+    );
+  }
+  const scrubScript = readText(path.join(repoRoot, "scripts", "scrub-linux-appimage.mjs"));
+  if (!scrubScript.includes('"--runtime-file"')) {
+    failures.push("scripts/scrub-linux-appimage.mjs must pass a pinned --runtime-file");
+  }
   const shellCargo = readText(path.join(repoRoot, "apps", "gpui", "crates", "shell", "Cargo.toml"));
   for (const marker of [
     "[package.metadata.deb]",

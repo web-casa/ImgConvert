@@ -20,6 +20,7 @@ import { spawnSync } from "node:child_process";
 export const CARGO_DEB_VERSION = "3.8.0";
 export const CARGO_GENERATE_RPM_VERSION = "0.21.1";
 export const APPIMAGETOOL_VERSION = "1.9.1";
+export const APPIMAGE_RUNTIME_VERSION = "20251108";
 export const MINISIGN_VERSION = "0.12";
 
 export const APPIMAGETOOL_ARTIFACTS = Object.freeze({
@@ -33,9 +34,25 @@ export const APPIMAGETOOL_ARTIFACTS = Object.freeze({
   }),
 });
 
+export const APPIMAGE_RUNTIME_ARTIFACTS = Object.freeze({
+  x86_64: Object.freeze({
+    url: `https://github.com/AppImage/type2-runtime/releases/download/${APPIMAGE_RUNTIME_VERSION}/runtime-x86_64`,
+    sha256: "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d",
+  }),
+  aarch64: Object.freeze({
+    url: `https://github.com/AppImage/type2-runtime/releases/download/${APPIMAGE_RUNTIME_VERSION}/runtime-aarch64`,
+    sha256: "00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444",
+  }),
+});
+
 export const MINISIGN_ARCHIVE = Object.freeze({
   url: `https://github.com/jedisct1/minisign/releases/download/${MINISIGN_VERSION}/minisign-${MINISIGN_VERSION}-linux.tar.gz`,
   sha256: "9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73",
+});
+
+export const MINISIGN_BINARY_SHA256 = Object.freeze({
+  x86_64: "2c74dffcc1c9a5ee55957c60971998ace2b89f22585631594ec2152c588af8db",
+  aarch64: "cec9f88be8c975af76854a53b4d49c3d257feae38d916edb0d16fb55aacd3000",
 });
 
 // Host graphics, Wayland, GL, Vulkan, libc, and crypto libraries that must never
@@ -79,6 +96,28 @@ export function expectedRpmVersion(semver) {
   return expectedDebVersion(semver);
 }
 
+/**
+ * Converts a SemVer release string into an Arch PKGBUILD `pkgver` that contains
+ * no hyphens and stays strictly monotonic under `vercmp` (e.g.
+ * `0.4.0-alpha.1` -> `0.4.0alpha.1` < `0.4.0beta.1` < `0.4.0`).
+ */
+export function expectedAurPkgver(semver) {
+  if (typeof semver !== "string" || !semver.trim()) {
+    throw new Error("release version is required");
+  }
+  const withoutBuild = semver.trim().split("+", 1)[0];
+  const dash = withoutBuild.indexOf("-");
+  if (dash < 0) {
+    return withoutBuild;
+  }
+  const core = withoutBuild.slice(0, dash);
+  const pre = withoutBuild.slice(dash + 1).replaceAll("-", ".");
+  if (!pre) {
+    throw new Error(`invalid SemVer prerelease in ${semver}`);
+  }
+  return /^[A-Za-z]/u.test(pre) ? `${core}${pre}` : `${core}pre.${pre}`;
+}
+
 export function linuxArchDescriptor(archOrTarget = "") {
   const normalized = String(archOrTarget || process.arch)
     .trim()
@@ -87,7 +126,8 @@ export function linuxArchDescriptor(archOrTarget = "") {
     normalized === "x64" ||
     normalized === "x86_64" ||
     normalized === "amd64" ||
-    normalized.includes("x86_64")
+    normalized.includes("x86_64") ||
+    /(?:^|[._/-])amd64(?:$|[._/-])/u.test(normalized)
   ) {
     return Object.freeze({
       debArch: "amd64",
@@ -102,7 +142,7 @@ export function linuxArchDescriptor(archOrTarget = "") {
     normalized === "arm64" ||
     normalized === "aarch64" ||
     normalized.includes("aarch64") ||
-    normalized.includes("arm64")
+    /(?:^|[._/-])arm64(?:$|[._/-])/u.test(normalized)
   ) {
     return Object.freeze({
       debArch: "arm64",
@@ -198,20 +238,59 @@ export async function ensureAppImageTool(archOrTarget = "") {
   return cached;
 }
 
+export async function ensureAppImageRuntime(archOrTarget = "") {
+  const arch = linuxArchDescriptor(archOrTarget);
+  const spec = APPIMAGE_RUNTIME_ARTIFACTS[arch.appImageToolArch];
+  const configured = process.env.IMGCONVERT_APPIMAGE_RUNTIME?.trim();
+  if (configured) {
+    verifyFileSha256(
+      configured,
+      spec.sha256,
+      `IMGCONVERT_APPIMAGE_RUNTIME (${arch.appImageToolArch})`,
+    );
+    return configured;
+  }
+  const cached = path.join(
+    toolCacheDir(),
+    `type2-runtime-${APPIMAGE_RUNTIME_VERSION}-${arch.appImageToolArch}`,
+  );
+  await downloadVerifiedFile(
+    spec.url,
+    spec.sha256,
+    cached,
+    `AppImage type2-runtime ${APPIMAGE_RUNTIME_VERSION} (${arch.appImageToolArch})`,
+  );
+  return cached;
+}
+
 export async function ensureMinisign(archOrTarget = "") {
   const arch = linuxArchDescriptor(archOrTarget);
+  const expectedBinarySha256 = MINISIGN_BINARY_SHA256[arch.appImageToolArch];
   const configured = process.env.IMGCONVERT_MINISIGN_BIN?.trim();
   if (configured) {
-    if (!existsSync(configured) || statSync(configured).size <= 0) {
-      throw new Error(`IMGCONVERT_MINISIGN_BIN is missing or empty: ${configured}`);
-    }
+    verifyFileSha256(
+      configured,
+      expectedBinarySha256,
+      `IMGCONVERT_MINISIGN_BIN (${arch.appImageToolArch})`,
+    );
+    chmodSync(configured, statSync(configured).mode | 0o111);
     return configured;
   }
   const cacheRoot = toolCacheDir();
   const archivePath = path.join(cacheRoot, `minisign-${MINISIGN_VERSION}-linux.tar.gz`);
   const binaryPath = path.join(cacheRoot, `minisign-${MINISIGN_VERSION}-${arch.appImageToolArch}`);
-  if (existsSync(binaryPath) && statSync(binaryPath).size > 0) {
-    return binaryPath;
+  if (existsSync(binaryPath)) {
+    try {
+      verifyFileSha256(
+        binaryPath,
+        expectedBinarySha256,
+        `cached minisign ${MINISIGN_VERSION} (${arch.appImageToolArch})`,
+      );
+      chmodSync(binaryPath, statSync(binaryPath).mode | 0o111);
+      return binaryPath;
+    } catch {
+      rmSync(binaryPath, { force: true });
+    }
   }
   await downloadVerifiedFile(
     MINISIGN_ARCHIVE.url,
@@ -230,9 +309,11 @@ export async function ensureMinisign(archOrTarget = "") {
       throw new Error(`failed to extract ${member}: ${extract.stderr.trim()}`);
     }
     const extracted = path.join(extractDir, member);
-    if (!existsSync(extracted) || statSync(extracted).size <= 0) {
-      throw new Error(`extracted minisign binary missing: ${member}`);
-    }
+    verifyFileSha256(
+      extracted,
+      expectedBinarySha256,
+      `extracted minisign ${MINISIGN_VERSION} (${arch.appImageToolArch})`,
+    );
     mkdirSync(cacheRoot, { recursive: true });
     const tempBin = `${binaryPath}.${process.pid}.tmp`;
     copyFileSync(extracted, tempBin);

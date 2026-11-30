@@ -17,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import {
+  ensureAppImageRuntime,
   ensureAppImageTool,
   isForbiddenAppImageLibrary,
   linuxArchDescriptor,
@@ -96,6 +97,7 @@ export async function packAppImage({ appDir, outputArtifact, archOrTarget = "" }
   normalizeLauncherPermissions(appDir);
 
   const appImageTool = await ensureAppImageTool(arch.appImageToolArch);
+  const runtimeFile = await ensureAppImageRuntime(arch.appImageToolArch);
   const tempDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-appimage-pack-"));
   const appDirCopy = path.join(tempDir, "ImgConvert.AppDir");
   const stagedOutput = path.join(tempDir, path.basename(outputArtifact));
@@ -107,16 +109,20 @@ export async function packAppImage({ appDir, outputArtifact, archOrTarget = "" }
       recursive: true,
       verbatimSymlinks: true,
     });
-    const result = spawnSync(appImageTool, ["--no-appstream", appDirCopy, stagedOutput], {
-      cwd: tempDir,
-      encoding: "utf8",
-      env: {
-        ...process.env,
-        APPIMAGE_EXTRACT_AND_RUN: "1",
-        ARCH: arch.appImageToolArch,
+    const result = spawnSync(
+      appImageTool,
+      ["--no-appstream", "--runtime-file", runtimeFile, appDirCopy, stagedOutput],
+      {
+        cwd: tempDir,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          APPIMAGE_EXTRACT_AND_RUN: "1",
+          ARCH: arch.appImageToolArch,
+        },
+        stdio: ["ignore", "pipe", "pipe"],
       },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    );
     if (result.status !== 0) {
       process.stdout.write(result.stdout);
       process.stderr.write(result.stderr);
@@ -175,7 +181,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
     await packAppImage({
       appDir,
       outputArtifact,
-      archOrTarget: options.target || outputArtifact,
+      archOrTarget: options.target || path.basename(outputArtifact),
     });
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

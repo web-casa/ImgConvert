@@ -5,7 +5,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const scriptPath = fileURLToPath(import.meta.url);
+const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 
 const options = {
   profile: "release",
@@ -16,45 +17,47 @@ const options = {
   convertSmoke: false,
 };
 
-for (const arg of process.argv.slice(2)) {
-  if (arg === "--") {
-    continue;
-  } else if (arg.startsWith("--profile=")) {
-    options.profile = arg.slice("--profile=".length);
-  } else if (arg.startsWith("--target=")) {
-    options.target = arg.slice("--target=".length);
-  } else if (arg.startsWith("--bundle=")) {
-    options.bundle = arg.slice("--bundle=".length).toLowerCase();
-  } else if (arg.startsWith("--image=")) {
-    options.image = arg.slice("--image=".length);
-  } else if (arg.startsWith("--timeout=")) {
-    options.timeoutSeconds = Number.parseInt(arg.slice("--timeout=".length), 10);
-  } else if (arg === "--convert-smoke") {
-    options.convertSmoke = true;
-  } else {
-    fail(`unknown argument: ${arg}`);
+function main() {
+  for (const arg of process.argv.slice(2)) {
+    if (arg === "--") {
+      continue;
+    } else if (arg.startsWith("--profile=")) {
+      options.profile = arg.slice("--profile=".length);
+    } else if (arg.startsWith("--target=")) {
+      options.target = arg.slice("--target=".length);
+    } else if (arg.startsWith("--bundle=")) {
+      options.bundle = arg.slice("--bundle=".length).toLowerCase();
+    } else if (arg.startsWith("--image=")) {
+      options.image = arg.slice("--image=".length);
+    } else if (arg.startsWith("--timeout=")) {
+      options.timeoutSeconds = Number.parseInt(arg.slice("--timeout=".length), 10);
+    } else if (arg === "--convert-smoke") {
+      options.convertSmoke = true;
+    } else {
+      fail(`unknown argument: ${arg}`);
+    }
   }
-}
 
-if (!["debug", "release"].includes(options.profile)) {
-  fail(`unsupported profile: ${options.profile}`);
-}
-if (!["deb", "rpm", "appimage"].includes(options.bundle)) {
-  fail(`unsupported Linux bundle: ${options.bundle}`);
-}
-if (!Number.isFinite(options.timeoutSeconds) || options.timeoutSeconds < 3) {
-  fail(`unsupported timeout: ${options.timeoutSeconds}`);
-}
+  if (!["debug", "release"].includes(options.profile)) {
+    fail(`unsupported profile: ${options.profile}`);
+  }
+  if (!["deb", "rpm", "appimage"].includes(options.bundle)) {
+    fail(`unsupported Linux bundle: ${options.bundle}`);
+  }
+  if (!Number.isFinite(options.timeoutSeconds) || options.timeoutSeconds < 3) {
+    fail(`unsupported timeout: ${options.timeoutSeconds}`);
+  }
 
-const artifact = findArtifact();
-if (!artifact) {
-  fail(`no ${options.bundle} artifact found`);
-}
+  const artifact = findArtifact();
+  if (!artifact) {
+    fail(`no ${options.bundle} artifact found`);
+  }
 
-if (options.image) {
-  smokeInDocker(artifact);
-} else {
-  smokeOnHost(artifact);
+  if (options.image) {
+    smokeInDocker(artifact);
+  } else {
+    smokeOnHost(artifact);
+  }
 }
 
 function findArtifact() {
@@ -112,35 +115,39 @@ function smokeInDocker(artifact) {
   );
 }
 
-function dockerSmokeScript(artifact) {
+export function dockerSmokeScript(artifact, smokeOptions = options) {
   const appimageRuntimeArtifact = "/tmp/imgconvert-package-run.AppImage";
   const aptGet =
     "apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30";
   const launch = launchCommand(
-    options.bundle === "appimage" ? appimageRuntimeArtifact : "imgconvert",
+    smokeOptions.bundle === "appimage" ? appimageRuntimeArtifact : "imgconvert",
+    smokeOptions,
   );
-  const convertSmoke = options.convertSmoke
-    ? conversionSmokeCommand(options.bundle === "appimage" ? appimageRuntimeArtifact : "imgconvert")
+  const convertSmoke = smokeOptions.convertSmoke
+    ? conversionSmokeCommand(
+        smokeOptions.bundle === "appimage" ? appimageRuntimeArtifact : "imgconvert",
+        smokeOptions,
+      )
     : ":";
   const aptMirror = dockerAptMirrorCommand();
-  if (options.bundle === "deb") {
+  if (smokeOptions.bundle === "deb") {
     return [
       "set -e",
       aptMirror,
       `${aptGet} update`,
       `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends xvfb mesa-vulkan-drivers`,
       `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends ${quoteShell(artifact)}`,
-      vulkanProbeSmokeCommand("imgconvert"),
+      vulkanProbeSmokeCommand("imgconvert", smokeOptions),
       launch,
       convertSmoke,
     ].join("; ");
   }
-  if (options.bundle === "rpm") {
+  if (smokeOptions.bundle === "rpm") {
     return [
       "set -e",
       "dnf -y --setopt=install_weak_deps=False install xorg-x11-server-Xvfb mesa-vulkan-drivers",
       `dnf -y --setopt=install_weak_deps=False install ${quoteShell(artifact)}`,
-      vulkanProbeSmokeCommand("imgconvert"),
+      vulkanProbeSmokeCommand("imgconvert", smokeOptions),
       launch,
       convertSmoke,
     ].join("; ");
@@ -152,7 +159,7 @@ function dockerSmokeScript(artifact) {
     `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends xvfb libvulkan1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libwayland-client0 mesa-vulkan-drivers`,
     `cp ${quoteShell(artifact)} ${quoteShell(appimageRuntimeArtifact)}`,
     `chmod +x ${quoteShell(appimageRuntimeArtifact)}`,
-    vulkanProbeSmokeCommand(appimageRuntimeArtifact),
+    vulkanProbeSmokeCommand(appimageRuntimeArtifact, smokeOptions),
     launch,
     convertSmoke,
   ].join("; ");
@@ -222,46 +229,54 @@ function runConversionSmoke(command) {
   }
 }
 
-function vulkanProbeSmokeCommand(command) {
+export function vulkanProbeSmokeCommand(command, smokeOptions = options) {
   const quoted = command.includes("/") ? quoteShell(command) : command;
-  const appimageEnv = options.bundle === "appimage" ? "APPIMAGE_EXTRACT_AND_RUN=1 " : "";
+  const appimageEnv = smokeOptions.bundle === "appimage" ? "APPIMAGE_EXTRACT_AND_RUN=1 " : "";
   return [
+    "(",
+    "set -eu",
     `probe_out="$(env ${appimageEnv}IMGCONVERT_VULKAN_PROBE_ONLY=1 ${quoted})"`,
     'echo "$probe_out"',
     'case "$probe_out" in "imgconvert vulkan probe: hardware "*|"imgconvert vulkan probe: software "*) ;; *) echo "unexpected Vulkan probe output: $probe_out" >&2; exit 1 ;; esac',
-  ].join("; ");
+    ")",
+  ].join("\n");
 }
 
-function conversionSmokeCommand(command) {
+export function conversionSmokeCommand(command, smokeOptions = options) {
   const quoted = command.includes("/") ? quoteShell(command) : command;
   const env = [
     "IMGCONVERT_DISABLE_EXTERNAL_CODECS=1",
     "IMGCONVERT_PACKAGE_CONVERT_SMOKE=1",
     "IMGCONVERT_PACKAGE_CONVERT_SMOKE_FORMATS=jpeg,webp,png,avif",
     'IMGCONVERT_PACKAGE_CONVERT_SMOKE_DIR="$smoke_dir"',
-    ...(options.bundle === "appimage" ? ["APPIMAGE_EXTRACT_AND_RUN=1"] : []),
+    ...(smokeOptions.bundle === "appimage" ? ["APPIMAGE_EXTRACT_AND_RUN=1"] : []),
   ].join(" ");
   return [
+    "(",
+    "set -eu",
     'smoke_dir="$(mktemp -d /tmp/imgconvert-smoke-XXXXXX)"',
+    "trap 'rm -rf \"$smoke_dir\"' EXIT",
     `smoke_out="$(env ${env} ${quoted})"`,
     'echo "$smoke_out"',
-    'printf "%s" "$smoke_out" | grep -Fq "imgconvert package conversion smoke passed: jpeg,webp,png,avif"',
+    'printf "%s\\n" "$smoke_out" | grep -Fq "imgconvert package conversion smoke passed: jpeg,webp,png,avif"',
     'for ext in jpg webp png avif; do test -s "$smoke_dir/smoke.$ext"; done',
-    'rm -rf "$smoke_dir"',
-  ].join("; ");
+    ")",
+  ].join("\n");
 }
 
-function launchCommand(command) {
+export function launchCommand(command, smokeOptions = options) {
   const quoted = command.includes("/") ? quoteShell(command) : command;
   const env = [
     "CI=true",
     "IMGCONVERT_DISABLE_EXTERNAL_CODECS=1",
-    ...(options.bundle === "appimage" ? ["APPIMAGE_EXTRACT_AND_RUN=1"] : []),
+    ...(smokeOptions.bundle === "appimage" ? ["APPIMAGE_EXTRACT_AND_RUN=1"] : []),
   ].join(" ");
   return [
+    "(",
+    "set -eu",
     "if command -v xvfb-run >/dev/null 2>&1 && command -v xauth >/dev/null 2>&1; then",
     "  set +e",
-    `  timeout ${options.timeoutSeconds}s xvfb-run -a env ${env} ${quoted}`,
+    `  timeout ${smokeOptions.timeoutSeconds}s xvfb-run -a env ${env} ${quoted}`,
     "  code=$?",
     "  set -e",
     "else",
@@ -274,7 +289,7 @@ function launchCommand(command) {
     "  sleep 1",
     '  if ! kill -0 "$xvfb_pid" >/dev/null 2>&1; then cat "$xvfb_log" >&2; exit 127; fi',
     "  set +e",
-    `  timeout ${options.timeoutSeconds}s env DISPLAY="$display" ${env} ${quoted}`,
+    `  timeout ${smokeOptions.timeoutSeconds}s env DISPLAY="$display" ${env} ${quoted}`,
     "  code=$?",
     "  set -e",
     '  kill "$xvfb_pid" >/dev/null 2>&1 || true',
@@ -284,6 +299,7 @@ function launchCommand(command) {
     'if [ "$code" = "0" ] || [ "$code" = "124" ]; then exit 0; fi',
     'echo "launch exited with $code" >&2',
     "exit $code",
+    ")",
   ].join("\n");
 }
 
@@ -348,4 +364,8 @@ function quoteShell(value) {
 function fail(message) {
   console.error(message);
   process.exit(1);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+  main();
 }

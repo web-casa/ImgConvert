@@ -99,11 +99,15 @@ pub fn run_or_exit() {
             record_marker,
         } => {
             eprintln!("{stderr_message}");
-            if record_marker && let Some(path) = marker_path.as_deref() {
-                let _ = persist_software_notice_marker(path);
-            }
             if show_dialog {
-                spawn_dialog(DialogKind::Info, &dialog_title, &dialog_body, false);
+                let marker_to_persist = record_marker.then_some(marker_path).flatten();
+                spawn_dialog(
+                    DialogKind::Info,
+                    &dialog_title,
+                    &dialog_body,
+                    false,
+                    marker_to_persist,
+                );
             }
         }
         PreflightAction::AbortUnavailable {
@@ -115,7 +119,7 @@ pub fn run_or_exit() {
         } => {
             eprintln!("{stderr_message}");
             if show_dialog {
-                spawn_dialog(DialogKind::Error, &dialog_title, &dialog_body, true);
+                spawn_dialog(DialogKind::Error, &dialog_title, &dialog_body, true, None);
             }
             std::process::exit(exit_code);
         }
@@ -147,7 +151,7 @@ pub fn decide_action(
                 dialog_title,
                 dialog_body,
                 show_dialog: interactive,
-                record_marker: true,
+                record_marker: interactive,
             }
         }
         VulkanProbeOutcome::Unavailable { reason } => {
@@ -276,10 +280,25 @@ fn build_dialog_commands(
     ]
 }
 
-fn spawn_dialog(kind: DialogKind, title: &str, body: &str, blocking: bool) {
-    for (program, args) in build_dialog_commands(kind, title, body) {
+fn spawn_dialog(
+    kind: DialogKind,
+    title: &str,
+    body: &str,
+    blocking: bool,
+    marker_on_success: Option<std::path::PathBuf>,
+) -> bool {
+    let commands = build_dialog_commands(kind, title, body);
+    spawn_dialog_with_commands(&commands, blocking, marker_on_success)
+}
+
+fn spawn_dialog_with_commands(
+    commands: &[(&str, Vec<String>)],
+    blocking: bool,
+    marker_on_success: Option<std::path::PathBuf>,
+) -> bool {
+    for (program, args) in commands {
         let Ok(mut child) = Command::new(program)
-            .args(&args)
+            .args(args)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -288,16 +307,25 @@ fn spawn_dialog(kind: DialogKind, title: &str, body: &str, blocking: bool) {
             continue;
         };
         if blocking {
-            let _ = child.wait();
+            if child.wait().is_ok_and(|status| status.success())
+                && let Some(path) = marker_on_success.as_deref()
+            {
+                let _ = persist_software_notice_marker(path);
+            }
         } else {
             let _ = std::thread::Builder::new()
                 .name("vulkan-notice-dialog".to_string())
                 .spawn(move || {
-                    let _ = child.wait();
+                    if child.wait().is_ok_and(|status| status.success())
+                        && let Some(path) = marker_on_success.as_deref()
+                    {
+                        let _ = persist_software_notice_marker(path);
+                    }
                 });
         }
-        return;
+        return true;
     }
+    false
 }
 
 fn persist_software_notice_marker(path: &Path) -> std::io::Result<()> {
@@ -377,12 +405,14 @@ mod tests {
             PreflightAction::Continue
         );
 
-        // CI or headless suppresses GUI dialog while still printing stderr.
+        // CI or headless suppresses both GUI dialog and marker persistence so a
+        // later interactive launch still informs the user once.
         let headless = decide_action(&outcome, Locale::English, false, false, false);
         assert!(matches!(
             headless,
             PreflightAction::WarnSoftwareAndContinue {
                 show_dialog: false,
+                record_marker: false,
                 ..
             }
         ));
@@ -391,6 +421,7 @@ mod tests {
             ci,
             PreflightAction::WarnSoftwareAndContinue {
                 show_dialog: false,
+                record_marker: false,
                 ..
             }
         ));
@@ -464,15 +495,41 @@ mod tests {
     }
 
     #[test]
-    fn software_notice_marker_persists_cleanly() {
+    fn software_notice_marker_persists_only_when_dialog_helper_succeeds() {
         let dir = std::env::temp_dir().join(format!(
             "imgconvert-vulkan-marker-test-{}",
             std::process::id()
         ));
         let marker = dir.join(SOFTWARE_NOTICE_MARKER);
         let _ = fs::remove_dir_all(&dir);
-        persist_software_notice_marker(&marker).unwrap();
-        assert!(marker.is_file());
+
+        // Missing dialog helpers must not write the marker.
+        assert!(!spawn_dialog_with_commands(
+            &[("imgconvert-nonexistent-dialog-helper", Vec::new())],
+            true,
+            Some(marker.clone()),
+        ));
+        assert!(!marker.exists());
+
+        #[cfg(unix)]
+        {
+            // A helper that launches and fails must not write the marker.
+            assert!(spawn_dialog_with_commands(
+                &[("/bin/false", Vec::new())],
+                true,
+                Some(marker.clone()),
+            ));
+            assert!(!marker.exists());
+
+            // A helper that launches and succeeds writes the marker.
+            assert!(spawn_dialog_with_commands(
+                &[("/bin/true", Vec::new())],
+                true,
+                Some(marker.clone()),
+            ));
+            assert!(marker.is_file());
+        }
+
         let _ = fs::remove_dir_all(&dir);
     }
 }

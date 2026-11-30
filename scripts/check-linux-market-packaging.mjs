@@ -31,10 +31,17 @@ if (appImageHubEntry !== "https://github.com/web-casa/ImgConvert") {
 for (const marker of [
   "pkgname=imgconvert-bin",
   "arch=('x86_64')",
-  "@VERSION@",
+  "@PKGVER@",
+  "@RELEASE_VERSION@",
   "@PACKAGE_URL@",
   "@APPIMAGE_SHA256@",
-  "ImgConvert-${pkgver}-x86_64.AppImage",
+  "'vulkan-icd-loader'",
+  "'libxkbcommon'",
+  "'libxkbcommon-x11'",
+  "'fontconfig'",
+  "'wayland'",
+  "noto-fonts-cjk",
+  "ImgConvert-${_release_version}-x86_64.AppImage",
   "--appimage-extract",
 ]) {
   if (!aurTemplate.includes(marker)) {
