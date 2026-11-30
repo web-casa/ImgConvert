@@ -68,6 +68,7 @@ describe("release workflow gates", () => {
     "linux-release-assets-finalize.yml",
     "macos-notarization-finalize.yml",
     "windows-release-assets-finalize.yml",
+    "browser-extension-release-assets-finalize.yml",
   ])("records independent evidence before append-only finalization in %s", (fileName) => {
     const workflow = readWorkflow(fileName);
     expect(workflow).toContain("github-release-assets-");
@@ -160,10 +161,8 @@ describe("release workflow gates", () => {
     } finally {
       rmSync(completeRepo, { recursive: true, force: true });
     }
-    // Rollout blockers stay explicitly surfaced until Batch 5C (extensions) lands.
-    expect(missingReleaseEvidenceWorkflows(".")).toEqual([
-      { group: "extensions", workflow: "browser-extension-release-assets-finalize.yml" },
-    ]);
+    // All five required release evidence producer workflows are now in place.
+    expect(missingReleaseEvidenceWorkflows(".")).toEqual([]);
 
     const steps = splitWorkflowSteps(workflow);
     const verify = steps.find((step) => step.includes("Download and verify complete candidate"));

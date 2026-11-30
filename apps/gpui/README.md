@@ -1,47 +1,67 @@
-# ImgConvert GPUI shell
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 
-Stage 2 technical proof of `docs/GPUI_MIGRATION_PLAN.md`: the desktop shell on
-[GPUI Kit](https://gpui-kit.com) (`gpui-kit = "=0.7.1"`), built on the shared
+# ImgConvert GPUI Desktop Shell
+
+Primary native desktop shell for ImgConvert (`0.4.x`), built in pure Rust on
+[GPUI Kit](https://gpui-kit.com) (`gpui-kit = "=0.7.1"`) and the shared
 `imgconvert-backend` → `imgconvert-platform` → `imgconvert-core` crates. It is
-a separate Cargo workspace with its own lockfile so neither the Tauri shell nor
-the root workspace ever compiles GPUI.
+maintained as a separate Cargo workspace (`apps/gpui/Cargo.toml`) with its own
+`Cargo.lock` and `deny.toml` so the root library crates (`imgconvert-core`,
+`imgconvert-platform`, `imgconvert-backend`), fuzz targets, and CLI tools never
+pull GUI dependencies in.
 
-## Layout
+## Workspace layout (8 crates)
 
-| Crate                              | Role                                                                                                                                                                                                                                                               |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `crates/shell` (`imgconvert-gpui`) | `main`, window, menus, key bindings, locale switch, perf-probe driver                                                                                                                                                                                              |
-| `crates/shared`                    | Retained models (`QueueModel`, `BatchModel`, `SettingsModel`), service globals, progress bridge, file prompts, strings, the product theme (`theme`: bundled Kit themes, glass tokens), perf probe                                                                  |
-| `crates/queue`                     | Import (drop, picker, scan), virtualized queue list, bounded thumbnail loading                                                                                                                                                                                     |
-| `crates/workflow`                  | The conversion settings form (`SettingsForm`: format, quality, output, policies, format parameters, presets, PDF, resize, target size, metadata, appearance), the start owner (`WorkflowPanel`) and the floating `ActionBar` (output folder, status, start/cancel) |
-| `crates/preview`                   | Before/after comparison dialog for one queue item (backend preview workflow, reveal slider, stats, warnings)                                                                                                                                                       |
-| `crates/diagnostics`               | Plugin diagnostics dialog: HEIC providers, system codecs and helpers, manifest search, manual helper selection                                                                                                                                                     |
-| `crates/impact`                    | Storage and environmental scenario dialog for one finished item or the batch (model port of `@imgconvert/environmental-impact` in `imgconvert-backend::environmental_impact`)                                                                                      |
+| Crate                              | Role                                                                                                                                                                                                                                                            |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crates/shell` (`imgconvert-gpui`) | `main`, native window, menus, key bindings, locale switch, headless smoke/perf-probe drivers, app lifecycle                                                                                                                                                     |
+| `crates/shared`                    | Retained models (`QueueModel`, `BatchModel`, `SettingsModel`), service globals, progress bridge, file prompts, i18n strings (9 locales), Liquid Glass theme (`theme`), legal/license text embedding, perf probe                                                 |
+| `crates/queue`                     | Import (drag-and-drop, native picker, recursive directory scan, clipboard paste), virtualized queue list, bounded thumbnail loading                                                                                                                             |
+| `crates/workflow`                  | Full conversion settings form (`SettingsForm`: format, quality, output, policies, format parameters, presets, PDF import, resize, target size, metadata, appearance), start owner (`WorkflowPanel`), floating `ActionBar` (output folder, status, start/cancel) |
+| `crates/preview`                   | Before/after comparison dialog for one queue item (backend preview workflow, reveal slider, stats, warnings)                                                                                                                                                    |
+| `crates/diagnostics`               | Plugin & codec diagnostics dialog: HEIC providers, system codecs and external helpers, manifest search, manual helper selection                                                                                                                                 |
+| `crates/impact`                    | Storage and environmental scenario dialog for one finished item or the batch (powered by `imgconvert-backend::environmental_impact`, aligned with `@imgconvert/environmental-impact`)                                                                           |
+| `crates/app-settings`              | Application settings dialog: language/theme/appearance preferences, direct-channel `latest-v2.json` Linux AppImage updater UI, privacy notice, and embedded `THIRD_PARTY_LICENSES.md` viewer                                                                    |
 
 Feature crates depend on `shared`; nothing depends on `shell`. Every crate
 reaches GPUI through `gpui_kit` only. `scripts/check-architecture-guardrails.mjs`
 enforces both rules.
 
+## Localization
+
+`crates/shared/locales/` ships **9 locales** (`en`, `zh-CN`, `zh-TW`, `ja`,
+`ko`, `de`, `fr`, `es`, `pt-BR`) via `rust-i18n`, sharing one global locale
+state across GPUI Kit components and ImgConvert strings.
+
 ## Build and test
 
 ```bash
 cd apps/gpui
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked          # unit tests + headless Kit UI tests
-cargo run --release -p imgconvert-gpui   # the shell
+cargo +1.96.0 fmt --all --check
+cargo +1.96.0 clippy --workspace --all-targets --locked -- -D warnings
+cargo +1.96.0 test --workspace --locked -- --test-threads=1
+cargo +1.96.0 run --release -p imgconvert-gpui
 ```
 
-Linux needs `libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
-libx11-xcb-dev libxcb1-dev libfontconfig1-dev libvulkan-dev` plus the codec
-toolchain of the root workspace (`cmake`, `meson`, `ninja`, `nasm`). macOS needs
-only the Command Line Tools: GPUI Kit enables `runtime_shaders`, so no Metal
-compiler from a full Xcode is required.
+- **Linux build deps**: `libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libfontconfig1-dev libvulkan-dev` plus the root codec toolchain (`cmake`, `meson`, `ninja`, `nasm`).
+- **macOS build deps**: Command Line Tools + codec toolchain; GPUI Kit enables `runtime_shaders`, so a full Xcode Metal toolchain is not required for local builds.
+- **Windows build deps**: MSVC Build Tools / `clang-cl` (ARM64) + codec toolchain (`cmake`, `meson`, `ninja`, `nasm`).
+- **Store / sandbox builds** (Mac App Store, Microsoft Store MSIX, Flathub, Snap): compile with `--no-default-features` and `IMGCONVERT_DISABLE_EXTERNAL_CODECS=1` + `IMGCONVERT_DISABLE_UPDATER=1`.
 
-## Perf probe
+## Packaging & distribution
 
-The shell implements the `IMGCONVERT_PERF_PROBE` protocol of
-`docs/GPUI_BASELINE.md` (§2, §7) with the same marks as the Tauri shell:
+Direct and store packaging all target `apps/gpui` (`imgconvert-gpui`):
+
+- **Linux**: `.deb`, `.rpm`, AppImage (`pnpm run release:linux`), Linux AppImage `latest-v2.json` updater (`pnpm run release:linux:updater`), Flatpak (`packaging/flatpak/`), Snap (`snap/snapcraft.yaml`), AUR (`packaging/aur/`), AppImageHub.
+- **macOS**: Developer ID signed & notarized DMG (`gpui-macos-dmg.yml` + `macos-notarization-finalize.yml`) and universal Mac App Store `.pkg` (`gpui-macos-mas.yml`).
+- **Windows**: Intentionally unsigned direct MSI/NSIS installers (`pnpm run release:windows`, `windows-release.yml`) and Microsoft Store MSIX (`pnpm run release:windows:msix:pack`, `windows-store-release.yml`).
+
+## Perf probe & headless smokes
+
+The shell implements `IMGCONVERT_PERF_PROBE` (`docs/GPUI_BASELINE.md`),
+`IMGCONVERT_PACKAGE_CONVERT_SMOKE=1` (packaged conversion smoke),
+`IMGCONVERT_VULKAN_PROBE_ONLY=1` (Linux Vulkan readiness probe), and
+`IMGCONVERT_SETTINGS_PATHS_SMOKE=1` (settings-path migration smoke):
 
 ```bash
 IMGCONVERT_PERF_PROBE=1 \
@@ -50,43 +70,27 @@ IMGCONVERT_PERF_PROBE_SCROLL=1 \
   target/release/imgconvert-gpui
 ```
 
-`scripts/measure-desktop-baseline.mjs --app=apps/gpui/target/release/imgconvert-gpui --label=gpui`
-runs the startup, import and manual-batch scenarios against it and writes
-results under `artifacts/baseline/`. With `--batch-out=<dir>` the shell starts
-the batch itself (`IMGCONVERT_PERF_PROBE_BATCH_OUT`), so the manual-batch
-scenario needs no operator; `--batch-format=avif` picks the format the Tauri
-baseline was measured with.
+```bash
+pnpm run bench:desktop:baseline -- --app=apps/gpui/target/release/imgconvert-gpui --label=gpui
+```
 
-## Settings
+## Settings & compatibility
 
-The shell reads and writes the Tauri shell's `settings.json` (same file, same
-`settings` key, same normalization; see `docs/GPUI_SETTINGS_PATHS.md` for the
-per-platform path). Format, output folder and language changes are saved
-300 ms after the last edit and on quit; the first write keeps a
-`settings.json.pre-gpui` backup. An `instance.lock` next to it stops the Tauri
-and GPUI shells from running at the same time.
+`SettingsModel` reads and writes the cross-platform `settings.json` (preserving
+backward compatibility with existing `0.3.x` settings files under
+`com.ivmm.imgconvert`; see `docs/GPUI_SETTINGS_PATHS.md`). Edits are debounced
+(300 ms) and flushed on quit; the first GPUI write preserves a
+`settings.json.pre-gpui` backup, and `instance.lock` prevents concurrent writes
+between overlapping desktop instances.
 
 ## Theme
 
-The window follows the "Liquid Glass" design chosen on 2026-10-18: a soft
-light backdrop, translucent cards for the queue and the settings, and a
-floating pill at the bottom with the one decision (Start). Two Kit theme files
-(`crates/shared/themes/imgconvert-glass.json`, light and dark) carry every
-component color; `shared::theme` adds the application-owned glass tokens
-(backdrop, panel stroke and highlight, bar, primary glow) and applies the
-persisted `theme` (system/light/dark) and `reduceMotion` settings, which the
-settings form's Appearance section edits. Feature code never holds a raw
-color: it reads `cx.theme()` and `cx.glass()`.
+The shell uses the "Liquid Glass" design system (`crates/shared/themes/imgconvert-glass.json`,
+light and dark) with application-owned glass tokens (`shared::theme`) following
+the persisted `theme` (`system`/`light`/`dark`) and `reduceMotion` settings.
+Feature code never holds raw colors: it reads `cx.theme()` and `cx.glass()`.
 
-## Scope
+## Vendor patches & licenses
 
-Stage 2 proof plus the first stage 3 slices: import by drop or picker,
-virtual queue with thumbnails, the full conversion settings form with scenario
-presets (every field the Tauri shell persists), the before/after comparison
-preview, the output-safety prompts before Start (queued-source conflicts,
-overwrite "ask", source replacement), start/cancel with progress, the plugin
-diagnostics dialog with the manual HEIC helper selection, the storage and
-environmental scenario dialog, the light/dark glass theme following the
-persisted preference, and the English/Chinese switch. No environment panel, updater or store packaging yet;
-those are the remaining stage 3 work and keep shipping through the Tauri line
-meanwhile.
+- Narrow GPUI / `arboard` source patches are tracked in [`docs/GPUI_PATCHES.md`](../../docs/GPUI_PATCHES.md) and [`vendor/arboard/IMGCONVERT_PATCHES.md`](../../vendor/arboard/IMGCONVERT_PATCHES.md).
+- Embedded desktop license attribution is generated and checked via `pnpm run license:gpui` / `pnpm run license:gpui:verify` and documented in [`docs/GPUI_LICENSE_AUDIT.md`](../../docs/GPUI_LICENSE_AUDIT.md).

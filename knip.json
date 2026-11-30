@@ -1,6 +1,57 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["vitest.config.ts", "scripts/*.mjs", "tests/**/*.test.ts"],
-  "project": ["tests/**/*.ts", "*.config.{js,ts}", "scripts/**/*.mjs"],
-  "ignore": ["docs-site/source.config.ts", "website/**"]
+  "workspaces": {
+    ".": {
+      "entry": ["vitest.config.ts", "scripts/*.mjs", "tests/**/*.test.ts"],
+      "project": ["tests/**/*.ts", "*.config.{js,ts}", "scripts/**/*.mjs"],
+      "ignore": ["docs-site/source.config.ts", "website/**"]
+    },
+    "browser-extension": {
+      "entry": [
+        "entrypoints/background.ts",
+        "entrypoints/converter/main.ts",
+        "scripts/*.mjs",
+        "src/**/*.test.ts",
+        "wxt.config.ts"
+      ],
+      "project": ["entrypoints/**/*.{ts,svelte}", "scripts/*.mjs", "src/**/*.ts", "wxt.config.ts"],
+      "ignore": [".wxt/**", ".output/**"]
+    },
+    "packages/conversion-contract": {
+      "entry": ["src/index.ts", "tests/**/*.test.ts", "vitest.config.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
+    },
+    "packages/environmental-impact": {
+      "entry": ["src/index.ts", "tests/**/*.test.ts", "vitest.config.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
+    },
+    "packages/web-image-engine": {
+      "entry": ["src/index.ts", "tests/**/*.test.ts", "vitest.config.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
+    },
+    "packages/web-conversion-runtime": {
+      "entry": [
+        "src/index.ts",
+        "src/workers/archive.ts",
+        "src/workers/pdf.ts",
+        "src/workers/raster.ts",
+        "src/workers/svg.ts",
+        "tests/**/*.test.ts",
+        "vitest.config.ts"
+      ],
+      "project": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
+    },
+    "web-app": {
+      "entry": [
+        "pwa/service-worker.js",
+        "scripts/generate-pwa.mjs",
+        "src/lib/archive.worker.ts",
+        "src/lib/pdf-codec.worker.ts",
+        "src/lib/raster-codec.worker.ts",
+        "src/lib/svg-codec.worker.ts",
+        "tests/**/*.test.ts"
+      ],
+      "ignore": ["pwa.config.d.mts"]
+    }
+  }
 }

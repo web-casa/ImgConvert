@@ -446,46 +446,100 @@ pub fn format_impact_range(
 
 /// `Intl.NumberFormat` with `maximumSignificantDigits` and `en-US`
 /// grouping: rounds half away from zero on the decimal value, drops
-/// trailing zeros, groups thousands (`12,300`, `17.7`, `0.00626`).
+/// trailing zeros, groups thousands (`12,300`, `17.7`, `0.00626`), and falls
+/// back to scientific notation for extreme exponents without ever overflowing
+/// `u128` or `f64::powi`.
 pub fn format_significant(value: f64, digits: u32) -> String {
     if value == 0.0 || !value.is_finite() {
         return "0".to_string();
     }
-    let digits = digits.max(1) as i32;
+    let digits = digits.clamp(1, 15) as usize;
     let negative = value < 0.0;
     let magnitude = value.abs();
-    let mut exponent = magnitude.log10().floor() as i32;
-    // Scale so the kept digits are the integer part, round half up, and
-    // move up one exponent when rounding carried (9.996 → 10.0).
-    let mut scaled = round_half_up(magnitude * 10f64.powi(digits - 1 - exponent));
-    if scaled >= 10f64.powi(digits) {
-        exponent += 1;
-        scaled = round_half_up(magnitude * 10f64.powi(digits - 1 - exponent));
+
+    let sci = format!("{magnitude:.16e}");
+    let Some((coeff_str, exp_str)) = sci.split_once('e') else {
+        return "0".to_string();
+    };
+    let Ok(mut exponent) = exp_str.parse::<i32>() else {
+        return "0".to_string();
+    };
+    let mut raw_digits: Vec<u8> = coeff_str
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .map(|b| b - b'0')
+        .collect();
+    if raw_digits.len() < digits {
+        raw_digits.resize(digits, 0);
     }
-    let mantissa = scaled as u128;
-    let text = if exponent >= digits - 1 {
-        let integer = mantissa * 10u128.pow((exponent - (digits - 1)) as u32);
-        group_thousands(&integer.to_string())
-    } else {
-        let decimals = (digits - 1 - exponent) as usize;
-        let raw = format!("{mantissa:0>width$}", width = decimals + 1);
-        let (integer, fraction) = raw.split_at(raw.len() - decimals);
-        let fraction = fraction.trim_end_matches('0');
+
+    let round_up = raw_digits.get(digits).copied().unwrap_or(0) >= 5;
+    let mut kept = raw_digits[..digits].to_vec();
+    if round_up {
+        let mut carry = 1u8;
+        for digit in kept.iter_mut().rev() {
+            let sum = *digit + carry;
+            if sum >= 10 {
+                *digit = sum - 10;
+                carry = 1;
+            } else {
+                *digit = sum;
+                carry = 0;
+                break;
+            }
+        }
+        if carry > 0 {
+            kept.insert(0, 1);
+            kept.pop();
+            exponent += 1;
+        }
+    }
+
+    let digit_chars: String = kept.iter().map(|d| (b'0' + *d) as char).collect();
+    let text = if !(-21..21).contains(&exponent) {
+        let trimmed = digit_chars[1..].trim_end_matches('0');
+        if trimmed.is_empty() {
+            format!("{}e{exponent}", &digit_chars[..1])
+        } else {
+            format!("{}.{trimmed}e{exponent}", &digit_chars[..1])
+        }
+    } else if exponent >= (digits as i32) - 1 {
+        let trailing_zeros = (exponent - (digits as i32 - 1)) as usize;
+        let mut integer = String::with_capacity(digits + trailing_zeros);
+        integer.push_str(&digit_chars);
+        for _ in 0..trailing_zeros {
+            integer.push('0');
+        }
+        group_thousands(&integer)
+    } else if exponent >= 0 {
+        let int_len = (exponent + 1) as usize;
+        let integer = &digit_chars[..int_len];
+        let fraction = digit_chars[int_len..].trim_end_matches('0');
         if fraction.is_empty() {
             group_thousands(integer)
         } else {
             format!("{}.{fraction}", group_thousands(integer))
         }
+    } else {
+        let leading_zeros = (-exponent - 1) as usize;
+        let mut frac = String::with_capacity(leading_zeros + digits);
+        for _ in 0..leading_zeros {
+            frac.push('0');
+        }
+        frac.push_str(&digit_chars);
+        let fraction = frac.trim_end_matches('0');
+        if fraction.is_empty() {
+            "0".to_string()
+        } else {
+            format!("0.{fraction}")
+        }
     };
+
     if negative && text != "0" {
         format!("-{text}")
     } else {
         text
     }
-}
-
-fn round_half_up(value: f64) -> f64 {
-    (value + 0.5).floor()
 }
 
 fn group_thousands(integer: &str) -> String {
@@ -790,6 +844,14 @@ mod tests {
         assert_eq!(format_significant(0.5, 3), "0.5");
         assert_eq!(format_significant(-2.5, 2), "-2.5");
         assert_eq!(format_significant(0.0, 3), "0");
+        assert_eq!(format_significant(-0.0, 3), "0");
+        assert_eq!(format_significant(f64::NAN, 3), "0");
+        assert_eq!(format_significant(f64::INFINITY, 3), "0");
+        assert_eq!(format_significant(f64::MAX, 3), "1.8e308");
+        assert_eq!(format_significant(1e45, 3), "1e45");
+        assert_eq!(format_significant(f64::MIN_POSITIVE, 3), "2.23e-308");
+        assert_eq!(format_significant(5e-324, 3), "4.94e-324");
+        assert_eq!(format_significant(1.23456, 64), "1.23456");
         assert_eq!(
             format_impact_range(NumberRange::new(1.0, 1.0004), ImpactQuantity::Energy).unwrap(),
             "1 Wh",

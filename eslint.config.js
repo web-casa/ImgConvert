@@ -8,6 +8,8 @@ export default [
   {
     ignores: [
       ".svelte-kit/**",
+      "**/.output/**",
+      "**/.wxt/**",
       "**/.flatpak-builder/**",
       "**/dist/**",
       "node_modules/**",
@@ -18,6 +20,7 @@ export default [
       "tmp/**",
       "docs-site/**",
       "website/**",
+      "patches/**",
       "THIRD_PARTY_LICENSES.md",
     ],
   },
@@ -43,6 +46,32 @@ export default [
         },
       ],
       "no-console": "off",
+    },
+  },
+  {
+    files: [
+      "packages/**/*.{js,ts}",
+      "web-app/**/*.{js,ts}",
+      "browser-extension/entrypoints/**/*.ts",
+      "browser-extension/src/**/*.ts",
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.worker,
+        ...globals.es2024,
+        ...globals.node,
+      },
+    },
+  },
+  {
+    files: ["browser-extension/scripts/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.es2024,
+        chrome: "readonly",
+      },
     },
   },
   {

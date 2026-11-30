@@ -15,10 +15,11 @@ pnpm run fuzz:check
 pnpm run fuzz:replay
 ```
 
-`fuzz:prepare` writes generated core seeds to `fuzz/corpus/*`, Tauri seeds to
-`src-tauri/fuzz/corpus/*`, and imports supported real images from
-`corpus/real/`. The corpus directories are ignored on purpose. `fuzz:replay`
-runs the prepared corpus through the normal core and Tauri fuzz bridges without
+`fuzz:prepare` writes generated seeds to `fuzz/corpus/*` and imports supported
+real images from `corpus/real/`. The corpus directories are ignored on purpose.
+`fuzz:replay` runs the prepared corpus across all six targets in the unified
+`fuzz/` workspace (`decode_pipeline`, `convert_pipeline`, `metadata_semantics`,
+`external_codec_manifest`, `import_scanner`, and `pdf_document`) without
 requiring `cargo-fuzz`.
 
 To require at least one local real image:
@@ -58,10 +59,9 @@ pnpm run fuzz:replay
 
 It writes `target/fuzz-corpus/replay-report.json` and returns non-zero if a
 target panics or violates an invariant such as output magic mismatch. By default
-it includes both `fuzz/artifacts/<target>/` and
-`src-tauri/fuzz/artifacts/<target>/`, so minimized crash inputs become ordinary
-regression cases after they are placed there. The report has separate `core`
-and `tauri` suite totals and one target record for each of the six targets.
+it includes `fuzz/artifacts/<target>/`, so minimized crash inputs become ordinary
+regression cases after they are placed there. The report records suite totals
+and one target record for each of the six targets.
 
 For CI-style local smoke:
 
@@ -79,7 +79,6 @@ pnpm run fuzz:prepare
 cargo fuzz run decode_pipeline
 cargo fuzz run convert_pipeline
 cargo fuzz run metadata_semantics
-cd src-tauri
 cargo fuzz run external_codec_manifest
 cargo fuzz run import_scanner
 cargo fuzz run pdf_document
@@ -102,11 +101,10 @@ cargo fuzz run pdf_document
 
 ## Triage
 
-`cargo-fuzz` stores core crashes under `fuzz/artifacts/<target>/` and Tauri
-crashes under `src-tauri/fuzz/artifacts/<target>/`. Before sharing a minimized
-input, confirm that it does not contain private photo data or copyrighted
-material. If it does, reduce it locally or reproduce the bug with a generated
-fixture.
+`cargo-fuzz` stores crashes under `fuzz/artifacts/<target>/`. Before sharing a
+minimized input, confirm that it does not contain private photo data or
+copyrighted material. If it does, reduce it locally or reproduce the bug with a
+generated fixture.
 
 To inspect pending crash artifacts without running a long minimization job:
 
@@ -114,11 +112,9 @@ To inspect pending crash artifacts without running a long minimization job:
 pnpm run fuzz:minimize
 ```
 
-That command currently inventories and minimizes the core fuzz crate; Tauri
-artifacts are still replayed automatically but must be minimized from
-`src-tauri/` with `cargo fuzz tmin`. The core command writes
-`target/fuzz-corpus/minimize-report.json` and records only repository-relative
-paths or basenames. To actually run `cargo fuzz tmin` for core artifacts:
+That command inventories and minimizes the unified `fuzz/` crate, writes
+`target/fuzz-corpus/minimize-report.json`, and records only repository-relative
+paths or basenames. To actually run `cargo fuzz tmin` for artifacts:
 
 ```bash
 cargo install cargo-fuzz

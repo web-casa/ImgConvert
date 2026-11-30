@@ -1,0 +1,132 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright (C) 2026 ImgConvert contributors */
+
+/*
+ * "像素"母题的轻量动效:画布点阵、蚂蚁线拖放区、完成时的一次性反馈。
+ * 纯 CSS,全部用现有 token,深浅色通用;减少动画由 app.css 末尾的全局规则统一压制。
+ *
+ * 刻意不在"导入 → 开始转换"这段路径上放任何动画(条目入场、扫描线、流动条纹、
+ * 按钮扫光都试过):无 GPU 的 WebKit 下它们会拖慢主线程,让 e2e 里
+ * "取消进行中的 Worker"用例抢不到取消时机。要加回请先跑
+ * `playwright test --project=webkit e2e/app.spec.ts -g "cancels an active Worker" --repeat-each=12 --workers=2`。
+ * 与 softlab.css 一样用 :root 前缀(0-1-1)压过 app.css 同名规则。
+ */
+
+:root {
+  --motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- 画布点阵 ---- */
+:root body {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--ink) 9%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 22px 22px;
+}
+
+/* ---- 拖放区:图像编辑器的"蚂蚁线"选区 ---- */
+:root .drop-zone,
+:root .drop-zone:hover,
+:root .drop-zone.drag-active {
+  position: relative;
+  border-color: transparent;
+}
+
+.drop-ants {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.drop-ants rect {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-dasharray: 7 6;
+  stroke-width: 1.5;
+  transition: stroke 240ms var(--motion-ease);
+}
+
+.drop-zone:hover .drop-ants rect {
+  animation: motion-ants 1.1s linear infinite;
+  stroke: var(--green);
+}
+
+.drop-zone.drag-active .drop-ants rect {
+  animation: motion-ants 0.45s linear infinite;
+  stroke: var(--green-deep);
+  stroke-width: 2;
+}
+
+:root .drop-zone.drag-active {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--green) 46%, transparent) 1.5px,
+    transparent 0
+  );
+  background-size: 22px 22px;
+}
+
+:root .drop-icon {
+  transition: transform 520ms var(--motion-ease);
+}
+
+.drop-zone:hover .drop-icon {
+  transform: translateY(-4px);
+}
+
+.drop-zone.drag-active .drop-icon {
+  animation: motion-bob 0.7s ease-in-out infinite alternate;
+}
+
+:root .select-button svg {
+  transition: translate 280ms var(--motion-ease);
+}
+
+.drop-zone:hover .select-button svg {
+  translate: 4px 0;
+}
+
+/* ---- 队列条目 ---- */
+:root .queue-item.has-result {
+  animation: motion-done 1200ms var(--motion-ease);
+}
+
+/* 完成或失败时徽标弹入一次。 */
+.queue-item[data-state="done"] .status-badge,
+.queue-item[data-state="failed"] .status-badge {
+  animation: motion-pop 320ms var(--motion-ease);
+}
+
+@keyframes motion-ants {
+  to {
+    stroke-dashoffset: -13;
+  }
+}
+
+@keyframes motion-bob {
+  from {
+    transform: translateY(-7px);
+  }
+
+  to {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes motion-done {
+  from {
+    background-color: color-mix(in srgb, var(--green) 24%, transparent);
+  }
+}
+
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
