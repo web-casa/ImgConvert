@@ -6,9 +6,11 @@ set -Eeuo pipefail
 readonly update_attempts=3
 readonly update_timeout_seconds=180
 readonly update_kill_after_seconds=30
+readonly install_attempts=2
 readonly install_timeout_seconds=600
 readonly install_kill_after_seconds=30
 readonly apt_mirror_file="/etc/apt/apt-mirrors.txt"
+readonly apt_network_opts=(-o Acquire::ForceIPv4=true)
 
 mirror_backup_path=""
 mirror_replacement_path=""
@@ -70,7 +72,7 @@ prefer_official_ubuntu_archive
 
 for ((attempt = 1; attempt <= update_attempts; attempt += 1)); do
   echo "apt-get update attempt ${attempt}/${update_attempts} (timeout: ${update_timeout_seconds}s)"
-  if sudo env DEBIAN_FRONTEND=noninteractive timeout --kill-after="${update_kill_after_seconds}s" "${update_timeout_seconds}s" apt-get update; then
+  if sudo env DEBIAN_FRONTEND=noninteractive timeout --kill-after="${update_kill_after_seconds}s" "${update_timeout_seconds}s" apt-get "${apt_network_opts[@]}" update; then
     break
   else
     update_status=$?
@@ -86,12 +88,21 @@ for ((attempt = 1; attempt <= update_attempts; attempt += 1)); do
   sleep "${backoff_seconds}"
 done
 
-echo "apt-get install ${*} (timeout: ${install_timeout_seconds}s)"
-if sudo env DEBIAN_FRONTEND=noninteractive timeout --kill-after="${install_kill_after_seconds}s" "${install_timeout_seconds}s" apt-get install -y --no-install-recommends "$@"; then
-  exit 0
-else
-  install_status=$?
-fi
+for ((attempt = 1; attempt <= install_attempts; attempt += 1)); do
+  echo "apt-get install attempt ${attempt}/${install_attempts}: ${*} (timeout: ${install_timeout_seconds}s)"
+  if sudo env DEBIAN_FRONTEND=noninteractive timeout --kill-after="${install_kill_after_seconds}s" "${install_timeout_seconds}s" apt-get "${apt_network_opts[@]}" install -y --no-install-recommends "$@"; then
+    exit 0
+  else
+    install_status=$?
+  fi
 
-echo "apt-get install failed after ${install_timeout_seconds}s or with exit ${install_status}" >&2
-exit "${install_status}"
+  if (( attempt == install_attempts )); then
+    echo "apt-get install failed after ${install_attempts} bounded attempt(s) (exit ${install_status})" >&2
+    exit "${install_status}"
+  fi
+
+  backoff_seconds=$((attempt * 10))
+  echo "apt-get install failed (exit ${install_status}); refreshing apt index and retrying in ${backoff_seconds}s" >&2
+  sleep "${backoff_seconds}"
+  sudo env DEBIAN_FRONTEND=noninteractive timeout --kill-after="${update_kill_after_seconds}s" "${update_timeout_seconds}s" apt-get "${apt_network_opts[@]}" update || true
+done
