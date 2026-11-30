@@ -37,6 +37,7 @@ const options = {
   requireSigned: false,
   requireNotarized: false,
   requireMas: false,
+  installSmoke: false,
   expectedArchitectures: [],
   artifacts: [],
 };
@@ -70,6 +71,8 @@ function main() {
       options.requireNotarized = true;
     } else if (arg === "--require-mas") {
       options.requireMas = true;
+    } else if (arg === "--install-smoke") {
+      options.installSmoke = true;
     } else if (arg.startsWith("--expected-architectures=")) {
       const value = arg.slice("--expected-architectures=".length);
       if (!value.trim()) {
@@ -385,6 +388,9 @@ function verifyAppsInsideMountedDmg(dmgPath, expectedName, expectedVersion) {
       if (options.requireSigned) {
         verifyCodesign(app);
       }
+      if (options.installSmoke) {
+        runInstalledAppSmoke(app, expectedName);
+      }
     }
   } finally {
     const detach = spawnSync("hdiutil", ["detach", mountPoint, "-quiet"], {
@@ -396,6 +402,77 @@ function verifyAppsInsideMountedDmg(dmgPath, expectedName, expectedVersion) {
     } else {
       failures.push(`failed to detach verified DMG: ${detach.stderr.trim() || "unknown error"}`);
     }
+  }
+}
+
+export function verifyInstallSmokeOutput(stdout, outputDir) {
+  const errors = [];
+  const expectedMarker = "imgconvert package conversion smoke passed: jpeg,webp,png,avif";
+  if (!String(stdout ?? "").includes(expectedMarker)) {
+    errors.push(`installed app smoke output missing marker: ${expectedMarker}`);
+  }
+  for (const ext of ["jpg", "webp", "png", "avif"]) {
+    const file = path.join(outputDir, `smoke.${ext}`);
+    if (!existsSync(file) || !lstatSync(file).isFile() || statSync(file).size <= 0) {
+      errors.push(`installed app smoke did not produce non-empty smoke.${ext}`);
+    }
+  }
+  return errors;
+}
+
+function runInstalledAppSmoke(mountedAppPath, expectedName) {
+  if (process.platform !== "darwin") {
+    failures.push("--install-smoke can only be executed on macOS");
+    return;
+  }
+  const installRoot = mkdtempSync(path.join(os.tmpdir(), "imgconvert-dmg-install-smoke-"));
+  const installedApp = path.join(installRoot, `${expectedName}.app`);
+  const smokeOutputDir = path.join(installRoot, "smoke-out");
+  try {
+    const copy = spawnSync("ditto", [mountedAppPath, installedApp], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    });
+    if (copy.status !== 0) {
+      failures.push(
+        `failed to install ${expectedName}.app from mounted DMG: ${(copy.stderr || copy.stdout).trim()}`,
+      );
+      return;
+    }
+    const infoPlist = path.join(installedApp, "Contents", "Info.plist");
+    const executableName = existsSync(infoPlist)
+      ? readPlistValue(infoPlist, "CFBundleExecutable")
+      : null;
+    const executable = [executableName, expectedName, "imgconvert-gpui", "imgconvert"]
+      .filter(Boolean)
+      .map((name) => path.join(installedApp, "Contents", "MacOS", name))
+      .find((candidate) => existsSync(candidate));
+    if (!executable) {
+      failures.push(`installed app is missing its Mach-O executable: ${installedApp}`);
+      return;
+    }
+    const smoke = spawnSync(executable, [], {
+      cwd: installRoot,
+      encoding: "utf8",
+      timeout: 60_000,
+      env: {
+        ...process.env,
+        IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",
+        IMGCONVERT_PACKAGE_CONVERT_SMOKE: "1",
+        IMGCONVERT_PACKAGE_CONVERT_SMOKE_FORMATS: "jpeg,webp,png,avif",
+        IMGCONVERT_PACKAGE_CONVERT_SMOKE_DIR: smokeOutputDir,
+      },
+    });
+    if (smoke.error || smoke.status !== 0) {
+      const details = [smoke.error?.message, smoke.stdout, smoke.stderr].filter(Boolean).join("\n");
+      failures.push(
+        `installed app conversion smoke failed (exit ${smoke.status ?? "signal"}): ${details.trim()}`,
+      );
+      return;
+    }
+    failures.push(...verifyInstallSmokeOutput(smoke.stdout, smokeOutputDir));
+  } finally {
+    rmSync(installRoot, { recursive: true, force: true });
   }
 }
 

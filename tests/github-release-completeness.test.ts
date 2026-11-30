@@ -74,10 +74,25 @@ describe("complete GitHub Release verification", () => {
     expect(() => verifyCompleteGithubRelease(fixture)).toThrow(/Windows release requires/);
   });
 
-  it("rejects release notes without the unsigned SmartScreen warning and accepts Chinese notes", () => {
+  it("rejects release notes without a visible Windows SmartScreen warning and ignores HTML comments", () => {
     const fixture = createFixture();
     writeFileSync(fixture.releaseNotes, "Routine release notes.\n");
     expect(() => verifyCompleteGithubRelease(fixture)).toThrow(/SmartScreen/);
+
+    // Commented-out warnings must not satisfy the visible disclosure gate.
+    writeFileSync(
+      fixture.releaseNotes,
+      "Routine release notes.\n\n<!-- Windows installers are unsigned and may trigger SmartScreen. -->\n",
+    );
+    expect(() => verifyCompleteGithubRelease(fixture)).toThrow(/SmartScreen/);
+
+    // Unlinked mentions across separate paragraphs must not satisfy the gate.
+    writeFileSync(
+      fixture.releaseNotes,
+      "Windows build updated.\n\nUnrelated unsigned plugin note.\n\nSmartScreen reference.\n",
+    );
+    expect(() => verifyCompleteGithubRelease(fixture)).toThrow(/SmartScreen/);
+
     writeFileSync(
       fixture.releaseNotes,
       "Windows 直发安装包为未签名版本，安装时可能触发 SmartScreen 风险提示。\n",

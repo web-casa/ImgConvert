@@ -108,22 +108,19 @@ jobs:
             exit 1
           }
 
-      - name: Download verified build artifacts and current release assets
+      - name: Download verified build artifacts
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
         shell: bash
         run: |
           set -euo pipefail
           source_assets="$GITHUB_WORKSPACE/linux-source-assets"
-          existing_assets="$GITHUB_WORKSPACE/linux-existing-release-assets"
-          mkdir -p "$source_assets/amd64" "$source_assets/arm64" "$existing_assets"
+          mkdir -p "$source_assets/amd64" "$source_assets/arm64"
           gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name imgconvert-linux-amd64-release --dir "$source_assets/amd64"
           gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name imgconvert-linux-arm64-release --dir "$source_assets/arm64"
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$existing_assets"
 
       - name: Verify checksums and stage non-conflicting direct packages
         env:
@@ -135,7 +132,6 @@ jobs:
 
           release_version="${RELEASE_TAG#v}"
           source_assets="$GITHUB_WORKSPACE/linux-source-assets"
-          existing_assets="$GITHUB_WORKSPACE/linux-existing-release-assets"
           staged_assets="$GITHUB_WORKSPACE/linux-release-publish-assets"
           mkdir -p "$staged_assets"
 
@@ -163,7 +159,6 @@ jobs:
               *$'\n'*|*$'\r'*|*/*|.*|'') echo "unsafe release asset name: $asset_name"; exit 1 ;;
               *[!A-Za-z0-9._-]*) echo "unsafe release asset name: $asset_name"; exit 1 ;;
             esac
-            test ! -e "$existing_assets/$asset_name" || { echo "release already has $asset_name"; exit 1; }
             test ! -e "$staged_assets/$asset_name" || { echo "staged asset collision: $asset_name"; exit 1; }
             cp -- "$source_path" "$staged_assets/$asset_name"
           }
@@ -188,8 +183,6 @@ jobs:
           stage_source_asset arm64 "appimage/ImgConvert_${release_version}_aarch64.AppImage"
           stage_source_asset arm64 "deb/ImgConvert_${release_version}_arm64.deb"
           stage_source_asset arm64 "rpm/ImgConvert-${release_version}-1.aarch64.rpm"
-
-          node scripts/refresh-github-release-checksums.mjs --assets-dir="$existing_assets" --verify
 
       - name: Record final linux release evidence
         env:

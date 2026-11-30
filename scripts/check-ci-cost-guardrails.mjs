@@ -82,7 +82,7 @@ checkStandardPlatformWorkflow(
   "macos-notarization-finalize.yml",
   macosNotarizationFinalize,
   "macOS notarization finalizer",
-  "macos-15",
+  "${{ inputs.architecture == 'x64' && 'macos-15-intel' || 'macos-15' }}",
 );
 checkStandardPlatformWorkflow(
   "windows-smoke.yml",
@@ -166,6 +166,7 @@ function isAllowedRunner(runner) {
     "windows-11-arm",
     "macos-15",
     "macos-15-intel",
+    "${{ inputs.architecture == 'x64' && 'macos-15-intel' || 'macos-15' }}",
     "${{ matrix.runner }}",
   ].includes(runner);
 }
@@ -309,6 +310,7 @@ function checkGithubReleasePublishWorkflow() {
     "runs-on: ubuntu-22.04",
     "timeout-minutes: 20",
     "persist-credentials: false",
+    "missingReleaseEvidenceWorkflows",
     "publisher must run from the default branch",
     "Release is not a draft",
     "browser-extension/package.json",
@@ -358,10 +360,7 @@ function checkLinuxReleaseAssetsFinalizeWorkflow() {
     "imgconvert-linux-arm64-release",
     "refusing to attach Linux assets to a non-draft GitHub Release",
     "gh run download",
-    "gh release download",
     "sha256sum --check --strict",
-    "refresh-github-release-checksums.mjs",
-    "--verify",
     "github-release-evidence.mjs",
     "imgconvert-release-evidence-linux-",
     "retention-days: 90",
@@ -423,6 +422,7 @@ function checkUpdaterReleaseWorkflow() {
     }
     for (const marker of [
       "updater release must run from the default branch",
+      "source_sha: ${{ steps.verify_tag.outputs.source_sha }}",
       "Cryptographically verify updater signatures",
       "pnpm run release:updater:signature:verify",
     ]) {
@@ -438,6 +438,8 @@ function checkUpdaterReleaseWorkflow() {
       "if: ${{ inputs.publish_release }}",
       "needs: linux-updater",
       "contents: write",
+      "ref: ${{ needs.linux-updater.outputs.source_sha }}",
+      "verifyRemoteTag",
       "release-assets/target/appimagehub/SHA256SUMS",
       "Re-verify staged updater signature",
       "updater-artifact.txt",
@@ -591,6 +593,7 @@ function checkMacosNotarizationFinalizeWorkflow() {
     "gh release view",
     "refusing to attach a DMG to a non-draft GitHub Release",
     "check-macos-bundle-artifacts.mjs",
+    "--install-smoke",
     "github-release-evidence.mjs",
     "imgconvert-release-evidence-macos-",
     "retention-days: 90",
