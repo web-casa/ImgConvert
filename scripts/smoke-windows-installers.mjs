@@ -116,6 +116,87 @@ export function verifySettingsPathsSmokeReport(report, expectOptions = {}) {
       `legacy settings format lost during migration: expected ${expectOptions.expectedFormat}, got ${report.settingsFormat}`,
     );
   }
+  if (expectOptions.expectedAppDataDir) {
+    const expectedDir = normalize(expectOptions.expectedAppDataDir);
+    const actualLogical = normalize(report.appDataDir);
+    const actualCanonical = normalize(report.canonicalAppDataDir);
+    if (actualLogical !== expectedDir && actualCanonical !== expectedDir) {
+      failures.push(
+        `settings-paths-smoke did not isolate writes into ${expectOptions.expectedAppDataDir} (resolved appDataDir=${report.appDataDir}, canonical=${report.canonicalAppDataDir})`,
+      );
+    }
+  }
+  if (expectOptions.requirePlatformAppDataSuffix) {
+    const platformDir = normalize(report.platformAppDataDir ?? "");
+    const suffix = normalize(expectOptions.requirePlatformAppDataSuffix);
+    if (!platformDir || !platformDir.endsWith(suffix)) {
+      failures.push(
+        `platformAppDataDir (${report.platformAppDataDir ?? "<missing>"}) does not end with ${expectOptions.requirePlatformAppDataSuffix}`,
+      );
+    }
+  }
+  return failures;
+}
+
+export function buildAddRemoveEntryCountScript() {
+  return [
+    "$ErrorActionPreference = 'Stop'",
+    "$paths = @(",
+    "  'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',",
+    "  'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',",
+    "  'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'",
+    ")",
+    "$entries = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'ImgConvert' })",
+    "$entries.Count",
+  ].join("\n");
+}
+
+export function decodeMsiLogBuffer(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    return "";
+  }
+  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+    return buffer.subarray(2).toString("utf16le");
+  }
+  let nulCount = 0;
+  const sampleLen = Math.min(buffer.length, 512);
+  for (let i = 1; i < sampleLen; i += 2) {
+    if (buffer[i] === 0) nulCount += 1;
+  }
+  if (sampleLen >= 4 && nulCount > sampleLen / 4) {
+    return buffer.toString("utf16le");
+  }
+  return buffer.toString("utf8");
+}
+
+export function verifyMsiDowngradeBlocked({ status, error, logText }) {
+  const failures = [];
+  if (error) {
+    failures.push(`msiexec downgrade probe failed to start: ${error.message ?? String(error)}`);
+    return failures;
+  }
+  if (status === 0) {
+    failures.push(
+      "MSI downgrade to baseline installer unexpectedly succeeded (downgrade guard failed)",
+    );
+    return failures;
+  }
+  if (status !== 1603) {
+    failures.push(
+      `MSI downgrade probe exited with ${status} instead of expected Windows Installer fatal guard code 1603`,
+    );
+  }
+  const text = String(logText ?? "");
+  const guardMatched =
+    /WIX_DOWNGRADE_DETECTED/iu.test(text) ||
+    /A newer version of ImgConvert is already installed/iu.test(text) ||
+    /已安装更高版本的\s*ImgConvert/iu.test(text) ||
+    (/INSTALLED_VERSION_RANK/iu.test(text) && /LaunchConditions/iu.test(text));
+  if (!guardMatched) {
+    failures.push(
+      "MSI downgrade log does not contain downgrade-guard evidence (expected WIX_DOWNGRADE_DETECTED, DowngradeErrorMessage, or LaunchConditions INSTALLED_VERSION_RANK)",
+    );
+  }
   return failures;
 }
 
@@ -260,15 +341,19 @@ function smokeMsiUpgradeInPlace(oldMsi, newMsi) {
 
   const appDataDir = path.join(process.env.APPDATA ?? "", "com.ivmm.imgconvert");
   const settingsFile = path.join(appDataDir, "settings.json");
-  const preGpuiFile = path.join(appDataDir, "settings.json.pre-gpui");
-  if (existsSync(settingsFile) || existsSync(preGpuiFile)) {
+  if (!process.env.APPDATA?.trim()) {
+    fail("APPDATA environment variable is required for MSI upgrade-in-place smoke");
+  }
+  if (existsSync(appDataDir)) {
     fail(
-      `refusing to overwrite pre-existing user settings under ${appDataDir} during upgrade smoke`,
+      `refusing to run MSI upgrade-in-place smoke when ${appDataDir} already exists (clean profile required so existing user state or pending-write journals are never modified or deleted)`,
     );
   }
+  let createdAppDataDir = false;
 
   try {
     mkdirSync(appDataDir, { recursive: true });
+    createdAppDataDir = true;
     writeFileSync(
       settingsFile,
       `${JSON.stringify(
@@ -310,6 +395,7 @@ function smokeMsiUpgradeInPlace(oldMsi, newMsi) {
       expectedLegacyMarker: "v0.3.1-upgrade-smoke",
       expectedFormat: "webp",
       expectedQuality: 77,
+      expectedAppDataDir: appDataDir,
     });
     if (failures.length > 0) {
       fail(`MSI upgrade-in-place settings migration failed:\n- ${failures.join("\n- ")}`);
@@ -318,39 +404,40 @@ function smokeMsiUpgradeInPlace(oldMsi, newMsi) {
       "verified v0.3.1 -> GPUI upgrade-in-place settings preservation and .pre-gpui backup.",
     );
 
-    // Downgrading back to the older MSI must be rejected by MajorUpgrade AllowDowngrades="no".
+    // Downgrading back to the older MSI must be rejected by MajorUpgrade / VersionRank guard.
     const downgrade = spawnSync(
       "msiexec.exe",
       ["/i", oldMsi, "/qn", "/norestart", "/L*v", downgradeLog],
       { cwd: repoRoot, stdio: "inherit" },
     );
-    if (downgrade.status === 0) {
-      fail(
-        "MSI downgrade to baseline installer unexpectedly succeeded (AllowDowngrades=no failed)",
-      );
+    const downgradeLogText = existsSync(downgradeLog)
+      ? decodeMsiLogBuffer(readFileSync(downgradeLog))
+      : "";
+    const downgradeFailures = verifyMsiDowngradeBlocked({
+      status: downgrade.status,
+      error: downgrade.error,
+      logText: downgradeLogText,
+    });
+    if (downgradeFailures.length > 0) {
+      fail(`MSI downgrade guard verification failed:\n- ${downgradeFailures.join("\n- ")}`);
     }
-    console.log(`verified MSI downgrade block (msiexec exited with ${downgrade.status}).`);
+    console.log(
+      `verified MSI downgrade block (msiexec exited with ${downgrade.status} with downgrade-guard log evidence).`,
+    );
   } finally {
     if (!options.keepInstalled) {
       run("msiexec.exe", ["/x", newMsi, "/qn", "/norestart"], "uninstall upgraded MSI", {
         allowFailure: true,
       });
-      rmSync(appDataDir, { recursive: true, force: true });
+      if (createdAppDataDir) {
+        rmSync(appDataDir, { recursive: true, force: true });
+      }
     }
   }
 }
 
 function assertSingleAddRemoveEntry(label) {
-  const script = [
-    "$ErrorActionPreference = 'Stop'",
-    "$paths = @(",
-    "  'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',",
-    "  'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',",
-    "  'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'",
-    ")",
-    "$entries = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'ImgConvert' })",
-    "$entries.Count",
-  ].join("; ");
+  const script = buildAddRemoveEntryCountScript();
   const encoded = Buffer.from(script, "utf16le").toString("base64");
   const result = spawnSync(
     "powershell.exe",
@@ -399,18 +486,22 @@ function runInstalledSettingsPathsSmoke(executable, label) {
   mkdirSync(isolatedAppData, { recursive: true });
   const report = invokeSettingsPathsSmoke(executable, {
     seedLegacy: true,
-    envOverride: { APPDATA: isolatedAppData },
+    envOverride: { IMGCONVERT_SETTINGS_PATHS_SMOKE_DIR: isolatedAppData },
   });
   const failures = verifySettingsPathsSmokeReport(report, {
     requirePreGpuiBackup: true,
     expectedLegacyMarker: "v0.3.1-seed",
     expectedFormat: "webp",
     expectedQuality: 77,
+    expectedAppDataDir: isolatedAppData,
+    requirePlatformAppDataSuffix: "com.ivmm.imgconvert",
   });
   if (failures.length > 0) {
     fail(`installed ${label} settings paths smoke failed:\n- ${failures.join("\n- ")}`);
   }
-  console.log(`verified ${label} settings/backup/lock/journal paths (${report.appDataDir}).`);
+  console.log(
+    `verified ${label} isolated settings/backup/lock/journal paths (${report.appDataDir}; platform default=${report.platformAppDataDir}).`,
+  );
 }
 
 function runInstalledSmoke(executable, label) {

@@ -4,7 +4,10 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // @ts-expect-error -- Production Windows packaging helpers are plain ESM.
 const toolsModule = await import("../scripts/windows-packaging-tools.mjs");
@@ -21,9 +24,14 @@ const {
   WINDOWS_WIX_TOOLSET,
   WINDOWS_WIX_VERSION,
   buildCargoPackagerConfig,
+  cargoPackagerCacheDir,
+  cargoPackagerToolsDir,
   deterministicGuidV5,
   renderNativeWixTemplate,
+  semverToCargoPackagerWixVersion,
   semverToMsiProductVersion,
+  semverToMsiVersionRank,
+  stageWixTemplateWithVersionRank,
   windowsArchDescriptor,
   windowsBundleArtifactNames,
 } = toolsModule;
@@ -34,7 +42,12 @@ const { inferMsiExpectationsFromFilename, validateMsiInspectionRecord } = msiPro
 
 // @ts-expect-error -- Production installer smoke validator is plain ESM.
 const installerSmokeModule = await import("../scripts/smoke-windows-installers.mjs");
-const { verifySettingsPathsSmokeReport } = installerSmokeModule;
+const {
+  buildAddRemoveEntryCountScript,
+  decodeMsiLogBuffer,
+  verifyMsiDowngradeBlocked,
+  verifySettingsPathsSmokeReport,
+} = installerSmokeModule;
 
 const tempDirs: string[] = [];
 afterEach(() => {
@@ -54,23 +67,77 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     expect(WINDOWS_NSIS_TOOLSET.tauriUtilsPlugin.sha256).toMatch(/^[0-9a-f]{64}$/u);
   });
 
-  it("maps SemVer release versions to valid numeric MSI ProductVersions", () => {
+  it("maps SemVer release versions to valid numeric MSI ProductVersions, cargo-packager SemVer, and monotonic VersionRank", () => {
     expect(semverToMsiProductVersion("0.3.1")).toBe("0.3.1.0");
     expect(semverToMsiProductVersion("0.4.0-alpha.1")).toBe("0.4.0.1");
     expect(semverToMsiProductVersion("0.4.0-beta.2")).toBe("0.4.0.1002");
     expect(semverToMsiProductVersion("0.4.0-rc.3+build.9")).toBe("0.4.0.2003");
     expect(semverToMsiProductVersion("0.4.0")).toBe("0.4.0.0");
+
+    // cargo-packager 0.11.8 requires valid SemVer with numeric build metadata (`major.minor.patch+build`).
+    expect(semverToCargoPackagerWixVersion("0.4.0-alpha.1")).toBe("0.4.0+1");
+    expect(semverToCargoPackagerWixVersion("0.4.0-beta.2")).toBe("0.4.0+1002");
+    expect(semverToCargoPackagerWixVersion("0.4.0")).toBe("0.4.0+0");
+
+    // VersionRank must strictly order prereleases < stable within the same major.minor.patch.
+    const ordered = [
+      "0.3.1",
+      "0.4.0-alpha.1",
+      "0.4.0-alpha.2",
+      "0.4.0-beta.1",
+      "0.4.0-rc.1",
+      "0.4.0",
+      "0.4.1-alpha.1",
+      "0.4.1",
+    ].map((version) => semverToMsiVersionRank(version));
+    for (let i = 1; i < ordered.length; i += 1) {
+      expect(ordered[i - 1] < ordered[i]).toBe(true);
+    }
+
     expect(() => semverToMsiProductVersion("256.0.0")).toThrow(/bounds exceeded/);
     expect(() => semverToMsiProductVersion("0.4.0-preview.1")).toThrow(/unsupported SemVer/);
   });
 
-  it("locks v0.3.1 UpgradeCode, perMachine ALLUSERS, AllowDowngrades=no, ARM64, and zero WebView2 in main.wxs", () => {
+  it("enforces cargo-packager cache path vs custom IMGCONVERT_WINDOWS_TOOLS_DIR override", () => {
+    const fakeLocalAppData = "/tmp/fake-localappdata";
+    const defaultCache = cargoPackagerCacheDir({ LOCALAPPDATA: fakeLocalAppData });
+    expect(defaultCache).toBe(path.resolve(fakeLocalAppData, ".cargo-packager"));
+    expect(
+      cargoPackagerToolsDir({
+        forCargoPackager: true,
+        env: { LOCALAPPDATA: fakeLocalAppData },
+      }),
+    ).toBe(defaultCache);
+    expect(() =>
+      cargoPackagerToolsDir({
+        forCargoPackager: true,
+        env: {
+          LOCALAPPDATA: fakeLocalAppData,
+          IMGCONVERT_WINDOWS_TOOLS_DIR: "/tmp/custom-tools",
+        },
+      }),
+    ).toThrow(/cannot be honored by cargo-packager/);
+    expect(
+      cargoPackagerToolsDir({
+        forCargoPackager: false,
+        env: {
+          LOCALAPPDATA: fakeLocalAppData,
+          IMGCONVERT_WINDOWS_TOOLS_DIR: "/tmp/custom-tools",
+        },
+      }),
+    ).toBe(path.resolve("/tmp/custom-tools"));
+  });
+
+  it("locks v0.3.1 UpgradeCode, perMachine ALLUSERS, AllowDowngrades=no, same-triple VersionRank guard, ARM64, and zero WebView2 in main.wxs", () => {
     const mainWxs = readFileSync("packaging/windows/main.wxs", "utf8");
     expect(mainWxs).toContain(`UpgradeCode="${WINDOWS_MSI_UPGRADE_CODE}"`);
     expect(mainWxs).toContain('InstallScope="perMachine"');
     expect(mainWxs).toContain('InstallerVersion="500"');
     expect(mainWxs).toContain('AllowDowngrades="no"');
     expect(mainWxs).toContain('DowngradeErrorMessage="!(loc.DowngradeErrorMessage)"');
+    expect(mainWxs).toContain("INSTALLED_VERSION_RANK");
+    expect(mainWxs).toContain("CURRENT_VERSION_RANK");
+    expect(mainWxs).toContain("VersionRankRegistry");
     expect(mainWxs).toContain('<?elseif $(sys.BUILDARCH)="arm64"?>');
     expect(mainWxs).toContain("PrevInstallDirNoName");
     expect(mainWxs).toContain("PrevInstallDirWithName");
@@ -78,7 +145,11 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     expect(mainWxs).not.toContain("MicrosoftEdgeWebview2");
     expect(mainWxs).not.toContain("EdgeUpdate");
 
-    const rendered = renderNativeWixTemplate(mainWxs, {
+    const staged = stageWixTemplateWithVersionRank(mainWxs, "0.4.0-alpha.1");
+    expect(staged).not.toContain("@@IMGCONVERT_VERSION_RANK@@");
+    expect(staged).toContain(`Value="${semverToMsiVersionRank("0.4.0-alpha.1")}"`);
+
+    const rendered = renderNativeWixTemplate(staged, {
       product_name: WINDOWS_PRODUCT_NAME,
       manufacturer: WINDOWS_PUBLISHER,
       version: "0.4.0.1",
@@ -120,7 +191,7 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
         outDir: "/tmp/out",
         repoRoot: process.cwd(),
       });
-      expect(wixCfg.version).toBe("0.4.0.1");
+      expect(wixCfg.version).toBe("0.4.0+1");
       expect(wixCfg.targetTriple).toBe(desc.rustTarget);
       expect(wixCfg.windows.allowDowngrades).toBe(false);
       expect(wixCfg.wix.template).toMatch(/packaging[\\/]windows[\\/]main\.wxs$/u);
@@ -146,7 +217,7 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     }
   });
 
-  it("validates MSI Property, Upgrade, SummaryInformation, and unsigned Authenticode records fail-closed", () => {
+  it("validates MSI Property, Upgrade, SummaryInformation, VersionRank, and unsigned Authenticode records fail-closed", () => {
     const expectedX64 = inferMsiExpectationsFromFilename(
       "ImgConvert_0.4.0-alpha.1_x64_en-US.msi",
       "0.4.0-alpha.1",
@@ -156,6 +227,7 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
         UpgradeCode: `{${WINDOWS_MSI_UPGRADE_CODE.toUpperCase()}}`,
         ALLUSERS: WINDOWS_MSI_ALLUSERS,
         ProductVersion: "0.4.0.1",
+        CURRENT_VERSION_RANK: semverToMsiVersionRank("0.4.0-alpha.1"),
         ProductName: WINDOWS_PRODUCT_NAME,
         Manufacturer: WINDOWS_PUBLISHER,
         ProductLanguage: "1033",
@@ -196,7 +268,7 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       ),
     ).toEqual([]);
 
-    // Drift in UpgradeCode, ALLUSERS, Platform, downgrade guard, WebView2, or signature must fail.
+    // Drift in UpgradeCode, ALLUSERS, CURRENT_VERSION_RANK, Platform, downgrade guard, WebView2, or signature must fail.
     expect(
       validateMsiInspectionRecord(
         {
@@ -205,6 +277,7 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
             ...validRecord.properties,
             UpgradeCode: "{00000000-0000-0000-0000-000000000000}",
             ALLUSERS: "",
+            CURRENT_VERSION_RANK: "@@IMGCONVERT_VERSION_RANK@@",
             WVRTINSTALLED: "1",
           },
           upgradeRows: [],
@@ -213,29 +286,70 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
         },
         expectedX64,
       ).length,
-    ).toBeGreaterThanOrEqual(6);
+    ).toBeGreaterThanOrEqual(7);
   });
 
-  it("verifies settings migration smoke reports and rejects missing .pre-gpui or split-brain paths", () => {
+  it("verifies PowerShell ARP query syntax, MSI downgrade log evidence, and isolated settings smoke reports", () => {
+    const psScript = buildAddRemoveEntryCountScript();
+    expect(psScript).toContain("\n");
+    expect(psScript).not.toContain(",;");
+    expect(psScript).not.toContain("(;");
+
+    // UTF-16LE BOM MSI log decoding + explicit downgrade guard evidence checks.
+    const utf16Log = Buffer.concat([
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from(
+        "Action start: FindRelatedProducts.\r\nPROPERTY CHANGE: Adding WIX_DOWNGRADE_DETECTED property.\r\n",
+        "utf16le",
+      ),
+    ]);
+    expect(decodeMsiLogBuffer(utf16Log)).toContain("WIX_DOWNGRADE_DETECTED");
+    expect(
+      verifyMsiDowngradeBlocked({
+        status: 1603,
+        error: null,
+        logText: decodeMsiLogBuffer(utf16Log),
+      }),
+    ).toEqual([]);
+    expect(
+      verifyMsiDowngradeBlocked({
+        status: 1603,
+        error: null,
+        logText: "A newer version of ImgConvert is already installed.",
+      }),
+    ).toEqual([]);
+    // Non-zero exit without downgrade evidence or wrong exit code (e.g. 1618 busy) must fail.
+    expect(
+      verifyMsiDowngradeBlocked({
+        status: 1618,
+        error: null,
+        logText: "Another installation is already in progress.",
+      }).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      verifyMsiDowngradeBlocked({
+        status: null,
+        error: new Error("ENOENT"),
+        logText: "",
+      }),
+    ).toHaveLength(1);
+
     const okReport = {
       event: "settings-paths-smoke",
-      appDataDir: "C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert",
-      canonicalAppDataDir: "\\\\?\\C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert",
-      settingsFile: "C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert\\settings.json",
-      canonicalSettingsFile:
-        "\\\\?\\C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert\\settings.json",
-      preGpuiBackupFile:
-        "C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert\\settings.json.pre-gpui",
-      canonicalPreGpuiBackupFile:
-        "\\\\?\\C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert\\settings.json.pre-gpui",
+      platformAppDataDir: "C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert",
+      isolatedOverride: true,
+      appDataDir: "C:\\Temp\\appdata-msi",
+      canonicalAppDataDir: "\\\\?\\C:\\Temp\\appdata-msi",
+      settingsFile: "C:\\Temp\\appdata-msi\\settings.json",
+      canonicalSettingsFile: "\\\\?\\C:\\Temp\\appdata-msi\\settings.json",
+      preGpuiBackupFile: "C:\\Temp\\appdata-msi\\settings.json.pre-gpui",
+      canonicalPreGpuiBackupFile: "\\\\?\\C:\\Temp\\appdata-msi\\settings.json.pre-gpui",
       preGpuiBackupExists: true,
-      instanceLockFile: "C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert\\instance.lock",
-      canonicalInstanceLockFile:
-        "\\\\?\\C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert\\instance.lock",
+      instanceLockFile: "C:\\Temp\\appdata-msi\\instance.lock",
+      canonicalInstanceLockFile: "\\\\?\\C:\\Temp\\appdata-msi\\instance.lock",
       instanceLockAcquired: true,
-      writeJournalDir: "C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert\\pending-writes",
-      canonicalWriteJournalDir:
-        "\\\\?\\C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert\\pending-writes",
+      writeJournalDir: "C:\\Temp\\appdata-msi\\pending-writes",
+      canonicalWriteJournalDir: "\\\\?\\C:\\Temp\\appdata-msi\\pending-writes",
       writeJournalWritable: true,
       settingsFormat: "webp",
       settingsQuality: 77,
@@ -248,38 +362,59 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
         expectedLegacyMarker: "v0.3.1-upgrade-smoke",
         expectedFormat: "webp",
         expectedQuality: 77,
+        expectedAppDataDir: "C:\\Temp\\appdata-msi",
+        requirePlatformAppDataSuffix: "com.ivmm.imgconvert",
       }),
     ).toEqual([]);
 
     expect(
       verifySettingsPathsSmokeReport(
-        { ...okReport, preGpuiBackupExists: false, legacySmokeMarker: null },
-        { requirePreGpuiBackup: true, expectedLegacyMarker: "v0.3.1-upgrade-smoke" },
-      ),
-    ).toHaveLength(2);
+        {
+          ...okReport,
+          appDataDir: "C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert",
+          canonicalAppDataDir: "\\\\?\\C:\\Users\\runner\\AppData\\Roaming\\com.ivmm.imgconvert",
+          preGpuiBackupExists: false,
+          legacySmokeMarker: null,
+        },
+        {
+          requirePreGpuiBackup: true,
+          expectedLegacyMarker: "v0.3.1-upgrade-smoke",
+          expectedAppDataDir: "C:\\Temp\\appdata-msi",
+        },
+      ).length,
+    ).toBeGreaterThanOrEqual(3);
   });
 
-  it("passes non-Windows preflight for both x64 and arm64 packager & MSI property CLI scripts", () => {
-    for (const arch of ["x64", "arm64"]) {
-      const pack = spawnSync(
+  it.skipIf(process.platform === "win32")(
+    "passes non-Windows preflight for both x64 and arm64 packager & MSI property CLI scripts",
+    () => {
+      for (const arch of ["x64", "arm64"]) {
+        const pack = spawnSync(
+          process.execPath,
+          ["scripts/package-windows-gpui.mjs", "--allow-non-windows", `--arch=${arch}`],
+          { cwd: repoRoot, encoding: "utf8" },
+        );
+        expect(pack.status, pack.stderr).toBe(0);
+        expect(pack.stdout).toContain(`arch=${arch}`);
+        expect(pack.stdout).toContain("wixPackagerVersion=");
+      }
+
+      const dir = mkdtempSync(path.join(tmpdir(), "imgconvert-msi-cli-"));
+      tempDirs.push(dir);
+      const stub = path.join(dir, "ImgConvert_0.4.0-alpha.1_arm64_zh-CN.msi");
+      writeFileSync(stub, "stub-msi");
+      const propCheck = spawnSync(
         process.execPath,
-        ["scripts/package-windows-gpui.mjs", "--allow-non-windows", `--arch=${arch}`],
-        { encoding: "utf8" },
+        [
+          "scripts/check-windows-msi-properties.mjs",
+          "--allow-non-windows",
+          "--version=0.4.0-alpha.1",
+          stub,
+        ],
+        { cwd: repoRoot, encoding: "utf8" },
       );
-      expect(pack.status, pack.stderr).toBe(0);
-      expect(pack.stdout).toContain(`arch=${arch}`);
-    }
-
-    const dir = mkdtempSync(path.join(tmpdir(), "imgconvert-msi-cli-"));
-    tempDirs.push(dir);
-    const stub = path.join(dir, "ImgConvert_0.4.0-alpha.1_arm64_zh-CN.msi");
-    writeFileSync(stub, "stub-msi");
-    const propCheck = spawnSync(
-      process.execPath,
-      ["scripts/check-windows-msi-properties.mjs", "--allow-non-windows", stub],
-      { encoding: "utf8" },
-    );
-    expect(propCheck.status, propCheck.stderr).toBe(0);
-    expect(propCheck.stdout).toContain("Platform=Arm64, LCID=2052");
-  });
+      expect(propCheck.status, propCheck.stderr).toBe(0);
+      expect(propCheck.stdout).toContain("Platform=Arm64, LCID=2052");
+    },
+  );
 });

@@ -226,8 +226,67 @@ function packMsix() {
   if (!existsSync(output) || statSync(output).size === 0) {
     fail("makeappx.exe reported success but the .msix artifact is missing or empty");
   }
-  inspectPackedMsix(makeappx, output, manifest, architecture);
+  inspectPackedMsix(makeappx, makepri, output, manifest, architecture);
   console.log(`packed ${path.relative(repoRoot, output)}`);
+}
+
+function decodeXmlEntities(value) {
+  return String(value ?? "")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&apos;", "'")
+    .replaceAll("&amp;", "&");
+}
+
+/**
+ * Verifies a `makepri.exe dump /dt detailed` XML dump proves every declared
+ * Store language resolves `AppDisplayName` and `AppDescription` inside the
+ * packed monolithic `resources.pri`.
+ */
+export function verifyPriDumpXml(
+  priDumpXml,
+  stringsByLanguage,
+  languages = WINDOWS_MSIX_RESOURCE_LANGUAGES,
+) {
+  const failures = [];
+  const xml = String(priDumpXml ?? "");
+  for (const resourceKey of ["AppDisplayName", "AppDescription"]) {
+    const resourceMatch = new RegExp(
+      `<NamedResource\\b[^>]*\\bname="${resourceKey}"[^>]*>([\\s\\S]*?)</NamedResource>`,
+      "iu",
+    ).exec(xml);
+    if (!resourceMatch) {
+      failures.push(`packed resources.pri is missing NamedResource "${resourceKey}"`);
+      continue;
+    }
+    const block = resourceMatch[1];
+    const candidates = new Map();
+    const candidatePattern =
+      /<Candidate\b[^>]*\bqualifiers="([^"]*)"[^>]*>[\s\S]*?<Value>([\s\S]*?)<\/Value>[\s\S]*?<\/Candidate>/giu;
+    let match;
+    while ((match = candidatePattern.exec(block)) !== null) {
+      const qualifierText = match[1];
+      const langMatch = /Language-([A-Za-z0-9-]+)/iu.exec(qualifierText);
+      if (langMatch) {
+        candidates.set(langMatch[1].toLowerCase(), decodeXmlEntities(match[2]).trim());
+      }
+    }
+    for (const language of languages) {
+      const expected = stringsByLanguage?.[language]?.[resourceKey];
+      const actual = candidates.get(language.toLowerCase());
+      if (!actual) {
+        failures.push(
+          `packed resources.pri is missing ${resourceKey} candidate for locale ${language}`,
+        );
+      } else if (expected && actual !== expected) {
+        failures.push(
+          `packed resources.pri ${resourceKey} (${language}) mismatch: expected "${expected}", got "${actual}"`,
+        );
+      }
+    }
+  }
+  return failures;
 }
 
 function generateResourcesPri(makepri) {
@@ -253,7 +312,7 @@ function generateResourcesPri(makepri) {
       }
       const langDir = path.join(priProjectRoot, "Strings", language);
       mkdirSync(langDir, { recursive: true });
-      writeFileSync(path.join(langDir, "resources.resw"), renderReswXml(entries), "utf8");
+      writeFileSync(path.join(langDir, "Resources.resw"), renderReswXml(entries), "utf8");
     }
 
     const createConfig = spawnSync(
@@ -296,7 +355,7 @@ function generateResourcesPri(makepri) {
   }
 }
 
-function inspectPackedMsix(makeappx, output, expectedManifest, expectedArchitecture) {
+function inspectPackedMsix(makeappx, makepri, output, expectedManifest, expectedArchitecture) {
   // MakeAppx has no `validate` command. Round-tripping the package through its
   // documented `unpack` command verifies that the generated archive can be
   // read, then lets us verify the manifest and executable inside the package.
@@ -333,6 +392,14 @@ function inspectPackedMsix(makeappx, output, expectedManifest, expectedArchitect
     if (!packagedManifest.includes(`MinVersion="${WINDOWS_MSIX_MIN_VERSION}"`)) {
       fail(`packed MSIX AppxManifest.xml must declare MinVersion="${WINDOWS_MSIX_MIN_VERSION}"`);
     }
+    if (
+      !packagedManifest.includes('DisplayName="ms-resource:AppDisplayName"') ||
+      !packagedManifest.includes('Description="ms-resource:AppDescription"')
+    ) {
+      fail(
+        "packed MSIX AppxManifest.xml VisualElements must reference ms-resource:AppDisplayName and ms-resource:AppDescription",
+      );
+    }
     for (const language of WINDOWS_MSIX_RESOURCE_LANGUAGES) {
       if (!packagedManifest.includes(`<Resource Language="${language}" />`)) {
         fail(`packed MSIX AppxManifest.xml is missing <Resource Language="${language}" />`);
@@ -341,6 +408,24 @@ function inspectPackedMsix(makeappx, output, expectedManifest, expectedArchitect
     const packagedPri = path.join(inspectionDir, "resources.pri");
     if (!existsSync(packagedPri) || statSync(packagedPri).size <= 0) {
       fail("unpacked MSIX is missing a non-empty resources.pri for multilingual Store resources");
+    }
+    const priDumpPath = path.join(inspectionRoot, "pri-dump.xml");
+    const dump = spawnSync(
+      makepri,
+      ["dump", "/if", packagedPri, "/of", priDumpPath, "/dt", "detailed", "/o"],
+      { cwd: inspectionRoot, env: process.env, stdio: "inherit" },
+    );
+    if (dump.error || dump.status !== 0 || !existsSync(priDumpPath)) {
+      fail(`makepri.exe dump failed on packed resources.pri (exit ${dump.status ?? "error"})`);
+    }
+    const stringsByLanguage = JSON.parse(
+      readFileSync(path.join(repoRoot, "packaging", "windows", "msix", "strings.json"), "utf8"),
+    );
+    const priFailures = verifyPriDumpXml(readFileSync(priDumpPath, "utf8"), stringsByLanguage);
+    if (priFailures.length > 0) {
+      fail(
+        `packed MSIX resources.pri localization verification failed:\n- ${priFailures.join("\n- ")}`,
+      );
     }
 
     const packagedExecutable = path.join(inspectionDir, "ImgConvert.exe");

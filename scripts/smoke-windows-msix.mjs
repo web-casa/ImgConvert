@@ -35,6 +35,78 @@ const options = {
   keepInstalled: false,
 };
 
+const MSIX_TRACKED_STORAGE_ENTRIES = Object.freeze([
+  "settings.json",
+  "settings.json.pre-gpui",
+  "instance.lock",
+  "pending-writes",
+]);
+
+/**
+ * Captures a content + metadata fingerprint of the tracked ImgConvert storage
+ * entries inside a directory so MSIX virtualization smoke can detect newly
+ * created OR modified files even when a host directory already existed.
+ */
+export function snapshotTrackedStorageDir(dir) {
+  const entries = {};
+  if (!existsSync(dir)) {
+    return Object.freeze({ exists: false, entries: Object.freeze(entries) });
+  }
+  for (const name of MSIX_TRACKED_STORAGE_ENTRIES) {
+    const fullPath = path.join(dir, name);
+    if (!existsSync(fullPath)) continue;
+    const stats = statSync(fullPath);
+    if (stats.isDirectory()) {
+      const children = readdirSync(fullPath).sort();
+      entries[name] = Object.freeze({
+        kind: "dir",
+        mtimeMs: stats.mtimeMs,
+        children: Object.freeze(children),
+      });
+    } else if (stats.isFile()) {
+      entries[name] = Object.freeze({
+        kind: "file",
+        size: stats.size,
+        mtimeMs: stats.mtimeMs,
+        sha256: createHash("sha256").update(readFileSync(fullPath)).digest("hex"),
+      });
+    }
+  }
+  return Object.freeze({ exists: true, entries: Object.freeze(entries) });
+}
+
+/**
+ * Returns the tracked entry names that were newly created or modified between
+ * `before` and `after` snapshots.
+ */
+export function diffTrackedStorageSnapshots(before, after) {
+  const touched = [];
+  const beforeEntries = before?.entries ?? {};
+  const afterEntries = after?.entries ?? {};
+  for (const name of MSIX_TRACKED_STORAGE_ENTRIES) {
+    const prev = beforeEntries[name];
+    const next = afterEntries[name];
+    if (!next) continue;
+    if (!prev || prev.kind !== next.kind) {
+      touched.push(name);
+      continue;
+    }
+    if (next.kind === "file") {
+      if (prev.sha256 !== next.sha256 || prev.size !== next.size || prev.mtimeMs !== next.mtimeMs) {
+        touched.push(name);
+      }
+    } else if (next.kind === "dir") {
+      const sameChildren =
+        prev.children.length === next.children.length &&
+        prev.children.every((item, idx) => item === next.children[idx]);
+      if (!sameChildren || prev.mtimeMs !== next.mtimeMs) {
+        touched.push(name);
+      }
+    }
+  }
+  return touched;
+}
+
 export function msixVirtualizedAppDataDir(localAppData, packageFamilyName) {
   return path.win32.join(
     String(localAppData),
@@ -539,10 +611,11 @@ async function runVirtualizationPathSmoke(identityName) {
   const roamingAppData = process.env.APPDATA ?? "";
   const virtualizedDir = msixVirtualizedAppDataDir(localAppData, packageFamilyName);
   const hostDir = path.join(roamingAppData, "com.ivmm.imgconvert");
-  const hostPreExisted = existsSync(hostDir);
+  const beforeHostSnapshot = snapshotTrackedStorageDir(hostDir);
+  const hostPreExisted = beforeHostSnapshot.exists;
   if (hostPreExisted) {
     console.warn(
-      `host ${hostDir} already exists before MSIX virtualization smoke; host-dir presence will not be treated as newly written`,
+      `host ${hostDir} already exists before MSIX virtualization smoke; comparing tracked files before and after launch to catch any host-side writes`,
     );
   }
 
@@ -608,7 +681,10 @@ async function runVirtualizationPathSmoke(identityName) {
 
     const listEntries = (dir) => (existsSync(dir) ? readdirSync(dir) : []);
     const virtualizedFiles = listEntries(virtualizedDir);
-    const hostFiles = hostPreExisted ? [] : listEntries(hostDir);
+    const afterHostSnapshot = snapshotTrackedStorageDir(hostDir);
+    const hostFiles = hostPreExisted
+      ? diffTrackedStorageSnapshots(beforeHostSnapshot, afterHostSnapshot)
+      : listEntries(hostDir);
     const verification = verifyMsixVirtualizationPaths(report, {
       packageFamilyName,
       localAppData,

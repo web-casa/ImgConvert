@@ -46,6 +46,18 @@
             DowngradeErrorMessage="!(loc.DowngradeErrorMessage)"
             AllowSameVersionUpgrades="yes" />
 
+        <!-- Windows Installer's MajorUpgrade compares only major.minor.patch and ignores
+             the 4th ProductVersion field. Track a fixed-width sortable VersionRank in
+             per-machine HKLM so downgrades within the same triple (e.g. 0.4.0 -> 0.4.0-alpha.1)
+             are blocked while prerelease -> stable upgrades and uninstalls succeed. -->
+        <Property Id="INSTALLED_VERSION_RANK" Secure="yes">
+            <RegistrySearch Id="FindInstalledVersionRank" Root="HKLM" Key="Software\{{manufacturer}}\{{product_name}}" Name="VersionRank" Type="raw" Win64="$(var.Win64)" />
+        </Property>
+        <Property Id="CURRENT_VERSION_RANK" Value="@@IMGCONVERT_VERSION_RANK@@" />
+        <Condition Message="!(loc.DowngradeErrorMessage)">
+            <![CDATA[Installed OR NOT INSTALLED_VERSION_RANK OR (INSTALLED_VERSION_RANK <= CURRENT_VERSION_RANK)]]>
+        </Condition>
+
         <InstallExecuteSequence>
             <RemoveShortcuts>Installed AND NOT UPGRADINGPRODUCTCODE</RemoveShortcuts>
         </InstallExecuteSequence>
@@ -126,6 +138,11 @@
                     <RegistryValue Name="InstallDir" Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
                 </RegistryKey>
             </Component>
+            <Component Id="VersionRankRegistry" Guid="*" Win64="$(var.Win64)">
+                <RegistryKey Root="HKLM" Key="Software\{{manufacturer}}\{{product_name}}">
+                    <RegistryValue Name="VersionRank" Type="string" Value="[CURRENT_VERSION_RANK]" KeyPath="yes" />
+                </RegistryKey>
+            </Component>
             <Component Id="Path" Guid="{{path_component_guid}}" Win64="$(var.Win64)">
                 <File Id="Path" Source="{{app_exe_source}}" KeyPath="yes" Checksum="yes" />
             </Component>
@@ -179,6 +196,7 @@
             Absent="disallow">
 
             <ComponentRef Id="RegistryEntries" />
+            <ComponentRef Id="VersionRankRegistry" />
 
             {{#each resource_file_ids as |resource_file_id| ~}}
             <ComponentRef Id="{{resource_file_id}}" />
