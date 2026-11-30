@@ -33,6 +33,7 @@ const {
   semverToMsiVersionRank,
   stageWixTemplateWithVersionRank,
   windowsArchDescriptor,
+  windowsPowerShellEnv,
   windowsBundleArtifactNames,
 } = toolsModule;
 
@@ -417,4 +418,21 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       expect(propCheck.stdout).toContain("Platform=Arm64, LCID=2052");
     },
   );
+
+  it("resets inherited PowerShell 7 PSModulePath before spawning Windows PowerShell 5.1", () => {
+    const env = windowsPowerShellEnv(
+      { IMGCONVERT_ZIP_SRC: "C:\\tmp\\wix.zip" },
+      {
+        WINDIR: "C:\\Windows",
+        ProgramFiles: "C:\\Program Files",
+        psmodulepath:
+          "C:\\Program Files\\PowerShell\\7\\Modules;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\Modules",
+      },
+    );
+    expect(env.psmodulepath).toBeUndefined();
+    expect(env.PSModulePath).toBe(
+      "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\Modules;C:\\Program Files\\WindowsPowerShell\\Modules",
+    );
+    expect(env.IMGCONVERT_ZIP_SRC).toBe("C:\\tmp\\wix.zip");
+  });
 });

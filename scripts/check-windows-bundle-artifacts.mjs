@@ -10,6 +10,7 @@ import {
   inspectMsiOnWindows,
   validateMsiInspectionRecord,
 } from "./check-windows-msi-properties.mjs";
+import { windowsPowerShellEnv } from "./windows-packaging-tools.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -158,7 +159,7 @@ function authenticodeStatusOnWindows(filePath) {
     ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
     {
       cwd: repoRoot,
-      env: { ...process.env, IMGCONVERT_SIG_FILE: filePath },
+      env: windowsPowerShellEnv({ IMGCONVERT_SIG_FILE: filePath }),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     },
