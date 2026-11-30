@@ -24,7 +24,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
       printHelp();
     } else {
       const result = options.verify
-        ? await verifyGithubReleaseChecksums(options.assetsDir)
+        ? await verifyGithubReleaseChecksums(options.assetsDir, {
+            expectedAssets: options.expectedAssets,
+          })
         : await refreshGithubReleaseChecksums(options.assetsDir);
       console.log(
         `${options.verify ? "verified" : "refreshed"} ${result.outputPath} (${result.files.length} asset(s))`,
@@ -36,7 +38,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
 }
 
 export function parseOptions(argv) {
-  const options = { assetsDir: "", help: false, verify: false };
+  const options = { assetsDir: "", expectedAssets: null, help: false, verify: false };
   for (const arg of argv) {
     if (arg === "--") {
       continue;
@@ -53,10 +55,25 @@ export function parseOptions(argv) {
       options.assetsDir = arg.slice("--assets-dir=".length).trim();
       continue;
     }
+    if (arg.startsWith("--expect-assets=")) {
+      const names = arg
+        .slice("--expect-assets=".length)
+        .split(",")
+        .map((name) => name.trim())
+        .filter(Boolean);
+      if (names.length === 0) {
+        throw new Error("--expect-assets must list at least one asset name");
+      }
+      options.expectedAssets = names;
+      continue;
+    }
     throw new Error(`unknown argument: ${arg}`);
   }
   if (!options.help && !options.assetsDir) {
     throw new Error("--assets-dir=<directory> is required");
+  }
+  if (!options.help && options.expectedAssets && !options.verify) {
+    throw new Error("--expect-assets requires --verify");
   }
   return options;
 }
@@ -77,7 +94,7 @@ export async function refreshGithubReleaseChecksums(assetsDir) {
   return { outputPath, files: files.map((entry) => entry.name) };
 }
 
-export async function verifyGithubReleaseChecksums(assetsDir) {
+export async function verifyGithubReleaseChecksums(assetsDir, { expectedAssets = null } = {}) {
   const { directory, files } = collectReleaseAssets(assetsDir);
   const outputPath = path.join(directory, checksumName);
   if (!existsSync(outputPath)) {
@@ -88,9 +105,11 @@ export async function verifyGithubReleaseChecksums(assetsDir) {
     throw new Error(`${checksumName} must be a non-empty regular file`);
   }
 
-  const manifest = parseChecksumManifest(readFileSync(outputPath, "utf8"));
-  if (manifest.size !== files.length) {
-    throw new Error(`${checksumName} does not contain exactly the release asset set`);
+  const contents = readFileSync(outputPath, "utf8");
+  const fileNames = files.map((entry) => entry.name);
+  const manifest = verifyChecksumManifestEntries(contents, fileNames);
+  if (expectedAssets) {
+    verifyChecksumManifestEntries(contents, expectedAssets);
   }
   for (const entry of files) {
     const expected = manifest.get(entry.name);
@@ -102,10 +121,29 @@ export async function verifyGithubReleaseChecksums(assetsDir) {
       throw new Error(`${checksumName} hash mismatch for ${entry.name}`);
     }
   }
-  return { outputPath, files: files.map((entry) => entry.name) };
+  return { outputPath, files: fileNames };
 }
 
-function collectReleaseAssets(assetsDir) {
+export function verifyChecksumManifestEntries(contents, expectedNames) {
+  const manifest = parseChecksumManifest(contents);
+  const normalizedExpected = [
+    ...new Set(expectedNames.filter((name) => name !== checksumName)),
+  ].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+  if (normalizedExpected.length !== expectedNames.filter((name) => name !== checksumName).length) {
+    throw new Error("expected release asset list contains duplicate entries");
+  }
+  if (manifest.size !== normalizedExpected.length) {
+    throw new Error(`${checksumName} does not contain exactly the release asset set`);
+  }
+  for (const name of normalizedExpected) {
+    if (!manifest.has(name)) {
+      throw new Error(`${checksumName} is missing ${name}`);
+    }
+  }
+  return manifest;
+}
+
+export function collectReleaseAssets(assetsDir) {
   const directory = path.resolve(assetsDir);
   if (!existsSync(directory) || !lstatSync(directory).isDirectory()) {
     throw new Error(`asset directory does not exist or is not a directory: ${directory}`);
@@ -130,7 +168,7 @@ function collectReleaseAssets(assetsDir) {
   return { directory, files };
 }
 
-function parseChecksumManifest(contents) {
+export function parseChecksumManifest(contents) {
   if (!contents.endsWith("\n")) {
     throw new Error(`${checksumName} must end with a newline`);
   }
@@ -146,7 +184,7 @@ function parseChecksumManifest(contents) {
   return manifest;
 }
 
-async function sha256File(filePath) {
+export async function sha256File(filePath) {
   return await new Promise((resolve, reject) => {
     const hash = createHash("sha256");
     const input = createReadStream(filePath);
@@ -157,7 +195,7 @@ async function sha256File(filePath) {
 }
 
 function printHelp() {
-  console.log(`Usage: node scripts/refresh-github-release-checksums.mjs --assets-dir=<directory> [--verify]
+  console.log(`Usage: node scripts/refresh-github-release-checksums.mjs --assets-dir=<directory> [--verify] [--expect-assets=a,b]
 
 Rebuilds <directory>/SHA256SUMS from every non-empty, safe, flat release asset.
 The previous SHA256SUMS file is intentionally excluded from its own manifest.

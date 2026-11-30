@@ -47,6 +47,7 @@ checkCommonBundleMetadata();
 checkArchitectureGuardrailWiring();
 checkReadmeStatusGuardrails();
 checkReleaseReadinessGuardrails();
+checkGithubReleaseGateGuardrails();
 checkFuzzCorpusGuardrails();
 checkGpuiUpdaterGuardrails();
 checkFlatpakHeicExtensionGuardrails();
@@ -159,6 +160,68 @@ function checkReleaseReadinessGuardrails() {
   ]) {
     if (!packageScripts[scriptName]) {
       failures.push(`package.json must expose ${scriptName}`);
+    }
+  }
+}
+
+function checkGithubReleaseGateGuardrails() {
+  const packageScripts = packageJson.scripts ?? {};
+  for (const scriptName of [
+    "release:github:checksums:refresh",
+    "release:github:append",
+    "release:github:evidence",
+    "release:github:verify",
+    "release:github:publish:verify",
+    "release:windows:assets:verify",
+  ]) {
+    if (!packageScripts[scriptName]) {
+      failures.push(`package.json must expose ${scriptName}`);
+    }
+  }
+  for (const requiredFile of [
+    ".github/workflows/github-release-publish.yml",
+    "scripts/github-release-assets.mjs",
+    "scripts/github-release-client.mjs",
+    "scripts/github-release-evidence.mjs",
+    "scripts/verify-complete-github-release.mjs",
+    "scripts/verify-github-release-publication.mjs",
+    "scripts/append-github-release-assets.mjs",
+    "scripts/refresh-github-release-checksums.mjs",
+    "scripts/windows-release-assets.mjs",
+    "scripts/read-extension-manifest.mjs",
+  ]) {
+    if (!existsSync(path.join(repoRoot, requiredFile))) {
+      failures.push(`GitHub Release gate file is missing: ${requiredFile}`);
+    }
+  }
+  const assetsContract = readText(path.join(repoRoot, "scripts", "github-release-assets.mjs"));
+  for (const marker of [
+    "latest-v2.json",
+    "linux:",
+    "windows:",
+    '"macos-x64":',
+    '"macos-arm64":',
+    "extensions:",
+    "updater:",
+  ]) {
+    if (!assetsContract.includes(marker)) {
+      failures.push(`scripts/github-release-assets.mjs missing required matrix marker: ${marker}`);
+    }
+  }
+  if (assetsContract.includes('"latest.json"')) {
+    failures.push(
+      "scripts/github-release-assets.mjs must require GPUI latest-v2.json, not legacy latest.json",
+    );
+  }
+  const appendScript = readText(path.join(repoRoot, "scripts", "append-github-release-assets.mjs"));
+  for (const marker of [
+    "verifyChecksumManifestEntries",
+    "maxChecksumRetries",
+    "assertPreservedAssets",
+    "post-upload re-pull mismatch",
+  ]) {
+    if (!appendScript.includes(marker)) {
+      failures.push(`scripts/append-github-release-assets.mjs missing hardening marker: ${marker}`);
     }
   }
 }

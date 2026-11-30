@@ -6,8 +6,12 @@ import { afterEach, describe, expect, it } from "vitest";
 
 // @ts-expect-error -- The production CLI intentionally remains a plain ESM script.
 const checksumModule = await import("../scripts/refresh-github-release-checksums.mjs");
-const { parseOptions, refreshGithubReleaseChecksums, verifyGithubReleaseChecksums } =
-  checksumModule;
+const {
+  parseOptions,
+  refreshGithubReleaseChecksums,
+  verifyChecksumManifestEntries,
+  verifyGithubReleaseChecksums,
+} = checksumModule;
 
 const fixtureDirectories: string[] = [];
 
@@ -79,6 +83,42 @@ describe("GitHub Release checksum refresh", () => {
     writeFileSync(asset, "modified");
 
     await expect(verifyGithubReleaseChecksums(directory)).rejects.toThrow(/hash mismatch/);
+  });
+
+  it("enforces --expect-assets entry-set matching during verification", async () => {
+    expect(() =>
+      parseOptions(["--assets-dir=release-assets", "--expect-assets=alpha.txt"]),
+    ).toThrow(/requires --verify/);
+    expect(
+      parseOptions([
+        "--assets-dir=release-assets",
+        "--verify",
+        "--expect-assets=alpha.txt,beta.bin",
+      ]),
+    ).toMatchObject({
+      verify: true,
+      expectedAssets: ["alpha.txt", "beta.bin"],
+    });
+
+    const directory = fixtureDirectory();
+    writeFileSync(path.join(directory, "alpha.txt"), "alpha");
+    writeFileSync(path.join(directory, "beta.bin"), "beta");
+    await refreshGithubReleaseChecksums(directory);
+
+    await expect(
+      verifyGithubReleaseChecksums(directory, { expectedAssets: ["beta.bin", "alpha.txt"] }),
+    ).resolves.toMatchObject({ files: ["alpha.txt", "beta.bin"] });
+    await expect(
+      verifyGithubReleaseChecksums(directory, { expectedAssets: ["alpha.txt"] }),
+    ).rejects.toThrow(/does not contain exactly/);
+
+    const manifestText = readFileSync(path.join(directory, "SHA256SUMS"), "utf8");
+    expect(() => verifyChecksumManifestEntries(manifestText, ["alpha.txt", "alpha.txt"])).toThrow(
+      /duplicate/,
+    );
+    expect(() => verifyChecksumManifestEntries(manifestText, ["alpha.txt", "gamma.bin"])).toThrow(
+      /missing gamma\.bin/,
+    );
   });
 });
 
