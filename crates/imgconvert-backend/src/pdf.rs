@@ -31,6 +31,14 @@ pub const MAX_PDF_DPI: u16 = 600;
 pub const MAX_SELECTED_PDF_PAGES: usize = 500;
 pub const MAX_PDF_SOURCE_BYTES: u64 = 256 * 1024 * 1024;
 pub const MAX_PDF_PAGE_RANGE_CHARS: usize = 2048;
+/// `vello_cpu` 0.3.0 groups horizontal depth-buffer buckets in 128 px spans (`511 * 128 = 65408`);
+/// wider single-pass targets overflow `u16` inside `TileAlignedSpan::from_tiles`.
+const MAX_VELLO_SINGLE_PASS_WIDTH: u16 = 65_408;
+/// `vello_common` 0.3.0 snaps viewports upward to `Tile::HEIGHT` (4 px) in
+/// `RectU16::snap_to_tile_coordinates`, overflowing `u16` for `65533..=65535`.
+const MAX_VELLO_SINGLE_PASS_HEIGHT: u16 = 65_532;
+/// Balanced tile dimension (multiple of both 128 and 4) for splitting extreme wide/tall pages.
+const PDF_RENDER_TILE_SIZE: u16 = 32_768;
 pub const PDF_PASSWORD_PROTECTED_PREFIX: &str = "PDF_PASSWORD_PROTECTED:";
 pub const PDF_SETTINGS_INVALID_PREFIX: &str = "PDF_SETTINGS_INVALID:";
 pub const PDF_RESOURCE_LIMIT_PREFIX: &str = "PDF_RESOURCE_LIMIT:";
@@ -167,16 +175,8 @@ impl PdfDocument {
         let height = u16::try_from(dimensions.height).map_err(|_| {
             pdf_resource_limit(format!("PDF 第 {} 页高度超过渲染器上限", page_index + 1))
         })?;
-        let warning_count = Arc::new(AtomicUsize::new(0));
-        let warning_counter = warning_count.clone();
-        let interpreter = InterpreterSettings {
-            warning_sink: Arc::new(move |_| {
-                warning_counter.fetch_add(1, Ordering::Relaxed);
-            }),
-            ..InterpreterSettings::default()
-        };
-        let pixmap = catch_pdf_unwind("渲染 PDF 页面", || {
-            render_page_pixmap(page, cache, &interpreter, width, height, scale)
+        let (pixmap, warning_count) = catch_pdf_unwind("渲染 PDF 页面", || {
+            render_page_pixmap(page, cache, width, height, scale)
         })
         .map_err(pdf_invalid)?;
         let image = ImageData::new(
@@ -187,7 +187,7 @@ impl PdfDocument {
         .map_err(|error| pdf_invalid(format!("PDF 渲染像素无效: {error}")))?;
         Ok(RenderedPdfPage {
             image,
-            warning_count: warning_count.load(Ordering::Relaxed),
+            warning_count,
         })
     }
 
@@ -208,42 +208,37 @@ impl PdfDocument {
         let height = scaled_dimension(height_points, scale, "高度")?;
         validate_pixel_budget(u32::from(width), u32::from(height))?;
         let cache = RenderCache::new();
-        let warning_count = Arc::new(AtomicUsize::new(0));
-        let warning_counter = warning_count.clone();
-        let interpreter = InterpreterSettings {
-            warning_sink: Arc::new(move |_| {
-                warning_counter.fetch_add(1, Ordering::Relaxed);
-            }),
-            ..InterpreterSettings::default()
-        };
-        let pixmap = catch_pdf_unwind("渲染 PDF 缩略图", || {
-            render_page_pixmap(page, &cache, &interpreter, width, height, scale)
+        let (pixmap, warning_count) = catch_pdf_unwind("渲染 PDF 缩略图", || {
+            render_page_pixmap(page, &cache, width, height, scale)
         })
         .map_err(pdf_invalid)?;
         let png = pixmap
             .into_png()
             .map_err(|error| pdf_invalid(format!("无法编码 PDF 缩略图: {error}")))?;
-        Ok(RenderedPdfThumbnail {
-            png,
-            warning_count: warning_count.load(Ordering::Relaxed),
-        })
+        Ok(RenderedPdfThumbnail { png, warning_count })
     }
 }
 
-fn render_page_pixmap<'a>(
+fn render_page_tile<'a>(
     page: &'a Page<'a>,
     cache: &RenderCache<'a>,
-    interpreter: &InterpreterSettings,
     width: u16,
     height: u16,
-    scale: f32,
-) -> Pixmap {
+    transform: Affine,
+) -> (Pixmap, usize) {
+    let warning_count = Arc::new(AtomicUsize::new(0));
+    let warning_counter = warning_count.clone();
+    let interpreter = InterpreterSettings {
+        warning_sink: Arc::new(move |_| {
+            warning_counter.fetch_add(1, Ordering::Relaxed);
+        }),
+        ..InterpreterSettings::default()
+    };
     let mut ctx = RenderContext::new(width, height);
-    let transform = Affine::scale(f64::from(scale)) * page.initial_transform(true).to_kurbo();
     hayro::render_into(
         page,
         cache,
-        interpreter,
+        &interpreter,
         &RenderSettings::default(),
         &mut ctx,
         transform,
@@ -260,7 +255,56 @@ fn render_page_pixmap<'a>(
             ..Default::default()
         },
     );
-    pixmap
+    (pixmap, warning_count.load(Ordering::Relaxed))
+}
+
+fn render_page_pixmap<'a>(
+    page: &'a Page<'a>,
+    cache: &RenderCache<'a>,
+    width: u16,
+    height: u16,
+    scale: f32,
+) -> (Pixmap, usize) {
+    let base_transform = Affine::scale(f64::from(scale)) * page.initial_transform(true).to_kurbo();
+    if width <= MAX_VELLO_SINGLE_PASS_WIDTH && height <= MAX_VELLO_SINGLE_PASS_HEIGHT {
+        return render_page_tile(page, cache, width, height, base_transform);
+    }
+
+    let mut full_pixmap = Pixmap::new(width, height);
+    let full_stride = usize::from(width) * 4;
+    let total_width = u32::from(width);
+    let total_height = u32::from(height);
+    let mut max_warning_count = 0usize;
+
+    let mut tile_y = 0u32;
+    while tile_y < total_height {
+        let tile_height = (total_height - tile_y).min(u32::from(PDF_RENDER_TILE_SIZE)) as u16;
+        let mut tile_x = 0u32;
+        while tile_x < total_width {
+            let tile_width = (total_width - tile_x).min(u32::from(PDF_RENDER_TILE_SIZE)) as u16;
+            let tile_transform =
+                Affine::translate((-f64::from(tile_x), -f64::from(tile_y))) * base_transform;
+            let (tile_pixmap, tile_warnings) =
+                render_page_tile(page, cache, tile_width, tile_height, tile_transform);
+            max_warning_count = max_warning_count.max(tile_warnings);
+
+            let tile_stride = usize::from(tile_width) * 4;
+            let dst_x_bytes = tile_x as usize * 4;
+            let src = tile_pixmap.data_as_u8_slice();
+            let dst = full_pixmap.data_as_u8_slice_mut();
+            for row in 0..usize::from(tile_height) {
+                let src_start = row * tile_stride;
+                let dst_start = (tile_y as usize + row) * full_stride + dst_x_bytes;
+                dst[dst_start..dst_start + tile_stride]
+                    .copy_from_slice(&src[src_start..src_start + tile_stride]);
+            }
+
+            tile_x += u32::from(tile_width);
+        }
+        tile_y += u32::from(tile_height);
+    }
+
+    (full_pixmap, max_warning_count)
 }
 
 pub fn read_pdf_file(path: &Path) -> Result<Vec<u8>, String> {
@@ -604,5 +648,108 @@ pub(crate) mod tests {
                 .unwrap();
 
         assert!(result.is_none());
+    }
+
+    fn single_page_pdf(width_pts: u32, height_pts: u32, stream: &str) -> Vec<u8> {
+        let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
+            format!(
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width_pts} {height_pts}] /Resources << >> /Contents 4 0 R >>"
+            ),
+            format!(
+                "<< /Length {} >>\nstream\n{}endstream",
+                stream.len(),
+                stream
+            ),
+        ];
+        let mut bytes = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".to_vec();
+        let mut offsets = vec![0usize];
+        for (index, object) in objects.iter().enumerate() {
+            offsets.push(bytes.len());
+            bytes
+                .extend_from_slice(format!("{} 0 obj\n{}\nendobj\n", index + 1, object).as_bytes());
+        }
+        let xref = bytes.len();
+        bytes.extend_from_slice(format!("xref\n0 {}\n", objects.len() + 1).as_bytes());
+        bytes.extend_from_slice(b"0000000000 65535 f \n");
+        for offset in offsets.into_iter().skip(1) {
+            bytes.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
+        }
+        bytes.extend_from_slice(
+            format!(
+                "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+                objects.len() + 1
+            )
+            .as_bytes(),
+        );
+        bytes
+    }
+
+    fn pixel_at(rgba: &[u8], width: usize, x: usize, y: usize) -> &[u8] {
+        let offset = (y * width + x) * 4;
+        &rgba[offset..offset + 4]
+    }
+
+    #[test]
+    fn wide_pdf_past_vello_depth_bucket_renders_without_panicking() {
+        for (width, height) in [(65_409u32, 200u32), (65_535u32, 16u32)] {
+            let seam = u32::from(PDF_RENDER_TILE_SIZE);
+            let stream = format!(
+                "q 1 0 0 rg 0 0 {seam} {height} re f 0 0 1 rg {seam} 0 {} {height} re f Q\n",
+                width - seam
+            );
+            let document = PdfDocument::load(single_page_pdf(width, height, &stream)).unwrap();
+            let cache = document.new_render_cache();
+            let rendered = document.render_page(0, 72, &cache).unwrap();
+            assert_eq!(
+                (rendered.image.width, rendered.image.height),
+                (width, height)
+            );
+            let rgba = rendered.image.rgba8().unwrap();
+            let w = width as usize;
+            let mid_y = (height / 2) as usize;
+            assert_eq!(pixel_at(rgba, w, 0, mid_y), &[255, 0, 0, 255]);
+            assert_eq!(
+                pixel_at(rgba, w, seam as usize - 1, mid_y),
+                &[255, 0, 0, 255]
+            );
+            assert_eq!(pixel_at(rgba, w, seam as usize, mid_y), &[0, 0, 255, 255]);
+            assert_eq!(pixel_at(rgba, w, w - 1, mid_y), &[0, 0, 255, 255]);
+            assert_eq!(rendered.warning_count, 0);
+        }
+    }
+
+    #[test]
+    fn tall_pdf_past_vello_tile_snap_renders_without_panicking() {
+        let width = 16u32;
+        let height = 65_535u32;
+        let seam = u32::from(PDF_RENDER_TILE_SIZE);
+        // PDF origin is bottom-left: y in [height - seam .. height] maps to top-down rows [0 .. seam).
+        let bottom_height = height - seam;
+        let stream = format!(
+            "q 1 0 0 rg 0 {bottom_height} {width} {seam} re f 0 0 1 rg 0 0 {width} {bottom_height} re f Q\n"
+        );
+        let document = PdfDocument::load(single_page_pdf(width, height, &stream)).unwrap();
+        let cache = document.new_render_cache();
+        let rendered = document.render_page(0, 72, &cache).unwrap();
+        assert_eq!(
+            (rendered.image.width, rendered.image.height),
+            (width, height)
+        );
+        let rgba = rendered.image.rgba8().unwrap();
+        let w = width as usize;
+        let mid_x = (width / 2) as usize;
+        assert_eq!(pixel_at(rgba, w, mid_x, 0), &[255, 0, 0, 255]);
+        assert_eq!(
+            pixel_at(rgba, w, mid_x, seam as usize - 1),
+            &[255, 0, 0, 255]
+        );
+        assert_eq!(pixel_at(rgba, w, mid_x, seam as usize), &[0, 0, 255, 255]);
+        assert_eq!(
+            pixel_at(rgba, w, mid_x, height as usize - 1),
+            &[0, 0, 255, 255]
+        );
+        assert_eq!(rendered.warning_count, 0);
     }
 }
