@@ -60,6 +60,12 @@ for (const marker of [
   "--manifest-path apps/gpui/Cargo.toml",
   "-p imgconvert-gpui",
   "install -Dm755 apps/gpui/target/release/imgconvert-gpui",
+  "stage-packages:",
+  "- libvulkan1",
+  "- libxkbcommon0",
+  "- libxkbcommon-x11-0",
+  "- libfontconfig1",
+  "- libwayland-client0",
   "assets/brand/icons/128x128@2x.png",
 ]) {
   if (!snapcraft.includes(marker)) {

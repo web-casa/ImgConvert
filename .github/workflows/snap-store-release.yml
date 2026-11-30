@@ -66,18 +66,38 @@ jobs:
       - name: Install and smoke built snap
         env:
           IMGCONVERT_SNAP: ${{ steps.snapcraft.outputs.snap }}
+        shell: bash
         run: |
+          set -euo pipefail
           sudo snap install --dangerous "$IMGCONVERT_SNAP"
           sudo snap connect imgconvert:removable-media || true
-          set +e
-          timeout 20s xvfb-run -a env \
+          smoke_dir="$HOME/snap/imgconvert/common/release-smoke"
+          rm -rf "$smoke_dir"
+          mkdir -p "$smoke_dir"
+          probe_out="$(timeout 20s env IMGCONVERT_VULKAN_PROBE_ONLY=1 snap run imgconvert)" || probe_rc=$?
+          probe_rc="${probe_rc:-0}"
+          echo "Snap Vulkan probe (exit=$probe_rc): $probe_out"
+          case "$probe_out" in
+            "imgconvert vulkan probe: hardware "*|"imgconvert vulkan probe: software "*|"imgconvert vulkan probe: unavailable "*) ;;
+            *) echo "unexpected Snap Vulkan probe output: $probe_out" >&2; exit 1 ;;
+          esac
+          if [ "$probe_rc" != "0" ] && [ "$probe_rc" != "71" ]; then
+            echo "unexpected Snap Vulkan probe exit code: $probe_rc" >&2
+            exit 1
+          fi
+          smoke_out="$(timeout 20s xvfb-run -a env \
             IMGCONVERT_PACKAGE_CONVERT_SMOKE=1 \
             IMGCONVERT_PACKAGE_CONVERT_SMOKE_FORMATS=jpeg,webp,png,avif \
-            WEBKIT_DISABLE_COMPOSITING_MODE=1 \
-            snap run imgconvert
-          code=$?
-          set -e
-          test "$code" = 0 || test "$code" = 124
+            IMGCONVERT_PACKAGE_CONVERT_SMOKE_DIR="$smoke_dir" \
+            snap run imgconvert)"
+          echo "$smoke_out"
+          printf '%s\n' "$smoke_out" | grep -Fq "imgconvert package conversion smoke passed: jpeg,webp,png,avif"
+          for ext in jpg webp png avif; do
+            test -s "$smoke_dir/smoke.$ext" || {
+              echo "Snap conversion smoke missing non-empty smoke.$ext" >&2
+              exit 1
+            }
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: imgconvert-snap-${{ inputs.tag }}-${{ matrix.arch }}

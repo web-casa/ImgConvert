@@ -392,6 +392,54 @@ function checkLinux() {
   if (!snapManifest.includes("--manifest-path apps/gpui/Cargo.toml")) {
     failures.push("Snap manifest must build apps/gpui");
   }
+  const desktopEntry = readText(path.join(repoRoot, "packaging", "linux", "ImgConvert.desktop"));
+  for (const marker of ["Name=ImgConvert", "Exec=imgconvert", "Comment[zh_CN]="]) {
+    if (!desktopEntry.includes(marker)) {
+      failures.push(`packaging/linux/ImgConvert.desktop missing marker: ${marker}`);
+    }
+  }
+  const shellCargo = readText(path.join(repoRoot, "apps", "gpui", "crates", "shell", "Cargo.toml"));
+  for (const marker of [
+    "[package.metadata.deb]",
+    "libvulkan1",
+    "libxkbcommon0",
+    "libxkbcommon-x11-0",
+    "libfontconfig1",
+    "libwayland-client0",
+    'recommends = "fonts-noto-cjk"',
+    "[package.metadata.generate-rpm]",
+    "vulkan-loader",
+  ]) {
+    if (!shellCargo.includes(marker)) {
+      failures.push(`apps/gpui/crates/shell/Cargo.toml missing Linux packaging marker: ${marker}`);
+    }
+  }
+  const vulkanProbe = readText(
+    path.join(repoRoot, "crates", "imgconvert-platform", "src", "vulkan_probe.rs"),
+  );
+  if (!vulkanProbe.includes("ash::Entry::load()")) {
+    failures.push(
+      "crates/imgconvert-platform/src/vulkan_probe.rs must dynamically load Vulkan via ash::Entry::load()",
+    );
+  }
+  const vulkanPreflight = readText(
+    path.join(repoRoot, "apps", "gpui", "crates", "shell", "src", "vulkan_preflight.rs"),
+  );
+  if (!vulkanPreflight.includes("VULKAN_UNAVAILABLE_EXIT_CODE: i32 = 71")) {
+    failures.push(
+      "apps/gpui/crates/shell/src/vulkan_preflight.rs must retain exit code 71 when Vulkan is unavailable",
+    );
+  }
+  for (const requiredFile of [
+    "scripts/linux-packaging-tools.mjs",
+    "scripts/package-linux-gpui.mjs",
+    "scripts/scrub-linux-appimage.mjs",
+    "scripts/release-linux-updater.mjs",
+  ]) {
+    if (!existsSync(path.join(repoRoot, requiredFile))) {
+      failures.push(`Linux packaging script is missing: ${requiredFile}`);
+    }
+  }
   const linuxCheckScript = readText(
     path.join(repoRoot, "scripts", "check-linux-bundle-artifacts.mjs"),
   );
@@ -400,6 +448,9 @@ function checkLinux() {
     !linuxCheckScript.includes("2.35")
   ) {
     failures.push("check-linux-bundle-artifacts.mjs must enforce GLIBC 2.35 baseline");
+  }
+  if (!linuxCheckScript.includes("isForbiddenAppImageLibrary")) {
+    failures.push("check-linux-bundle-artifacts.mjs must verify AppImage host-library scrubbing");
   }
 }
 

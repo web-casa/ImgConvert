@@ -33,3 +33,6 @@ pub use imgconvert_platform::{external_codecs, instance_lock, paths, settings, w
 
 #[cfg(feature = "clipboard")]
 pub use imgconvert_platform::clipboard;
+
+#[cfg(feature = "vulkan-probe")]
+pub use imgconvert_platform::vulkan_probe;

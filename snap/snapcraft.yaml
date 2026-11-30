@@ -60,6 +60,12 @@ parts:
       - libwayland-dev
       - libxcb1-dev
       - libx11-xcb-dev
+    stage-packages:
+      - libvulkan1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libfontconfig1
+      - libwayland-client0
     override-build: |
       set -eu
       # GNOME's SDK injects its libc through LD_LIBRARY_PATH. Build tools from

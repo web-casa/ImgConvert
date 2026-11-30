@@ -18,6 +18,12 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import {
+  expectedDebVersion,
+  expectedRpmVersion,
+  isForbiddenAppImageLibrary,
+} from "./linux-packaging-tools.mjs";
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const options = {
@@ -164,16 +170,37 @@ function inspectDeb(artifact) {
     return [`dpkg-deb failed for ${path.relative(repoRoot, artifact)}: ${fields.stderr}`];
   }
   const metadata = parseDebFields(fields.stdout);
-  if (metadata.Version !== packageJson.version) {
+  if (metadata.Package !== "imgconvert") {
     failures.push(
-      `deb version mismatch: expected ${packageJson.version}, got ${metadata.Version ?? "<missing>"}`,
+      `deb package name mismatch: expected imgconvert, got ${metadata.Package ?? "<missing>"}`,
+    );
+  }
+  const expectedDebVer = expectedDebVersion(packageJson.version);
+  if (metadata.Version !== expectedDebVer && metadata.Version !== packageJson.version) {
+    failures.push(
+      `deb version mismatch: expected ${expectedDebVer}, got ${metadata.Version ?? "<missing>"}`,
     );
   }
   const depends = metadata.Depends ?? "";
-  for (const dep of ["libwebkit2gtk-4.1-0", "libgtk-3-0"]) {
+  for (const dep of [
+    "libvulkan1",
+    "libxkbcommon0",
+    "libxkbcommon-x11-0",
+    "libfontconfig1",
+    "libwayland-client0",
+  ]) {
     if (!depends.includes(dep)) {
       failures.push(`deb missing dependency ${dep}`);
     }
+  }
+  for (const forbidden of ["libwebkit2gtk", "libgtk-3"]) {
+    if (depends.includes(forbidden)) {
+      failures.push(`deb must not retain legacy WebView dependency ${forbidden}`);
+    }
+  }
+  const recommends = metadata.Recommends ?? "";
+  if (!recommends.includes("fonts-noto-cjk")) {
+    failures.push("deb Recommends must include fonts-noto-cjk for CJK text coverage");
   }
 
   const tmp = mkdtempSync(path.join(os.tmpdir(), "imgconvert-deb-"));
@@ -207,6 +234,47 @@ function inspectRpm(artifact) {
   }
   const files = query.stdout.split(/\r?\n/).filter(Boolean);
   const failures = [];
+  const headerInfo = commandOutput("rpm", ["-qp", "--qf", "%{NAME}\n%{VERSION}\n", artifact]);
+  if (!headerInfo.ok) {
+    failures.push(`rpm metadata query failed: ${headerInfo.stderr}`);
+  } else {
+    const [rpmName, rpmVersion] = headerInfo.stdout.split(/\r?\n/);
+    const expectedRpmVer = expectedRpmVersion(packageJson.version);
+    if (rpmName !== "imgconvert") {
+      failures.push(
+        `rpm package name mismatch: expected imgconvert, got ${rpmName ?? "<missing>"}`,
+      );
+    }
+    if (rpmVersion !== expectedRpmVer && rpmVersion !== packageJson.version) {
+      failures.push(
+        `rpm version mismatch: expected ${expectedRpmVer}, got ${rpmVersion ?? "<missing>"}`,
+      );
+    }
+  }
+  const requires = commandOutput("rpm", ["-qpR", artifact]);
+  if (!requires.ok) {
+    failures.push(`rpm -qpR failed: ${requires.stderr}`);
+  } else {
+    const reqText = requires.stdout;
+    for (const [label, pattern] of [
+      ["vulkan-loader / libvulkan", /\bvulkan-loader\b|libvulkan\.so\.1/u],
+      ["libxkbcommon", /\blibxkbcommon\b|libxkbcommon\.so\.0/u],
+      ["libxkbcommon-x11", /\blibxkbcommon-x11\b|libxkbcommon-x11\.so\.0/u],
+      ["fontconfig", /\bfontconfig\b|libfontconfig\.so\.1/u],
+      ["libwayland-client", /\blibwayland-client\b|libwayland-client\.so\.0/u],
+    ]) {
+      if (!pattern.test(reqText)) {
+        failures.push(`rpm missing required runtime dependency: ${label}`);
+      }
+    }
+    if (/webkit2gtk|gtk3/iu.test(reqText)) {
+      failures.push("rpm must not retain legacy WebView/GTK dependencies");
+    }
+  }
+  const rpmRecommends = commandOutput("rpm", ["-qp", "--recommends", artifact]);
+  if (!rpmRecommends.ok || !/noto.*cjk/iu.test(rpmRecommends.stdout)) {
+    failures.push("rpm Recommends must include Noto CJK font coverage");
+  }
   if (!files.includes("/usr/bin/imgconvert")) {
     failures.push("rpm missing /usr/bin/imgconvert");
   }
@@ -340,7 +408,7 @@ function inspectAppImageContents(artifact) {
 
 function inspectExtractedAppImage(root) {
   const failures = inspectExtractedLinuxBundle(root, "AppImage");
-  for (const relative of ["AppRun", "AppRun.wrapped", path.join("usr", "bin", "imgconvert")]) {
+  for (const relative of ["AppRun", path.join("usr", "bin", "imgconvert")]) {
     const launcher = path.join(root, relative);
     if (!existsSync(launcher)) {
       failures.push(`AppImage missing launcher ${relative}`);
@@ -350,13 +418,14 @@ function inspectExtractedAppImage(root) {
       failures.push(`AppImage launcher ${relative} must be world-readable and executable`);
     }
   }
-  const deniedLibraries = ["libgcrypt.so.20"];
-  const libDir = path.join(root, "usr", "lib");
-  for (const library of deniedLibraries) {
-    if (existsSync(path.join(libDir, library))) {
-      failures.push(
-        `AppImage bundles ${library}; scrub it so Ubuntu/Debian use a matching system libgcrypt/libgpg-error pair`,
-      );
+  for (const libSubdir of [path.join("usr", "lib"), path.join("usr", "lib64")]) {
+    for (const file of collectFiles(path.join(root, libSubdir))) {
+      const base = path.basename(file);
+      if (isForbiddenAppImageLibrary(base)) {
+        failures.push(
+          `AppImage bundles forbidden host library ${path.relative(root, file)}; scrub host Vulkan/GL/EGL/Wayland/libc libraries`,
+        );
+      }
     }
   }
   for (const link of [".DirIcon", "ImgConvert.desktop", "imgconvert.png"]) {
@@ -469,6 +538,14 @@ function inspectLinuxExecutable(binary, source) {
     .map((line) => line.trim());
   if (missing.length > 0) {
     return [`${source} binary has unresolved runtime dependencies: ${missing.join("; ")}`];
+  }
+  if (path.basename(binary) === "imgconvert" && commandExists("readelf")) {
+    const dynamic = commandOutput("readelf", ["-d", binary]);
+    if (dynamic.ok && /\(NEEDED\).*libvulkan\.so/iu.test(dynamic.stdout)) {
+      return [
+        `${source} binary hard-links libvulkan.so; Vulkan must be loaded dynamically at runtime so hosts without Vulkan fail gracefully (exit 71)`,
+      ];
+    }
   }
   return [];
 }

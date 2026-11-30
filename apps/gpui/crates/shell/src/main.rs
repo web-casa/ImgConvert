@@ -8,7 +8,8 @@ use imgconvert_backend::instance_lock::{self, AcquireOutcome, InstanceInfo, Inst
 use imgconvert_backend::settings::Settings;
 use imgconvert_backend::{paths, write_journal};
 use imgconvert_gpui::{
-    init_app, init_blocked_app, open_blocked_window, open_main_window, probe_driver, window_state,
+    init_app, init_blocked_app, open_blocked_window, open_main_window, probe_driver,
+    vulkan_preflight, window_state,
 };
 use imgconvert_gpui_shared::i18n::Locale;
 use imgconvert_gpui_shared::{SettingsModel, perf_probe, services};
@@ -35,6 +36,8 @@ fn main() {
     if headless_smoke::maybe_run() {
         return;
     }
+
+    vulkan_preflight::run_or_exit();
 
     // Held for the whole run; the OS releases the lock when the process ends,
     // cleanly or not.

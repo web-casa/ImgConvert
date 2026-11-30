@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+[Desktop Entry]
+Type=Application
+Name=ImgConvert
+GenericName=Batch Image Converter
+GenericName[zh_CN]=批量图片转换器
+Comment=Local-first batch image converter
+Comment[zh_CN]=本地优先的批量图片转换工具
+Exec=imgconvert %F
+Icon=imgconvert
+Terminal=false
+Categories=Graphics;Photography;
+MimeType=image/jpeg;image/png;image/webp;image/avif;image/svg+xml;image/gif;image/bmp;application/pdf;
+StartupWMClass=ImgConvert

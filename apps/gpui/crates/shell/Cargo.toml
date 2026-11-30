@@ -21,7 +21,7 @@ updater = ["imgconvert-gpui-app-settings/updater"]
 [dependencies]
 gpui-kit.workspace = true
 imgconvert-core.workspace = true
-imgconvert-backend.workspace = true
+imgconvert-backend = { workspace = true, features = ["vulkan-probe"] }
 imgconvert-gpui-shared.workspace = true
 imgconvert-gpui-queue.workspace = true
 imgconvert-gpui-workflow.workspace = true
@@ -45,3 +45,53 @@ workspace = true
 name = "pixels_macos"
 path = "tests/pixels_macos.rs"
 harness = false
+
+[package.metadata.deb]
+name = "imgconvert"
+maintainer = "ImgConvert contributors <https://github.com/web-casa/ImgConvert/issues>"
+copyright = "2026, ImgConvert contributors"
+license-file = ["../../../../LICENSE", "0"]
+extended-description = "Local-first desktop app for batch image conversion and compression across JPEG, PNG, WebP, AVIF, SVG, static GIF, BMP, and PDF."
+depends = "$auto, libvulkan1, libxkbcommon0, libxkbcommon-x11-0, libfontconfig1, libwayland-client0"
+recommends = "fonts-noto-cjk"
+section = "graphics"
+priority = "optional"
+assets = [
+    ["target/release/imgconvert-gpui", "usr/bin/imgconvert", "755"],
+    ["../../../../packaging/linux/ImgConvert.desktop", "usr/share/applications/ImgConvert.desktop", "644"],
+    ["../../../../packaging/appimagehub/com.ivmm.imgconvert.metainfo.xml", "usr/share/metainfo/com.ivmm.imgconvert.metainfo.xml", "644"],
+    ["../../../../assets/brand/icons/32x32.png", "usr/share/icons/hicolor/32x32/apps/imgconvert.png", "644"],
+    ["../../../../assets/brand/icons/128x128.png", "usr/share/icons/hicolor/128x128/apps/imgconvert.png", "644"],
+    ["../../../../assets/brand/icons/128x128@2x.png", "usr/share/icons/hicolor/256x256/apps/imgconvert.png", "644"],
+    ["../../../../LICENSE", "usr/share/doc/imgconvert/LICENSE", "644"],
+    ["../../../../NOTICE", "usr/share/doc/imgconvert/NOTICE", "644"],
+    ["../../THIRD_PARTY_LICENSES.md", "usr/share/doc/imgconvert/THIRD_PARTY_LICENSES.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "imgconvert"
+license = "Apache-2.0"
+summary = "Local-first batch image converter"
+url = "https://imgconvert.web.casa/"
+auto-req = "no"
+assets = [
+    { source = "target/release/imgconvert-gpui", dest = "/usr/bin/imgconvert", mode = "0755" },
+    { source = "../../packaging/linux/ImgConvert.desktop", dest = "/usr/share/applications/ImgConvert.desktop", mode = "0644" },
+    { source = "../../packaging/appimagehub/com.ivmm.imgconvert.metainfo.xml", dest = "/usr/share/metainfo/com.ivmm.imgconvert.metainfo.xml", mode = "0644" },
+    { source = "../../assets/brand/icons/32x32.png", dest = "/usr/share/icons/hicolor/32x32/apps/imgconvert.png", mode = "0644" },
+    { source = "../../assets/brand/icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/imgconvert.png", mode = "0644" },
+    { source = "../../assets/brand/icons/128x128@2x.png", dest = "/usr/share/icons/hicolor/256x256/apps/imgconvert.png", mode = "0644" },
+    { source = "../../LICENSE", dest = "/usr/share/doc/imgconvert/LICENSE", mode = "0644", doc = true },
+    { source = "../../NOTICE", dest = "/usr/share/doc/imgconvert/NOTICE", mode = "0644", doc = true },
+    { source = "THIRD_PARTY_LICENSES.md", dest = "/usr/share/doc/imgconvert/THIRD_PARTY_LICENSES.md", mode = "0644", doc = true },
+]
+
+[package.metadata.generate-rpm.requires]
+vulkan-loader = "*"
+libxkbcommon = "*"
+libxkbcommon-x11 = "*"
+fontconfig = "*"
+libwayland-client = "*"
+
+[package.metadata.generate-rpm.recommends]
+google-noto-sans-cjk-fonts = "*"

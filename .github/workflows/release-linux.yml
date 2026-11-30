@@ -1,8 +1,5 @@
 name: Linux Release
 
-# Legacy Tauri Linux packaging was removed in Route 1 Batch 1A.
-# GPUI deb/rpm/AppImage packaging will be wired in Batch 4 on this Ubuntu 22.04 baseline.
-
 on:
   push:
     tags: ["v*"]
@@ -44,6 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Verify pushed release tag and source version
         if: ${{ github.event_name == 'push' }}
         env:
@@ -92,11 +90,20 @@ jobs:
             expected="aarch64-unknown-linux-gnu"
           fi
           rustup target list --installed | grep -Fx "$expected"
-      - name: Gate until GPUI Linux packaging lands in Batch 4
+      - name: Install pinned Linux packagers
         run: |
-          echo "GPUI Linux deb/rpm/AppImage packaging is scheduled for Route 1 Batch 4; refusing to publish incomplete packages." >&2
-          exit 1
-      - name: Docker install smoke placeholder (Batch 4)
+          cargo +1.96.0 install cargo-deb --version 3.8.0 --locked
+          cargo +1.96.0 install cargo-generate-rpm --version 0.21.1 --locked
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run toolchain:check:linux:all
+      - run: pnpm run release:platform:check
+      - name: Build GPUI Linux packages (.deb, .rpm, AppImage)
+        run: pnpm run release:linux
+      - name: Verify Linux bundle metadata, GLIBC 2.35 baseline, and dynamic Vulkan loading
+        run: pnpm run release:linux:verify
+      - name: Generate Linux release checksums
+        run: pnpm run release:linux:checksums
+      - name: Docker install, Vulkan probe, and conversion smoke matrix
         if: github.event_name != 'workflow_dispatch' || inputs.docker_smoke
         run: pnpm run release:linux:smoke:docker
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

@@ -141,37 +141,8 @@ pub fn validate_on_host(manifest: &Value) -> Result<(), UpdatePolicyError> {
     validate(manifest, os, &host, hardware_vulkan_13())
 }
 
-#[cfg(not(target_os = "linux"))]
 fn hardware_vulkan_13() -> bool {
-    true
-}
-
-#[cfg(target_os = "linux")]
-fn hardware_vulkan_13() -> bool {
-    // SAFETY: all Vulkan objects are used synchronously while their loader
-    // remains alive; the instance is destroyed on every post-creation path.
-    unsafe {
-        let Ok(entry) = ash::Entry::load() else {
-            return false;
-        };
-        let info = ash::vk::InstanceCreateInfo::default();
-        let Ok(instance) = entry.create_instance(&info, None) else {
-            return false;
-        };
-        let supported = instance.enumerate_physical_devices().is_ok_and(|devices| {
-            devices.iter().any(|device| {
-                let properties = instance.get_physical_device_properties(*device);
-                matches!(
-                    properties.device_type,
-                    ash::vk::PhysicalDeviceType::DISCRETE_GPU
-                        | ash::vk::PhysicalDeviceType::INTEGRATED_GPU
-                        | ash::vk::PhysicalDeviceType::VIRTUAL_GPU
-                ) && properties.api_version >= ash::vk::API_VERSION_1_3
-            })
-        });
-        instance.destroy_instance(None);
-        supported
-    }
+    crate::vulkan_probe::has_hardware_vulkan_13()
 }
 
 #[cfg(test)]
