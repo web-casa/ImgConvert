@@ -21,11 +21,12 @@ const toolModule2 = await import("../scripts/refresh-github-release-checksums.mj
 const { refreshGithubReleaseChecksums, verifyGithubReleaseChecksums } = toolModule2;
 // @ts-expect-error -- Production release tools are plain ESM.
 const toolModule3 = await import("../scripts/github-release-client.mjs");
-const { releaseSnapshot, verifyUnchangedRelease, verifyRemoteTag } = toolModule3;
+const { releaseSnapshot, resolveDraftRelease, verifyUnchangedRelease, verifyRemoteTag } =
+  toolModule3;
 
-function buildStableReleaseApi(remoteDir: string) {
-  return () => ({
-    id: 1,
+function buildStableReleaseApi(remoteDir: string, releaseId = 42) {
+  const buildRelease = () => ({
+    id: releaseId,
     tag_name: "v1.2.3",
     draft: true,
     body: "release notes",
@@ -40,6 +41,18 @@ function buildStableReleaseApi(remoteDir: string) {
       };
     }),
   });
+  return (endpoint: string) => {
+    if (endpoint.includes("/releases/tags/")) {
+      throw new Error(`draft lookup must never use /releases/tags/: ${endpoint}`);
+    }
+    if (endpoint.includes("/releases?per_page=100&page=")) {
+      return endpoint.endsWith("page=1") ? [buildRelease()] : [];
+    }
+    if (endpoint.endsWith(`/releases/${releaseId}`)) {
+      return buildRelease();
+    }
+    throw new Error(`unexpected API endpoint: ${endpoint}`);
+  };
 }
 
 function downloadFromRemote(remoteDir: string, args: string[]) {
@@ -53,6 +66,24 @@ function downloadFromRemote(remoteDir: string, args: string[]) {
 }
 
 describe("append-only release checksum continuity", () => {
+  it("resolves drafts by numeric release ID and rejects missing, published, or duplicate drafts", () => {
+    const repository = "web-casa/ImgConvert";
+    const draft = { id: 99, tag_name: "v1.2.3", draft: true, body: "", assets: [] };
+    expect(resolveDraftRelease(repository, "v1.2.3", () => [draft])).toEqual({
+      release: draft,
+      endpoint: "repos/web-casa/ImgConvert/releases/99",
+    });
+    expect(() => resolveDraftRelease(repository, "v1.2.3", () => [])).toThrow(
+      /Draft release not found/,
+    );
+    expect(() =>
+      resolveDraftRelease(repository, "v1.2.3", () => [{ ...draft, draft: false }]),
+    ).toThrow(/remain a draft/);
+    expect(() =>
+      resolveDraftRelease(repository, "v1.2.3", () => [draft, { ...draft, id: 100 }]),
+    ).toThrow(/Multiple releases found/);
+  });
+
   it("resolves annotated remote tags and rejects a moved tag before publication", () => {
     const repository = "web-casa/ImgConvert";
     const sourceSha = "a".repeat(40);
@@ -117,6 +148,7 @@ describe("append-only release checksum continuity", () => {
         await expect(operation).resolves.toMatchObject({
           attempts: 1,
           files: ["new.zip", "old.dmg"],
+          resumed: [],
         });
         await expect(verifyGithubReleaseChecksums(remote)).resolves.toMatchObject({
           files: ["new.zip", "old.dmg"],
@@ -127,6 +159,118 @@ describe("append-only release checksum continuity", () => {
         expect(uploads.some((args) => args.includes("--clobber"))).toBe(false);
         if (mode === "corrupt-before") expect(uploads).toHaveLength(0);
       }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("resumes an interrupted partial append after verifying prior and retained bytes", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "imgconvert-append-resume-"));
+    try {
+      const remote = path.join(root, "remote");
+      const staged = path.join(root, "staged");
+      mkdirSync(remote);
+      mkdirSync(staged);
+      writeFileSync(path.join(remote, "old.dmg"), "previously verified DMG");
+      await refreshGithubReleaseChecksums(remote);
+
+      // Simulate an interrupted prior attempt that uploaded part1.deb before SHA256SUMS refreshed.
+      writeFileSync(path.join(staged, "part1.deb"), "verified part 1");
+      writeFileSync(path.join(staged, "part2.rpm"), "verified part 2");
+      writeFileSync(path.join(remote, "part1.deb"), "verified part 1");
+
+      const uploads: string[][] = [];
+      const stableApi = buildStableReleaseApi(remote);
+      const execute = (command: string, args: string[]) => {
+        expect(command).toBe("gh");
+        if (args[1] === "download") {
+          downloadFromRemote(remote, args);
+        } else if (args[1] === "upload") {
+          uploads.push(args);
+          for (const file of args
+            .slice(3, args.indexOf("--repo"))
+            .filter((arg) => arg !== "--clobber"))
+            copyFileSync(file, path.join(remote, path.basename(file)));
+        } else throw new Error("unexpected command");
+        return "";
+      };
+
+      const result = await appendGithubReleaseAssets({
+        assetsDir: staged,
+        releaseTag: "v1.2.3",
+        repository: "web-casa/ImgConvert",
+        api: stableApi,
+        execute,
+      });
+
+      expect(result).toEqual({
+        attempts: 1,
+        files: ["old.dmg", "part1.deb", "part2.rpm"],
+        resumed: ["part1.deb"],
+      });
+      // First upload only uploads missing part2.rpm; second upload refreshes SHA256SUMS.
+      expect(uploads).toHaveLength(2);
+      expect(uploads[0].some((arg) => arg.endsWith("part1.deb"))).toBe(false);
+      expect(uploads[0].some((arg) => arg.endsWith("part2.rpm"))).toBe(true);
+      await expect(verifyGithubReleaseChecksums(remote)).resolves.toMatchObject({
+        files: ["old.dmg", "part1.deb", "part2.rpm"],
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects mismatched retained partial bytes and already-committed asset collisions", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "imgconvert-append-resume-reject-"));
+    try {
+      const remote = path.join(root, "remote");
+      const staged = path.join(root, "staged");
+      mkdirSync(remote);
+      mkdirSync(staged);
+      writeFileSync(path.join(remote, "old.dmg"), "previously verified DMG");
+      await refreshGithubReleaseChecksums(remote);
+
+      // Retained partial file has different bytes -> fail closed before uploading.
+      writeFileSync(path.join(staged, "part1.deb"), "verified part 1");
+      writeFileSync(path.join(remote, "part1.deb"), "corrupted partial bytes");
+
+      let uploadCalls = 0;
+      const stableApi = buildStableReleaseApi(remote);
+      const execute = (command: string, args: string[]) => {
+        expect(command).toBe("gh");
+        if (args[1] === "download") {
+          downloadFromRemote(remote, args);
+        } else if (args[1] === "upload") {
+          uploadCalls += 1;
+        }
+        return "";
+      };
+
+      await expect(
+        appendGithubReleaseAssets({
+          assetsDir: staged,
+          releaseTag: "v1.2.3",
+          repository: "web-casa/ImgConvert",
+          api: stableApi,
+          execute,
+        }),
+      ).rejects.toThrow(/Retained partial release asset bytes mismatch/);
+      expect(uploadCalls).toBe(0);
+
+      // Already-committed collision (listed in old SHA256SUMS) -> fail closed.
+      rmSync(path.join(remote, "part1.deb"));
+      rmSync(path.join(staged, "part1.deb"));
+      writeFileSync(path.join(staged, "old.dmg"), "previously verified DMG");
+      await expect(
+        appendGithubReleaseAssets({
+          assetsDir: staged,
+          releaseTag: "v1.2.3",
+          repository: "web-casa/ImgConvert",
+          api: stableApi,
+          execute,
+        }),
+      ).rejects.toThrow(/already committed old\.dmg/);
+      expect(uploadCalls).toBe(0);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -176,6 +320,7 @@ describe("append-only release checksum continuity", () => {
       expect(result).toEqual({
         attempts: 2,
         files: ["concurrent.deb", "new.zip", "old.dmg"],
+        resumed: [],
       });
       expect(clobberCount).toBe(2);
       await expect(verifyGithubReleaseChecksums(remote)).resolves.toMatchObject({

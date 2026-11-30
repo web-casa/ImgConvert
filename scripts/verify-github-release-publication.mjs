@@ -7,7 +7,7 @@ import {
   parseArguments,
   releaseRepository,
   releaseSnapshot,
-  requireDraft,
+  resolveDraftRelease,
   run,
   validateReleaseTag,
   verifyRemoteTag,
@@ -29,9 +29,7 @@ export async function verifyPublication({
 }) {
   validateReleaseTag(releaseTag);
   verifyRemoteTag(repository, releaseTag, sourceSha, api);
-  const endpoint = `repos/${repository}/releases/tags/${encodeURIComponent(releaseTag)}`;
-  const release = api(endpoint);
-  requireDraft(release, releaseTag);
+  const { release, endpoint } = resolveDraftRelease(repository, releaseTag, api);
   const snapshot = { ...releaseSnapshot(release), sourceSha };
   mkdirSync(assetsDir); // A fresh directory prevents stale files from satisfying requirements.
   execute("gh", ["release", "download", releaseTag, "--repo", repository, "--dir", assetsDir]);
@@ -54,6 +52,22 @@ export async function verifyPublication({
   console.log("Complete release bytes and trusted Actions evidence verified");
 }
 
+export function verifySnapshotUnchanged({
+  releaseTag,
+  snapshotPath,
+  repository = releaseRepository(),
+  api = githubApi,
+}) {
+  const validTag = validateReleaseTag(releaseTag);
+  const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
+  if (snapshot.tag !== validTag) throw new Error("snapshot tag mismatch");
+  if (!Number.isSafeInteger(snapshot.id) || snapshot.id <= 0) {
+    throw new Error("snapshot is missing a valid release ID");
+  }
+  verifyRemoteTag(repository, validTag, snapshot.sourceSha, api);
+  verifyUnchangedRelease(snapshot, api(`repos/${repository}/releases/${snapshot.id}`));
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const args = parseArguments(process.argv.slice(2), [
@@ -66,13 +80,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     ]);
     const releaseTag = validateReleaseTag(args["release-tag"]);
     if (args["check-snapshot"]) {
-      const snapshot = JSON.parse(readFileSync(args["check-snapshot"], "utf8"));
-      if (snapshot.tag !== releaseTag) throw new Error("snapshot tag mismatch");
-      verifyRemoteTag(releaseRepository(), releaseTag, snapshot.sourceSha);
-      verifyUnchangedRelease(
-        snapshot,
-        githubApi(`repos/${releaseRepository()}/releases/tags/${encodeURIComponent(releaseTag)}`),
-      );
+      verifySnapshotUnchanged({
+        releaseTag,
+        snapshotPath: args["check-snapshot"],
+      });
     } else {
       await verifyPublication({
         assetsDir: args["assets-dir"],

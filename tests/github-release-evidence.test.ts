@@ -23,7 +23,7 @@ const toolModule2 = await import("../scripts/github-release-evidence.mjs");
 const { createReleaseEvidence, evidenceArtifactName, verifyReleaseEvidence } = toolModule2;
 // @ts-expect-error -- Production release tools are plain ESM for dependency-free runners.
 const toolModule3 = await import("../scripts/verify-github-release-publication.mjs");
-const { verifyPublication } = toolModule3;
+const { verifyPublication, verifySnapshotUnchanged } = toolModule3;
 // @ts-expect-error -- Production release tools are plain ESM for dependency-free runners.
 const toolModule4 = await import("../scripts/refresh-github-release-checksums.mjs");
 const { refreshGithubReleaseChecksums } = toolModule4;
@@ -134,25 +134,30 @@ describe("release evidence from trusted Actions runs", () => {
           "replacement",
         );
       await refreshGithubReleaseChecksums(test.options.assetsDir);
+      const buildRelease = () => ({
+        id: 42,
+        tag_name: "v1.2.3",
+        draft: true,
+        body: "Windows installers are unsigned and may trigger SmartScreen.",
+        assets: readdirSync(test.options.assetsDir).map((name, index) => ({
+          id: index + 1,
+          name,
+          size: statSync(path.join(test.options.assetsDir, name)).size,
+          updated_at: "2026-09-05",
+        })),
+      });
       const api = (endpoint: string) => {
+        if (endpoint.includes("/releases/tags/")) {
+          throw new Error(`draft lookup must never use /releases/tags/: ${endpoint}`);
+        }
         if (endpoint.includes("/git/ref/"))
           return {
             ref: "refs/tags/v1.2.3",
             object: { type: "commit", sha: test.options.sourceSha },
           };
-        if (endpoint.includes("/releases/tags/"))
-          return {
-            id: 1,
-            tag_name: "v1.2.3",
-            draft: true,
-            body: "Windows installers are unsigned and may trigger SmartScreen.",
-            assets: readdirSync(test.options.assetsDir).map((name, index) => ({
-              id: index + 1,
-              name,
-              size: statSync(path.join(test.options.assetsDir, name)).size,
-              updated_at: "2026-09-05",
-            })),
-          };
+        if (endpoint.includes("/releases?per_page=100&page="))
+          return endpoint.endsWith("page=1") ? [buildRelease()] : [];
+        if (endpoint.endsWith("/releases/42")) return buildRelease();
         return test.api(endpoint);
       };
       const execute = (command: string, args: string[]) => {
@@ -179,8 +184,17 @@ describe("release evidence from trusted Actions runs", () => {
       } else {
         await expect(result).resolves.toBeUndefined();
         const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
+        expect(snapshot.id).toBe(42);
         expect(snapshot.assets).toHaveLength(27);
         expect(snapshot.sourceSha).toBe(test.options.sourceSha);
+        expect(() =>
+          verifySnapshotUnchanged({
+            releaseTag: test.options.releaseTag,
+            snapshotPath,
+            repository: test.options.repository,
+            api,
+          }),
+        ).not.toThrow();
       }
     },
   );
@@ -191,6 +205,32 @@ describe("release evidence from trusted Actions runs", () => {
       verifyReleaseEvidence({ ...test.options, api: test.api, execute: test.execute }),
     ).resolves.toBeUndefined();
   });
+
+  it.each(["@main", "@refs/heads/main", `@${"b".repeat(40)}`])(
+    "accepts documented ref-qualified Actions run paths (%s) and rejects untrusted ref suffixes",
+    async (suffix) => {
+      const test = await fixture();
+      const qualifiedApi = (endpoint: string) => {
+        const response = test.api(endpoint);
+        return /\/runs\/\d+$/u.test(endpoint)
+          ? { ...response, path: `${response.path}${suffix}` }
+          : response;
+      };
+      await expect(
+        verifyReleaseEvidence({ ...test.options, api: qualifiedApi, execute: test.execute }),
+      ).resolves.toBeUndefined();
+
+      const untrustedRefApi = (endpoint: string) => {
+        const response = test.api(endpoint);
+        return /\/runs\/\d+$/u.test(endpoint)
+          ? { ...response, path: `${response.path}@untrusted-branch` }
+          : response;
+      };
+      await expect(
+        verifyReleaseEvidence({ ...test.options, api: untrustedRefApi, execute: test.execute }),
+      ).rejects.toThrow(/untrusted or unsuccessful/);
+    },
+  );
 
   it("rejects a replaced DMG even if the release checksum is regenerated", async () => {
     const test = await fixture();

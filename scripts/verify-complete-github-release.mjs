@@ -143,13 +143,29 @@ export function verifyCompleteGithubRelease({
     throw new Error(`release notes do not exist: ${notesPath}`);
   }
   const notes = readFileSync(notesPath, "utf8");
-  if (!/SmartScreen/iu.test(notes) || !/(unsigned|未签名)/iu.test(notes)) {
+  if (!hasVisibleWindowsSmartScreenWarning(notes)) {
     throw new Error(
       "release notes must visibly warn that Windows installers are unsigned and may trigger SmartScreen",
     );
   }
 
   return { assets, releaseTag };
+}
+
+function hasVisibleWindowsSmartScreenWarning(notes) {
+  // Strip HTML/Markdown comments so hidden text cannot satisfy the user-facing
+  // SmartScreen risk disclosure required by AGENTS.md.
+  const visible = notes.replace(/<!--[\s\S]*?-->/gu, "");
+  const paragraphs = visible
+    .split(/\r?\n[ \t]*\r?\n/u)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+  return paragraphs.some(
+    (paragraph) =>
+      /\bWindows\b/iu.test(paragraph) &&
+      /(?:\bunsigned\b|未签名)/iu.test(paragraph) &&
+      /\bSmartScreen\b/iu.test(paragraph),
+  );
 }
 
 function printHelp() {

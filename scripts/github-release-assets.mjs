@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { windowsReleaseAssetNames } from "./windows-release-assets.mjs";
 
 export const releaseEvidenceWorkflows = Object.freeze({
@@ -9,6 +11,17 @@ export const releaseEvidenceWorkflows = Object.freeze({
   extensions: "browser-extension-release-assets-finalize.yml",
   updater: "release-updater.yml",
 });
+
+export function missingReleaseEvidenceWorkflows(repoRoot) {
+  const missing = [];
+  for (const [group, workflow] of Object.entries(releaseEvidenceWorkflows)) {
+    const workflowPath = path.join(repoRoot, ".github", "workflows", workflow);
+    if (!existsSync(workflowPath)) {
+      missing.push({ group, workflow });
+    }
+  }
+  return missing;
+}
 
 export function releaseEvidenceName(group) {
   if (!Object.hasOwn(releaseEvidenceWorkflows, group))

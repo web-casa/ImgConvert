@@ -36,7 +36,7 @@ env:
 jobs:
   finalize:
     name: Check and finalize macOS notarization
-    runs-on: macos-15
+    runs-on: ${{ inputs.architecture == 'x64' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 15
     steps:
       - name: Validate source workflow run
@@ -248,7 +248,7 @@ jobs:
           fi
           echo "IMGCONVERT_MACOS_DMG=$canonical_dmg" >> "$GITHUB_ENV"
 
-      - name: Verify finalized DMG and stage release asset
+      - name: Verify finalized DMG, install smoke, and stage release asset
         if: ${{ success() && steps.notarization.outputs.notarization_status == 'Accepted' && steps.notarization.outputs.publish_release == 'true' }}
         env:
           DMG_ARCHITECTURE: ${{ inputs.architecture }}
@@ -261,7 +261,8 @@ jobs:
             --artifact="$IMGCONVERT_MACOS_DMG" \
             --require-signed \
             --require-notarized \
-            --expected-architectures="$DMG_ARCHITECTURE"
+            --expected-architectures="$DMG_ARCHITECTURE" \
+            --install-smoke
           mkdir -p macos-release-assets
           cp -- "$IMGCONVERT_MACOS_DMG" macos-release-assets/
 

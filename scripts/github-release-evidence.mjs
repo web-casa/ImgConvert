@@ -74,6 +74,19 @@ export async function createReleaseEvidence({
   return { name, evidence };
 }
 
+export function isExpectedRunWorkflowPath(runPath, expectedPath, defaultBranch, workflowSha) {
+  if (typeof runPath !== "string") return false;
+  if (runPath === expectedPath) return true;
+  const prefix = `${expectedPath}@`;
+  if (!runPath.startsWith(prefix)) return false;
+  const refSuffix = runPath.slice(prefix.length);
+  return (
+    refSuffix === defaultBranch ||
+    refSuffix === `refs/heads/${defaultBranch}` ||
+    refSuffix === workflowSha
+  );
+}
+
 export function validateEvidenceRun(evidence, runInfo, workflow, defaultBranch) {
   const expectedPath = `.github/workflows/${releaseEvidenceWorkflows[evidence.group]}`;
   if (
@@ -87,7 +100,7 @@ export function validateEvidenceRun(evidence, runInfo, workflow, defaultBranch) 
     runInfo.repository?.full_name !== evidence.repository ||
     runInfo.head_sha !== evidence.workflowSha ||
     workflow.path !== expectedPath ||
-    runInfo.path !== expectedPath ||
+    !isExpectedRunWorkflowPath(runInfo.path, expectedPath, defaultBranch, evidence.workflowSha) ||
     workflow.id !== runInfo.workflow_id
   )
     throw new Error(`untrusted or unsuccessful evidence workflow for ${evidence.group}`);

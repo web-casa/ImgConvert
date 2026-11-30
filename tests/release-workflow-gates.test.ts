@@ -8,6 +8,9 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error -- Production release tools are plain ESM.
 const windowsAssetsModule = await import("../scripts/windows-release-assets.mjs");
 const { windowsReleaseLanguages } = windowsAssetsModule;
+// @ts-expect-error -- Production release tools are plain ESM.
+const releaseAssetsModule = await import("../scripts/github-release-assets.mjs");
+const { missingReleaseEvidenceWorkflows, releaseEvidenceWorkflows } = releaseAssetsModule;
 
 function readWorkflow(fileName: string): string {
   return readFileSync(path.join(".github", "workflows", fileName), "utf8");
@@ -89,8 +92,13 @@ describe("release workflow gates", () => {
       expect(steps[upload]).toContain("retention-days: 90");
       expect(steps[append]).not.toContain("always()");
       if (fileName === "macos-notarization-finalize.yml") {
-        const dmgVerify = steps.findIndex((step) =>
-          step.includes("scripts/check-macos-bundle-artifacts.mjs"),
+        expect(workflow).toContain(
+          "runs-on: ${{ inputs.architecture == 'x64' && 'macos-15-intel' || 'macos-15' }}",
+        );
+        const dmgVerify = steps.findIndex(
+          (step) =>
+            step.includes("scripts/check-macos-bundle-artifacts.mjs") &&
+            step.includes("--install-smoke"),
         );
         expect(dmgVerify).toBeGreaterThan(0);
         expect(dmgVerify).toBeLessThan(record);
@@ -99,10 +107,11 @@ describe("release workflow gates", () => {
     },
   );
 
-  it("keeps release-updater.yml draft-only, GPUI latest-v2.json, and evidence-backed", () => {
+  it("keeps release-updater.yml draft-only, GPUI latest-v2.json, build-commit bound, and evidence-backed", () => {
     const workflow = readWorkflow("release-updater.yml");
     expect(workflow).toContain("github-release-assets-${{ inputs.tag }}");
     expect(workflow).toContain("latest-v2.json");
+    expect(workflow).toContain("source_sha: ${{ steps.verify_tag.outputs.source_sha }}");
     expect(workflow).not.toContain("draft_release");
     expect(workflow).not.toContain("softprops/action-gh-release");
     expect(workflow).not.toContain("--draft=false");
@@ -110,7 +119,10 @@ describe("release workflow gates", () => {
 
     const publishJobIndex = workflow.indexOf("\n  publish-release:\n");
     expect(publishJobIndex).toBeGreaterThan(-1);
-    const publishSteps = splitWorkflowSteps(workflow.slice(publishJobIndex));
+    const publishJob = workflow.slice(publishJobIndex);
+    expect(publishJob).toContain("ref: ${{ needs.linux-updater.outputs.source_sha }}");
+    expect(publishJob).toContain("verifyRemoteTag");
+    const publishSteps = splitWorkflowSteps(publishJob);
     const record = publishSteps.findIndex((step) =>
       step.includes("scripts/github-release-evidence.mjs"),
     );
@@ -130,7 +142,7 @@ describe("release workflow gates", () => {
     );
   });
 
-  it("keeps evidence verification, dry-run default, and final snapshot check in the only publisher", () => {
+  it("keeps evidence verification, producer preflight, dry-run default, and final snapshot check in the only publisher", () => {
     const workflow = readWorkflow("github-release-publish.yml");
     expect(workflow).toContain("actions: read");
     expect(workflow).toContain("contents: write");
@@ -138,6 +150,23 @@ describe("release workflow gates", () => {
     expect(workflow).toContain("cancel-in-progress: false");
     expect(workflow).toMatch(/dry_run:\s*\n[\s\S]*?default:\s*true\b/u);
     expect(workflow).toContain("browser-extension/package.json");
+    expect(workflow).toContain("missingReleaseEvidenceWorkflows");
+
+    const completeRepo = mkdtempSync(path.join(tmpdir(), "imgconvert-producers-complete-"));
+    try {
+      mkdirSync(path.join(completeRepo, ".github", "workflows"), { recursive: true });
+      for (const workflowFile of Object.values(releaseEvidenceWorkflows) as string[]) {
+        writeFileSync(path.join(completeRepo, ".github", "workflows", workflowFile), "name: ok\n");
+      }
+      expect(missingReleaseEvidenceWorkflows(completeRepo)).toEqual([]);
+    } finally {
+      rmSync(completeRepo, { recursive: true, force: true });
+    }
+    // Rollout blockers stay explicitly surfaced until Batch 4.2 (windows) and Batch 5C (extensions) land.
+    expect(missingReleaseEvidenceWorkflows(".")).toEqual([
+      { group: "windows", workflow: "windows-release-assets-finalize.yml" },
+      { group: "extensions", workflow: "browser-extension-release-assets-finalize.yml" },
+    ]);
 
     const steps = splitWorkflowSteps(workflow);
     const verify = steps.find((step) => step.includes("Download and verify complete candidate"));

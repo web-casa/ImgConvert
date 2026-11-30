@@ -215,6 +215,8 @@ function checkGithubReleaseGateGuardrails() {
   }
   const appendScript = readText(path.join(repoRoot, "scripts", "append-github-release-assets.mjs"));
   for (const marker of [
+    "resolveDraftRelease",
+    "inspectExistingDraftState",
     "verifyChecksumManifestEntries",
     "maxChecksumRetries",
     "assertPreservedAssets",
@@ -223,6 +225,28 @@ function checkGithubReleaseGateGuardrails() {
     if (!appendScript.includes(marker)) {
       failures.push(`scripts/append-github-release-assets.mjs missing hardening marker: ${marker}`);
     }
+  }
+  const publishVerifier = readText(
+    path.join(repoRoot, "scripts", "verify-github-release-publication.mjs"),
+  );
+  if (!publishVerifier.includes("resolveDraftRelease")) {
+    failures.push(
+      "scripts/verify-github-release-publication.mjs must resolve drafts via resolveDraftRelease",
+    );
+  }
+  for (const [label, scriptText] of [
+    ["scripts/append-github-release-assets.mjs", appendScript],
+    ["scripts/verify-github-release-publication.mjs", publishVerifier],
+  ]) {
+    if (scriptText.includes("/releases/tags/")) {
+      failures.push(`${label} must not query /releases/tags/ for draft releases`);
+    }
+  }
+  const evidenceScript = readText(path.join(repoRoot, "scripts", "github-release-evidence.mjs"));
+  if (!evidenceScript.includes("isExpectedRunWorkflowPath")) {
+    failures.push(
+      "scripts/github-release-evidence.mjs must validate ref-qualified Actions workflow paths",
+    );
   }
 }
 

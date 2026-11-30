@@ -35,6 +35,8 @@ jobs:
     name: Linux AppImage Updater
     runs-on: ubuntu-22.04
     timeout-minutes: 120
+    outputs:
+      source_sha: ${{ steps.verify_tag.outputs.source_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -42,6 +44,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Verify release tag and source version
+        id: verify_tag
         env:
           IMGCONVERT_RELEASE_TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
@@ -53,6 +56,13 @@ jobs:
             exit 1
           }
           node scripts/verify-release-tag.mjs --tag="$IMGCONVERT_RELEASE_TAG"
+          source_sha="$(git rev-parse HEAD)"
+          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "invalid resolved tag SHA"; exit 1; }
+          test "$source_sha" = "$(git rev-parse "$IMGCONVERT_RELEASE_TAG^{commit}")" || {
+            echo "checked-out commit does not match $IMGCONVERT_RELEASE_TAG"
+            exit 1
+          }
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
       - run: |
           scripts/ci-install-apt-packages.sh \
             build-essential \
@@ -148,7 +158,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ needs.linux-updater.outputs.source_sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -273,18 +283,24 @@ jobs:
             -- --bundle-root="$verifier_dir"
       - name: Record final updater release evidence
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
+          SOURCE_SHA: ${{ needs.linux-updater.outputs.source_sha }}
         shell: bash
         run: |
           set -euo pipefail
           rm release-publish-assets/updater-artifact.txt release-publish-assets/SHA256SUMS
           test -s release-publish-assets/latest-v2.json
-          source_sha="$(git rev-parse HEAD)"
-          test "$source_sha" = "$(git rev-parse "$RELEASE_TAG^{commit}")" || {
-            echo "checked-out commit does not match $RELEASE_TAG" >&2
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "invalid build job source SHA" >&2; exit 1; }
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA" || {
+            echo "checked-out commit does not match build job source SHA" >&2
             exit 1
           }
-          extension_version="$(git show "$RELEASE_TAG:browser-extension/package.json" | jq -er '.version | strings')" || {
+          node --input-type=module -e '
+            import { releaseRepository, verifyRemoteTag } from "./scripts/github-release-client.mjs";
+            verifyRemoteTag(releaseRepository(), process.env.RELEASE_TAG, process.env.SOURCE_SHA);
+          '
+          extension_version="$(git show "$SOURCE_SHA:browser-extension/package.json" | jq -er '.version | strings')" || {
             echo "missing browser-extension/package.json on $RELEASE_TAG; refusing to create incomplete GitHub Release draft" >&2
             exit 1
           }
@@ -292,7 +308,7 @@ jobs:
             --group=updater \
             --assets-dir=release-publish-assets \
             --release-tag="$RELEASE_TAG" \
-            --source-sha="$source_sha" \
+            --source-sha="$SOURCE_SHA" \
             --extension-version="$extension_version" \
             --output-dir=release-evidence
           cp release-evidence/release-evidence-updater.json release-publish-assets/
@@ -310,10 +326,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
+          SOURCE_SHA: ${{ needs.linux-updater.outputs.source_sha }}
           PRERELEASE: ${{ inputs.prerelease }}
         shell: bash
         run: |
           set -euo pipefail
+          node --input-type=module -e '
+            import { releaseRepository, verifyRemoteTag } from "./scripts/github-release-client.mjs";
+            verifyRemoteTag(releaseRepository(), process.env.RELEASE_TAG, process.env.SOURCE_SHA);
+          '
           # Creation fails if the tag already has a Release. Never overwrite or
           # rehash existing assets when rerunning the initial producer.
           flags=()

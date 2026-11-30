@@ -37,6 +37,22 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Verify required evidence producer workflows exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+            import { missingReleaseEvidenceWorkflows } from "./scripts/github-release-assets.mjs";
+            const missing = missingReleaseEvidenceWorkflows(".");
+            if (missing.length > 0) {
+              console.error("Rollout blocker: missing required release evidence producer workflow(s); keeping Release draft per AGENTS.md:");
+              for (const item of missing) {
+                console.error(`- ${item.group}: .github/workflows/${item.workflow}`);
+              }
+              process.exit(1);
+            }
+          '
+
       - name: Verify immutable tag and draft state
         env:
           GH_TOKEN: ${{ github.token }}

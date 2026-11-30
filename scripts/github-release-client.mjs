@@ -83,6 +83,44 @@ export function requireDraft(release, tag) {
     throw new Error("Release must remain a draft with the expected tag");
 }
 
+// GitHub REST GET /releases/tags/{tag} only returns published releases (404 for
+// drafts). Resolve the unique draft release via paginated /releases and read it
+// by its stable numeric release ID thereafter.
+export function resolveDraftRelease(repository, releaseTag, api = githubApi) {
+  releaseRepository(repository);
+  validateReleaseTag(releaseTag);
+  const matches = [];
+  for (let page = 1; page <= 20; page += 1) {
+    const releases = api(`repos/${repository}/releases?per_page=100&page=${page}`);
+    if (!Array.isArray(releases)) {
+      throw new Error("unexpected GitHub releases API response");
+    }
+    for (const release of releases) {
+      if (release?.tag_name === releaseTag) {
+        matches.push(release);
+      }
+    }
+    if (releases.length < 100) {
+      break;
+    }
+  }
+  if (matches.length === 0) {
+    throw new Error(`Draft release not found for tag ${releaseTag}`);
+  }
+  if (matches.length > 1) {
+    throw new Error(`Multiple releases found for tag ${releaseTag}`);
+  }
+  const release = matches[0];
+  requireDraft(release, releaseTag);
+  if (!Number.isSafeInteger(release.id) || release.id <= 0) {
+    throw new Error("Draft release is missing a valid numeric ID");
+  }
+  return {
+    release,
+    endpoint: `repos/${repository}/releases/${release.id}`,
+  };
+}
+
 export function releaseSnapshot(release) {
   return {
     id: release.id,
