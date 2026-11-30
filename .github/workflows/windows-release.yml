@@ -252,14 +252,31 @@ jobs:
             if ($nativeTarget -notmatch "^aarch64-.*-windows-msvc$") {
               throw "Expected native Windows ARM64 clang-cl, got target $nativeTarget"
             }
+            $clangClPath = (Get-Command clang-cl -ErrorAction Stop).Source.Replace("\", "/")
+            $llvmLibPath = (Get-Command llvm-lib -ErrorAction Stop).Source.Replace("\", "/")
+            $llvmArPath = (Get-Command llvm-ar -ErrorAction Stop).Source.Replace("\", "/")
+            $rulesOverridePath = (Join-Path $env:RUNNER_TEMP "cmake-arm64-rules-override.cmake").Replace("\", "/")
+            $toolchainPath = (Join-Path $env:RUNNER_TEMP "cmake-arm64-clang-cl.cmake").Replace("\", "/")
+            @(
+              ('set(CMAKE_C_CREATE_STATIC_LIBRARY "\"{0}\" /nologo <LINK_FLAGS> /out:<TARGET> <OBJECTS>")' -f $llvmLibPath)
+              ('set(CMAKE_CXX_CREATE_STATIC_LIBRARY "\"{0}\" /nologo <LINK_FLAGS> /out:<TARGET> <OBJECTS>")' -f $llvmLibPath)
+              ('set(CMAKE_AR "{0}" CACHE FILEPATH "" FORCE)' -f $llvmArPath)
+            ) | Set-Content -Path $rulesOverridePath -Encoding ascii
+            @(
+              ('set(CMAKE_C_COMPILER "{0}")' -f $clangClPath)
+              ('set(CMAKE_CXX_COMPILER "{0}")' -f $clangClPath)
+              ('set(CMAKE_ASM_COMPILER "{0}")' -f $clangClPath)
+              ('set(CMAKE_USER_MAKE_RULES_OVERRIDE "{0}")' -f $rulesOverridePath)
+            ) | Set-Content -Path $toolchainPath -Encoding ascii
             $arm64CFlags = "-DHAVE_INTRIN_H=1"
             Add-Content -Path $env:GITHUB_ENV -Value "CFLAGS_aarch64_pc_windows_msvc=$arm64CFlags"
+            Add-Content -Path $env:GITHUB_ENV -Value "CMAKE_TOOLCHAIN_FILE_aarch64_pc_windows_msvc=$toolchainPath"
           } else {
             if ($nativeTarget -notmatch "^x86_64-.*-windows-msvc$") {
               throw "Expected native Windows x64 clang-cl, got target $nativeTarget"
             }
-            $x64CFlags = "-DHAVE_INTRIN_H=1"
-            Add-Content -Path $env:GITHUB_ENV -Value "CFLAGS_x86_64_pc_windows_msvc=$x64CFlags"
+            Add-Content -Path $env:GITHUB_ENV -Value "CC_x86_64_pc_windows_msvc=cl"
+            Add-Content -Path $env:GITHUB_ENV -Value "CXX_x86_64_pc_windows_msvc=cl"
           }
           Add-Content -Path $env:GITHUB_ENV -Value "CC=$cc"
           Add-Content -Path $env:GITHUB_ENV -Value "CXX=$cxx"
