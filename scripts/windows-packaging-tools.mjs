@@ -425,6 +425,50 @@ export function deterministicGuidV5(seed) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
+export async function fetchBufferWithRetry(
+  url,
+  label,
+  { fetchImpl = fetch, maxAttempts = 4, baseDelayMs = 1000 } = {},
+) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    let retryable = true;
+    try {
+      // Avoid reusing an idle keep-alive socket that may have been closed by the
+      // remote host while a long synchronous tool invocation (e.g. WiX candle/light)
+      // blocked the Node event loop.
+      const response = await fetchImpl(url, {
+        redirect: "follow",
+        headers: {
+          "user-agent": "imgconvert-windows-packager",
+          connection: "close",
+        },
+      });
+      if (response.ok) {
+        return Buffer.from(await response.arrayBuffer());
+      }
+      retryable = response.status === 429 || response.status >= 500;
+      lastError = new Error(`failed to download ${label} from ${url}: HTTP ${response.status}`);
+    } catch (error) {
+      const cause =
+        error instanceof Error && error.cause
+          ? ` (${error.cause instanceof Error ? error.cause.message : String(error.cause)})`
+          : "";
+      const message = error instanceof Error ? error.message : String(error);
+      lastError = new Error(`failed to download ${label} from ${url}: ${message}${cause}`);
+    }
+    if (!retryable || attempt === maxAttempts) {
+      throw lastError;
+    }
+    const delayMs = baseDelayMs * 2 ** (attempt - 1);
+    console.warn(
+      `download ${label} attempt ${attempt}/${maxAttempts} failed (${lastError.message}); retrying in ${delayMs}ms`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  throw lastError ?? new Error(`failed to download ${label} from ${url}`);
+}
+
 async function downloadVerifiedFile(url, expectedSha256, destination, label) {
   if (existsSync(destination)) {
     try {
@@ -435,11 +479,7 @@ async function downloadVerifiedFile(url, expectedSha256, destination, label) {
     }
   }
   mkdirSync(path.dirname(destination), { recursive: true });
-  const response = await fetch(url, { redirect: "follow" });
-  if (!response.ok) {
-    throw new Error(`failed to download ${label} from ${url}: HTTP ${response.status}`);
-  }
-  const buffer = Buffer.from(await response.arrayBuffer());
+  const buffer = await fetchBufferWithRetry(url, label);
   const actual = createHash("sha256").update(buffer).digest("hex");
   if (actual.toLowerCase() !== expectedSha256.toLowerCase()) {
     throw new Error(
@@ -476,6 +516,7 @@ function expandZipOnWindows(archivePath, destinationDir, label) {
   mkdirSync(destinationDir, { recursive: true });
   const script = [
     "$ErrorActionPreference = 'Stop'",
+    "$ProgressPreference = 'SilentlyContinue'",
     "Expand-Archive -LiteralPath $env:IMGCONVERT_ZIP_SRC -DestinationPath $env:IMGCONVERT_ZIP_DEST -Force",
   ].join("; ");
   const encoded = Buffer.from(script, "utf16le").toString("base64");

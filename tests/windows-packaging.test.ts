@@ -27,6 +27,7 @@ const {
   cargoPackagerCacheDir,
   cargoPackagerToolsDir,
   deterministicGuidV5,
+  fetchBufferWithRetry,
   renderNativeWixTemplate,
   semverToCargoPackagerWixVersion,
   semverToMsiProductVersion,
@@ -470,5 +471,34 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\Modules;C:\\Program Files\\WindowsPowerShell\\Modules",
     );
     expect(env.IMGCONVERT_ZIP_SRC).toBe("C:\\tmp\\wix.zip");
+  });
+
+  it("retries transient fetch failures with connection: close and surfaces underlying causes", async () => {
+    let calls = 0;
+    const seenHeaders: Array<Record<string, string> | undefined> = [];
+    const data = await fetchBufferWithRetry("https://example.test/nsis.zip", "NSIS 3.09", {
+      baseDelayMs: 1,
+      fetchImpl: async (_url: string, init?: { headers?: Record<string, string> }) => {
+        calls += 1;
+        seenHeaders.push(init?.headers);
+        if (calls === 1) {
+          throw new TypeError("fetch failed", { cause: new Error("other side closed") });
+        }
+        return new Response("zip-payload", { status: 200 });
+      },
+    });
+    expect(calls).toBe(2);
+    expect(seenHeaders[0]?.connection).toBe("close");
+    expect(data.toString("utf8")).toBe("zip-payload");
+
+    await expect(
+      fetchBufferWithRetry("https://example.test/fail.zip", "NSIS 3.09", {
+        maxAttempts: 2,
+        baseDelayMs: 1,
+        fetchImpl: async () => {
+          throw new TypeError("fetch failed", { cause: new Error("ECONNRESET") });
+        },
+      }),
+    ).rejects.toThrow(/ECONNRESET/);
   });
 });
