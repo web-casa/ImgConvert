@@ -19,6 +19,8 @@ const gpuiMacosDmg = readWorkflow("gpui-macos-dmg.yml");
 const gpuiMacosMas = readWorkflow("gpui-macos-mas.yml");
 const gpuiMacosGuiSmoke = readWorkflow("gpui-macos-gui-smoke.yml");
 const macosNotarizationFinalize = readWorkflow("macos-notarization-finalize.yml");
+const windowsRelease = readWorkflow("windows-release.yml");
+const windowsReleaseAssetsFinalize = readWorkflow("windows-release-assets-finalize.yml");
 const windowsSmoke = readWorkflow("windows-smoke.yml");
 const windowsStoreRelease = readWorkflow("windows-store-release.yml");
 const snapStoreMetadata = readWorkflow("snap-store-metadata.yml");
@@ -36,6 +38,8 @@ const allWorkflows = [
   ["gpui-macos-mas.yml", gpuiMacosMas],
   ["gpui-macos-gui-smoke.yml", gpuiMacosGuiSmoke],
   ["macos-notarization-finalize.yml", macosNotarizationFinalize],
+  ["windows-release.yml", windowsRelease],
+  ["windows-release-assets-finalize.yml", windowsReleaseAssetsFinalize],
   ["windows-smoke.yml", windowsSmoke],
   ["windows-store-release.yml", windowsStoreRelease],
   ["snap-store-metadata.yml", snapStoreMetadata],
@@ -70,11 +74,14 @@ checkManualWorkflow("gpui-macos-dmg.yml", gpuiMacosDmg);
 checkManualWorkflow("gpui-macos-mas.yml", gpuiMacosMas);
 checkManualWorkflow("gpui-macos-gui-smoke.yml", gpuiMacosGuiSmoke);
 checkManualWorkflow("macos-notarization-finalize.yml", macosNotarizationFinalize);
+checkManualWorkflow("windows-release-assets-finalize.yml", windowsReleaseAssetsFinalize);
 checkManualWorkflow("windows-smoke.yml", windowsSmoke);
 checkManualWorkflow("windows-store-release.yml", windowsStoreRelease);
 checkManualWorkflow("snap-store-metadata.yml", snapStoreMetadata);
 checkManualWorkflow("snap-store-release.yml", snapStoreRelease);
 checkUpdaterReleaseWorkflow();
+checkWindowsReleaseWorkflow();
+checkWindowsReleaseAssetsFinalizeWorkflow();
 checkWindowsSmokeWorkflow();
 checkGpuiMacosWorkflows();
 checkMacosNotarizationFinalizeWorkflow();
@@ -83,6 +90,12 @@ checkStandardPlatformWorkflow(
   macosNotarizationFinalize,
   "macOS notarization finalizer",
   "${{ inputs.architecture == 'x64' && 'macos-15-intel' || 'macos-15' }}",
+);
+checkStandardPlatformWorkflow(
+  "windows-release.yml",
+  windowsRelease,
+  "Windows release matrix",
+  "${{ matrix.runner }}",
 );
 checkStandardPlatformWorkflow(
   "windows-smoke.yml",
@@ -592,6 +605,7 @@ function checkGpuiMacosWorkflows() {
     ["github-release-publish.yml", githubReleasePublish],
     ["linux-release-assets-finalize.yml", linuxReleaseAssetsFinalize],
     ["macos-notarization-finalize.yml", macosNotarizationFinalize],
+    ["windows-release-assets-finalize.yml", windowsReleaseAssetsFinalize],
     ["release-updater.yml", updaterRelease],
   ]) {
     if (!workflow.includes("github-release-assets-")) {
@@ -674,6 +688,71 @@ function checkWindowsStoreReleaseWorkflow() {
     if (!windowsStoreRelease.includes(marker)) {
       failures.push(`windows-store-release.yml missing marker: ${marker}`);
     }
+  }
+}
+
+function checkWindowsReleaseWorkflow() {
+  requireBooleanInputDefault(windowsRelease, "build_arm64", true, "windows-release.yml");
+  if (!hasYamlKeyLine(windowsRelease, "push") || !windowsRelease.includes('tags: ["v*"]')) {
+    failures.push("windows-release.yml must build automatically for v* tags");
+  }
+  for (const marker of [
+    "fetch-depth: 0",
+    "persist-credentials: false",
+    "verify-release-tag.mjs",
+    "windows-latest",
+    "windows-11-arm",
+    "cargo +1.96.0 install cargo-packager --version 0.11.8 --locked",
+    "pnpm run release:windows",
+    "pnpm run release:windows:verify",
+    "pnpm run release:windows:install-smoke",
+    "pnpm run release:windows:checksums",
+    "imgconvert-windows-${{ matrix.arch }}-release",
+  ]) {
+    if (!windowsRelease.includes(marker)) {
+      failures.push(`windows-release.yml missing required packaging marker: ${marker}`);
+    }
+  }
+}
+
+function checkWindowsReleaseAssetsFinalizeWorkflow() {
+  requireStringInput(
+    windowsReleaseAssetsFinalize,
+    "source_run_id",
+    "windows-release-assets-finalize.yml",
+  );
+  requireStringInput(
+    windowsReleaseAssetsFinalize,
+    "release_tag",
+    "windows-release-assets-finalize.yml",
+  );
+  for (const marker of [
+    "actions: read",
+    "contents: write",
+    "runs-on: ubuntu-22.04",
+    "timeout-minutes: 20",
+    "persist-credentials: false",
+    "source run must be triggered by a tag push",
+    "source run tag does not match release_tag",
+    "finalizer must run from the default branch",
+    ".github/workflows/windows-release.yml",
+    "imgconvert-windows-${architecture}-release",
+    "refusing to attach Windows assets to a non-draft GitHub Release",
+    "sha256sum --check --strict SHA256SUMS",
+    "scripts/windows-release-assets.mjs",
+    "scripts/github-release-evidence.mjs --group=windows",
+    "imgconvert-release-evidence-windows-",
+    "retention-days: 90",
+    "scripts/append-github-release-assets.mjs",
+  ]) {
+    if (!windowsReleaseAssetsFinalize.includes(marker)) {
+      failures.push(`windows-release-assets-finalize.yml missing marker: ${marker}`);
+    }
+  }
+  if (windowsReleaseAssetsFinalize.includes("gh release upload")) {
+    failures.push(
+      "windows-release-assets-finalize.yml must use append-github-release-assets.mjs instead of raw gh release upload",
+    );
   }
 }
 

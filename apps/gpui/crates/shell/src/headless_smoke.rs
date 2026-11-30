@@ -18,6 +18,9 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use imgconvert_backend::convert;
+use imgconvert_backend::instance_lock::{self, AcquireOutcome, InstanceInfo};
+use imgconvert_backend::settings::{self, AppLocale};
+use imgconvert_backend::{paths, write_journal};
 use imgconvert_core::{EncodeOptions, Format, ImageData, codec_for};
 
 const MAX_PLATFORM_BENCHMARK_PIXELS: u64 = 33_177_600;
@@ -36,6 +39,13 @@ pub fn maybe_run() -> bool {
     if std::env::var_os("IMGCONVERT_PACKAGE_CONVERT_SMOKE").is_some() {
         if let Err(error) = run_package_conversion_smoke() {
             eprintln!("imgconvert package conversion smoke failed: {error}");
+            std::process::exit(70);
+        }
+        return true;
+    }
+    if std::env::var_os("IMGCONVERT_SETTINGS_PATHS_SMOKE").is_some() {
+        if let Err(error) = run_settings_paths_smoke() {
+            eprintln!("imgconvert settings paths smoke failed: {error}");
             std::process::exit(70);
         }
         return true;
@@ -200,6 +210,130 @@ fn path_smoke_output_dir() -> Result<PathBuf, String> {
         )
     })?;
     Ok(dir)
+}
+
+fn run_settings_paths_smoke() -> Result<(), String> {
+    let app_data_dir =
+        paths::app_data_dir().ok_or_else(|| "platform reported no app_data_dir".to_string())?;
+    let settings_file =
+        paths::settings_file().ok_or_else(|| "platform reported no settings_file".to_string())?;
+    let backup_file = settings::backup_path(&settings_file);
+    let instance_lock_file = paths::instance_lock_file()
+        .ok_or_else(|| "platform reported no instance_lock_file".to_string())?;
+    let write_journal_dir = app_data_dir.join(write_journal::JOURNAL_DIR_NAME);
+
+    std::fs::create_dir_all(&app_data_dir).map_err(|error| {
+        format!(
+            "create app_data_dir {} failed: {error}",
+            app_data_dir.display()
+        )
+    })?;
+
+    let seed_legacy = std::env::var("IMGCONVERT_SETTINGS_PATHS_SMOKE_SEED_LEGACY")
+        .is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true"));
+    if seed_legacy && !settings_file.exists() {
+        let seed_doc = serde_json::json!({
+            "settings": {
+                "format": "webp",
+                "quality": 77
+            },
+            "legacySmokeMarker": "v0.3.1-seed"
+        });
+        std::fs::write(
+            &settings_file,
+            serde_json::to_vec_pretty(&seed_doc).map_err(|error| error.to_string())?,
+        )
+        .map_err(|error| {
+            format!(
+                "seed legacy settings {} failed: {error}",
+                settings_file.display()
+            )
+        })?;
+    }
+
+    let existed_before_save = settings_file.exists();
+    let mut loaded = settings::load(&settings_file, AppLocale::EnUs)
+        .map_err(|error| format!("load settings {} failed: {error}", settings_file.display()))?;
+    settings::save(&settings_file, &loaded.settings, &mut loaded.document)
+        .map_err(|error| format!("save settings {} failed: {error}", settings_file.display()))?;
+
+    let reloaded = settings::load(&settings_file, AppLocale::EnUs).map_err(|error| {
+        format!(
+            "reload settings {} failed: {error}",
+            settings_file.display()
+        )
+    })?;
+
+    let lock_info = InstanceInfo::new("gpui", env!("CARGO_PKG_VERSION"));
+    let instance_lock_acquired = match instance_lock::acquire(&instance_lock_file, lock_info) {
+        Ok(AcquireOutcome::Acquired(_lock)) => true,
+        Ok(AcquireOutcome::HeldByOther(_)) => {
+            return Err(format!(
+                "instance lock at {} is held by another process",
+                instance_lock_file.display()
+            ));
+        }
+        Err(error) => {
+            return Err(format!(
+                "acquire instance lock {} failed: {error}",
+                instance_lock_file.display()
+            ));
+        }
+    };
+
+    std::fs::create_dir_all(&write_journal_dir).map_err(|error| {
+        format!(
+            "create write_journal dir {} failed: {error}",
+            write_journal_dir.display()
+        )
+    })?;
+    let journal_probe = write_journal_dir.join(format!("smoke-{}.probe", std::process::id()));
+    std::fs::write(&journal_probe, b"ok\n").map_err(|error| {
+        format!(
+            "write journal probe {} failed: {error}",
+            journal_probe.display()
+        )
+    })?;
+    let _ = std::fs::remove_file(&journal_probe);
+
+    let canonical_app_data =
+        std::fs::canonicalize(&app_data_dir).unwrap_or_else(|_| app_data_dir.clone());
+    let canonical_settings =
+        std::fs::canonicalize(&settings_file).unwrap_or_else(|_| settings_file.clone());
+    let canonical_backup = backup_file
+        .exists()
+        .then(|| std::fs::canonicalize(&backup_file).unwrap_or_else(|_| backup_file.clone()));
+    let canonical_lock =
+        std::fs::canonicalize(&instance_lock_file).unwrap_or_else(|_| instance_lock_file.clone());
+    let canonical_journal =
+        std::fs::canonicalize(&write_journal_dir).unwrap_or_else(|_| write_journal_dir.clone());
+
+    println!(
+        "{}",
+        serde_json::json!({
+            "event": "settings-paths-smoke",
+            "appDataDir": app_data_dir.to_string_lossy(),
+            "canonicalAppDataDir": canonical_app_data.to_string_lossy(),
+            "settingsFile": settings_file.to_string_lossy(),
+            "canonicalSettingsFile": canonical_settings.to_string_lossy(),
+            "preGpuiBackupFile": backup_file.to_string_lossy(),
+            "canonicalPreGpuiBackupFile": canonical_backup.as_ref().map(|p| p.to_string_lossy().into_owned()),
+            "preGpuiBackupExists": backup_file.is_file(),
+            "existedBeforeSave": existed_before_save,
+            "instanceLockFile": instance_lock_file.to_string_lossy(),
+            "canonicalInstanceLockFile": canonical_lock.to_string_lossy(),
+            "instanceLockAcquired": instance_lock_acquired,
+            "writeJournalDir": write_journal_dir.to_string_lossy(),
+            "canonicalWriteJournalDir": canonical_journal.to_string_lossy(),
+            "writeJournalWritable": true,
+            "settingsFormat": reloaded.settings.format,
+            "settingsQuality": reloaded.settings.quality,
+            "legacySmokeMarker": reloaded.document.get("legacySmokeMarker").and_then(|v| v.as_str()),
+            "appdataEnv": std::env::var("APPDATA").ok(),
+            "localAppDataEnv": std::env::var("LOCALAPPDATA").ok(),
+        })
+    );
+    Ok(())
 }
 
 fn run_platform_benchmark() -> Result<(), String> {

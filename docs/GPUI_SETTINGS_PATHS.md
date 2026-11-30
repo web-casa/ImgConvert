@@ -18,7 +18,7 @@ identifier 为 `com.ivmm.imgconvert`（`src-tauri/tauri.conf.json`）。
 | macOS 直发 | `~/Library/Application Support` | `~/Library/Application Support/com.ivmm.imgconvert/settings.json` |
 | MAS | 沙盒容器内的 `Library/Application Support` | 同相对路径，容器由 bundle id 决定 |
 | Windows 直发 | `%APPDATA%`（Roaming） | `%APPDATA%\com.ivmm.imgconvert\settings.json` |
-| MSIX | 同上；AppData 是否被虚拟化待实机核实 | 同上 |
+| MSIX（`runFullTrust`） | 逻辑路径 `%APPDATA%`；打包进程写入由 Windows AppX VFS 重定向到 `%LOCALAPPDATA%\Packages\<PFN>\LocalCache\Roaming` | 同一单域下落盘 `settings.json`、`.pre-gpui`、`instance.lock` 与 `pending-writes/`（`write_journal`） |
 | Linux deb/rpm/AppImage | `$XDG_DATA_HOME`，默认 `~/.local/share` | `~/.local/share/com.ivmm.imgconvert/settings.json` |
 | Snap/Flatpak | 沙盒 home 内的 `$XDG_DATA_HOME` | 同相对路径 |
 
@@ -57,8 +57,13 @@ identifier 为 `com.ivmm.imgconvert`（`src-tauri/tauri.conf.json`）。
   `slice(0, n)` 按 UTF-16 单元截断，`Math.round` 的负半值向 +∞，
   `conversionPolicyVersion` 用数值相等（`2.0` 也算 2），`String(["webp"])` 视为 `webp`。
 
-## 尚待实机核对
+## MSIX 虚拟化路径与实机门禁
 
-- MSIX：`%APPDATA%` 是否被虚拟化到包目录（方案 §3.5、§8）。
-- Snap/Flatpak：`$XDG_DATA_HOME` 在沙盒内的实际值，以及 0.3.x 与 GPUI 包是否落在同一 home。
-- 0.3.x 过渡版的锁接入见 `src-tauri/src/startup.rs`：Tauri 在缓存清理、插件注册和 WebView 创建前取锁，flavor 为 `tauri`、version 为包版本，由 app state 持有到退出。占用时（含同 flavor）只启动没有 WebView、store 插件和 IPC 的原生提示框，关闭后退出；不读写共享设置。无法解析数据目录或取锁发生 IO 错误时也停止启动：Tauri store 没有 GPUI 的“仅内存设置”模式，不能保证未持锁启动不会写盘。两壳安装件的互斥/崩溃恢复端到端验收仍待 R2；代码接入不等于 G1 已关闭。
+- **MSIX `runFullTrust` 虚拟化语义**：
+  - `AppxManifest.xml` 未开启 `uap10:unvirtualizedResources` 豁免时，Windows AppX VFS 会把打包进程对 `%APPDATA%` 的写入重定向至 `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Roaming\com.ivmm.imgconvert\`，而进程内 `SHGetKnownFolderPath(FOLDERID_RoamingAppData)`（`dirs::data_dir()`）仍返回逻辑路径 `%APPDATA%`。
+  - 由于 GPUI 的 `settings.json`、`settings.json.pre-gpui`、`instance.lock` 与 `pending-writes/`（`write_journal::JOURNAL_DIR_NAME`）**全部派生自同一个 `paths::app_data_dir()`**，四者在 MSIX 域内始终落在同一物理目录，不会产生“配置在虚拟化目录而锁或日志落在宿主目录”的裂脑。
+  - 同时，MSIX 渠道与直发 MSI/NSIS 渠道保持明确隔离（不引入破坏 Store 审核边界的非必要未虚拟化豁免），用户若跨渠道迁移配置可手动复制 `com.ivmm.imgconvert\settings.json`。
+  - **自动化实机门禁**：`scripts/smoke-windows-msix.mjs` 在侧载安装后通过 `Invoke-CommandInDesktopPackage` 在打包包身份内运行 `IMGCONVERT_SETTINGS_PATHS_SMOKE=1`，断言 `settings.json`、`settings.json.pre-gpui`、`instance.lock` 与 `pending-writes/` 全部位于单一目录域内且无宿主/虚拟化双写裂脑，并记录实际物理落盘域（`virtualized-localcache-roaming` 或 `host-roaming-appdata`）。
+- **其他渠道待实机核对**：
+  - Snap/Flatpak：`$XDG_DATA_HOME` 在沙盒内的实际值，以及 0.3.x 与 GPUI 包是否落在同一 home。
+  - 0.3.x 到 0.4.x 的单实例锁交接与崩溃恢复端到端验证。

@@ -10,12 +10,19 @@ import {
   readdirSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+import {
+  WINDOWS_MSIX_MIN_VERSION,
+  WINDOWS_MSIX_RESOURCE_LANGUAGES,
+} from "./windows-packaging-tools.mjs";
+
+const scriptPath = fileURLToPath(import.meta.url);
+const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const isWindows = os.platform() === "win32";
 
 const STORE_ASSETS = [
@@ -24,50 +31,88 @@ const STORE_ASSETS = [
   { file: "Square44x44Logo.png", width: 44, height: 44 },
 ];
 
+export function stripAutoResourcePackaging(priConfigXml) {
+  return String(priConfigXml).replace(/<packaging>[\s\S]*?<\/packaging>/giu, "");
+}
+
+export function renderReswXml(entries) {
+  const escape = (value) =>
+    String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  const dataNodes = Object.entries(entries)
+    .map(
+      ([name, value]) =>
+        `  <data name="${escape(name)}" xml:space="preserve">\n    <value>${escape(value)}</value>\n  </data>`,
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+${dataNodes}
+</root>
+`;
+}
+
 const options = {
   profile: "release",
   allowNonWindows: false,
   allowMissingStoreEnv: false,
 };
 
-for (const arg of process.argv.slice(2)) {
-  if (arg === "--") {
-    continue;
-  } else if (arg.startsWith("--profile=")) {
-    options.profile = arg.slice("--profile=".length);
-  } else if (arg === "--allow-non-windows") {
-    options.allowNonWindows = true;
-  } else if (arg === "--allow-missing-store-env") {
-    options.allowMissingStoreEnv = true;
-  } else if (arg === "--help" || arg === "-h") {
-    printHelp();
-    process.exit(0);
-  } else {
-    fail(`unknown argument: ${arg}`);
-  }
-}
-
-if (!isWindows && !options.allowNonWindows) {
-  fail(
-    "Windows MSIX packaging must run on Windows. Pass --allow-non-windows only for layout preflight.",
-  );
-}
-if (!["debug", "release"].includes(options.profile)) {
-  fail(`unsupported profile: ${options.profile}`);
-}
-if (!truthy(process.env.IMGCONVERT_DISABLE_EXTERNAL_CODECS)) {
-  fail("MSIX/Store packaging requires IMGCONVERT_DISABLE_EXTERNAL_CODECS=1");
-}
-if (!truthy(process.env.IMGCONVERT_DISABLE_UPDATER)) {
-  fail("MSIX/Store packaging requires IMGCONVERT_DISABLE_UPDATER=1");
-}
-
 const msixRoot = path.join(repoRoot, "apps", "gpui", "target", "windows-msix");
 const layoutDir = path.join(msixRoot, "layout");
 
-runPrepareManifest();
-stageLayout();
-packMsix();
+function main() {
+  for (const arg of process.argv.slice(2)) {
+    if (arg === "--") {
+      continue;
+    } else if (arg.startsWith("--profile=")) {
+      options.profile = arg.slice("--profile=".length);
+    } else if (arg === "--allow-non-windows") {
+      options.allowNonWindows = true;
+    } else if (arg === "--allow-missing-store-env") {
+      options.allowMissingStoreEnv = true;
+    } else if (arg === "--help" || arg === "-h") {
+      printHelp();
+      process.exit(0);
+    } else {
+      fail(`unknown argument: ${arg}`);
+    }
+  }
+
+  if (!isWindows && !options.allowNonWindows) {
+    fail(
+      "Windows MSIX packaging must run on Windows. Pass --allow-non-windows only for layout preflight.",
+    );
+  }
+  if (!["debug", "release"].includes(options.profile)) {
+    fail(`unsupported profile: ${options.profile}`);
+  }
+  if (!truthy(process.env.IMGCONVERT_DISABLE_EXTERNAL_CODECS)) {
+    fail("MSIX/Store packaging requires IMGCONVERT_DISABLE_EXTERNAL_CODECS=1");
+  }
+  if (!truthy(process.env.IMGCONVERT_DISABLE_UPDATER)) {
+    fail("MSIX/Store packaging requires IMGCONVERT_DISABLE_UPDATER=1");
+  }
+
+  runPrepareManifest();
+  stageLayout();
+  packMsix();
+}
 
 function runPrepareManifest() {
   const args = [path.join("scripts", "prepare-windows-msix-release.mjs")];
@@ -145,13 +190,19 @@ function stageLayout() {
 
 function packMsix() {
   if (!isWindows) {
-    console.log("preflight complete; makeappx.exe packaging requires Windows.");
+    console.log("preflight complete; makepri.exe and makeappx.exe packaging require Windows.");
     return;
   }
   const makeappx = findWindowsSdkTool("makeappx.exe");
   if (!makeappx) {
     fail("makeappx.exe was not found; install the Windows 10/11 SDK before MSIX packaging");
   }
+  const makepri = findWindowsSdkTool("makepri.exe");
+  if (!makepri) {
+    fail("makepri.exe was not found; install the Windows 10/11 SDK before MSIX packaging");
+  }
+  generateResourcesPri(makepri);
+
   const manifest = readFileSync(path.join(layoutDir, "AppxManifest.xml"), "utf8");
   const version = manifestIdentityValue(manifest, "Version");
   const architecture = manifestIdentityValue(manifest, "ProcessorArchitecture");
@@ -177,6 +228,72 @@ function packMsix() {
   }
   inspectPackedMsix(makeappx, output, manifest, architecture);
   console.log(`packed ${path.relative(repoRoot, output)}`);
+}
+
+function generateResourcesPri(makepri) {
+  const stringsPath = path.join(repoRoot, "packaging", "windows", "msix", "strings.json");
+  const stringsByLanguage = JSON.parse(readFileSync(stringsPath, "utf8"));
+  const priWorkDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-msix-pri-"));
+  const priProjectRoot = path.join(priWorkDir, "project");
+  const priConfigPath = path.join(priWorkDir, "priconfig.xml");
+  const priOutputPath = path.join(layoutDir, "resources.pri");
+
+  try {
+    mkdirSync(path.join(priProjectRoot, "Assets"), { recursive: true });
+    for (const asset of STORE_ASSETS) {
+      copyFileSync(
+        path.join(layoutDir, "Assets", asset.file),
+        path.join(priProjectRoot, "Assets", asset.file),
+      );
+    }
+    for (const language of WINDOWS_MSIX_RESOURCE_LANGUAGES) {
+      const entries = stringsByLanguage[language];
+      if (!entries || !entries.AppDisplayName || !entries.AppDescription) {
+        fail(`packaging/windows/msix/strings.json is missing localized entries for ${language}`);
+      }
+      const langDir = path.join(priProjectRoot, "Strings", language);
+      mkdirSync(langDir, { recursive: true });
+      writeFileSync(path.join(langDir, "resources.resw"), renderReswXml(entries), "utf8");
+    }
+
+    const createConfig = spawnSync(
+      makepri,
+      ["createconfig", "/cf", priConfigPath, "/dq", "en-US", "/pv", "10.0.0", "/o"],
+      { cwd: priWorkDir, env: process.env, stdio: "inherit" },
+    );
+    if (createConfig.error || createConfig.status !== 0) {
+      fail(`makepri.exe createconfig failed (exit ${createConfig.status ?? "error"})`);
+    }
+    // Strip <packaging> autoResourcePackage splits so a single monolithic
+    // resources.pri bundles all declared Store languages cleanly.
+    const monolithicConfig = stripAutoResourcePackaging(readFileSync(priConfigPath, "utf8"));
+    writeFileSync(priConfigPath, monolithicConfig, "utf8");
+
+    const buildPri = spawnSync(
+      makepri,
+      [
+        "new",
+        "/pr",
+        priProjectRoot,
+        "/cf",
+        priConfigPath,
+        "/mn",
+        path.join(layoutDir, "AppxManifest.xml"),
+        "/of",
+        priOutputPath,
+        "/o",
+      ],
+      { cwd: priWorkDir, env: process.env, stdio: "inherit" },
+    );
+    if (buildPri.error || buildPri.status !== 0) {
+      fail(`makepri.exe new failed (exit ${buildPri.status ?? "error"})`);
+    }
+    if (!existsSync(priOutputPath) || statSync(priOutputPath).size <= 0) {
+      fail("makepri.exe reported success but resources.pri is missing or empty");
+    }
+  } finally {
+    rmSync(priWorkDir, { recursive: true, force: true });
+  }
 }
 
 function inspectPackedMsix(makeappx, output, expectedManifest, expectedArchitecture) {
@@ -212,6 +329,18 @@ function inspectPackedMsix(makeappx, output, expectedManifest, expectedArchitect
           `packed MSIX Identity ${attribute} does not match the prepared manifest: expected ${expected}, got ${actual}`,
         );
       }
+    }
+    if (!packagedManifest.includes(`MinVersion="${WINDOWS_MSIX_MIN_VERSION}"`)) {
+      fail(`packed MSIX AppxManifest.xml must declare MinVersion="${WINDOWS_MSIX_MIN_VERSION}"`);
+    }
+    for (const language of WINDOWS_MSIX_RESOURCE_LANGUAGES) {
+      if (!packagedManifest.includes(`<Resource Language="${language}" />`)) {
+        fail(`packed MSIX AppxManifest.xml is missing <Resource Language="${language}" />`);
+      }
+    }
+    const packagedPri = path.join(inspectionDir, "resources.pri");
+    if (!existsSync(packagedPri) || statSync(packagedPri).size <= 0) {
+      fail("unpacked MSIX is missing a non-empty resources.pri for multilingual Store resources");
     }
 
     const packagedExecutable = path.join(inspectionDir, "ImgConvert.exe");
@@ -322,13 +451,15 @@ function cargoTargetRoot() {
 function printHelp() {
   console.log(`Usage: node scripts/pack-windows-msix.mjs [options]
 
-Stages the Store MSIX layout (ImgConvert.exe, AppxManifest.xml, Assets) and
-packs it with makeappx.exe. The release binary must be built first with
-IMGCONVERT_DISABLE_EXTERNAL_CODECS=1, e.g. pnpm tauri build --ci --no-bundle.
+Stages the Store MSIX layout (ImgConvert.exe, AppxManifest.xml, Assets, and
+monolithic resources.pri via makepri.exe) and packs it with makeappx.exe. The
+release binary must be built first with IMGCONVERT_DISABLE_EXTERNAL_CODECS=1
+and IMGCONVERT_DISABLE_UPDATER=1, e.g.:
+  cargo +1.96.0 build --release --locked --no-default-features --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui
 
 Options:
   --profile=<profile>          release or debug, defaults to release.
-  --allow-non-windows          Allow non-Windows layout preflight (no makeappx).
+  --allow-non-windows          Allow non-Windows layout preflight (no makepri/makeappx).
   --allow-missing-store-env    Legacy no-op; committed identity defaults are always used.
 
 Environment:
@@ -345,4 +476,8 @@ Environment:
 function fail(message) {
   console.error(message);
   process.exit(1);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+  main();
 }

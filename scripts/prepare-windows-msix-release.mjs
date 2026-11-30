@@ -5,6 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  WINDOWS_MSIX_MIN_VERSION,
+  WINDOWS_MSIX_RESOURCE_LANGUAGES,
+} from "./windows-packaging-tools.mjs";
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const isWindows = os.platform() === "win32";
 
@@ -86,7 +91,9 @@ for (const token of [
   "Windows.FullTrustApplication",
   "desktop:Extension",
   "TargetDeviceFamily",
+  `MinVersion="${WINDOWS_MSIX_MIN_VERSION}"`,
   'ProcessorArchitecture="{{WINDOWS_STORE_PROCESSOR_ARCHITECTURE}}"',
+  ...WINDOWS_MSIX_RESOURCE_LANGUAGES.map((lang) => `<Resource Language="${lang}" />`),
 ]) {
   if (!template.includes(token)) {
     fail(`MSIX manifest template must include ${token}`);
@@ -105,7 +112,7 @@ writeFileSync(outputPath, manifest);
 console.log(`prepared ${path.relative(repoRoot, outputPath)}`);
 
 if (isWindows) {
-  for (const tool of ["makeappx.exe", "signtool.exe"]) {
+  for (const tool of ["makeappx.exe", "makepri.exe", "signtool.exe"]) {
     if (!toolExists(tool)) {
       console.warn(
         `${tool} was not found in PATH; install Windows SDK before packaging/submission.`,

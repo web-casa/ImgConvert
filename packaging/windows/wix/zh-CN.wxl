@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<WixLocalization Culture="zh-cn" Codepage="936" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="CargoPackagerLanguage">2052</String>
+  <String Id="CargoPackagerCodepage">936</String>
+  <String Id="LaunchApp">启动 ImgConvert</String>
+  <String Id="DowngradeErrorMessage">已安装更新版本的 ImgConvert，无法降级安装。</String>
+  <String Id="PathEnvVarFeature">将 ImgConvert 安装目录添加到系统 PATH 环境变量。</String>
+  <String Id="InstallAppFeature">本地优先的批量图片转换工具。</String>
+</WixLocalization>

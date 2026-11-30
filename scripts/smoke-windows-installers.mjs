@@ -1,13 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const scriptPath = fileURLToPath(import.meta.url);
+const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const isWindows = os.platform() === "win32";
 let tmpRoot = null;
 
@@ -16,70 +26,177 @@ const options = {
   bundles: ["msi", "nsis"],
   allowNonWindows: false,
   keepInstalled: false,
+  upgradeFromMsi: null,
 };
 
-for (const arg of process.argv.slice(2)) {
-  if (arg === "--") {
-    continue;
-  } else if (arg.startsWith("--profile=")) {
-    options.profile = arg.slice("--profile=".length);
-  } else if (arg.startsWith("--bundles=")) {
-    options.bundles = parseBundles(arg.slice("--bundles=".length));
-  } else if (arg === "--allow-non-windows") {
-    options.allowNonWindows = true;
-  } else if (arg === "--keep-installed") {
-    options.keepInstalled = true;
-  } else if (arg === "--help" || arg === "-h") {
-    printHelp();
-    process.exit(0);
-  } else {
-    fail(`unknown argument: ${arg}`);
+export function verifySettingsPathsSmokeReport(report, expectOptions = {}) {
+  const failures = [];
+  if (!report || report.event !== "settings-paths-smoke") {
+    return ["missing settings-paths-smoke JSON event"];
   }
-}
-
-if (!isWindows && !options.allowNonWindows) {
-  fail(
-    "Windows installer install smoke must run on Windows. Pass --allow-non-windows only for preflight.",
-  );
-}
-if (!["debug", "release"].includes(options.profile)) {
-  fail(`unsupported profile: ${options.profile}`);
-}
-for (const bundle of options.bundles) {
-  if (!["msi", "nsis"].includes(bundle)) {
-    fail(`unsupported Windows bundle: ${bundle}`);
+  const requiredStrings = [
+    "appDataDir",
+    "canonicalAppDataDir",
+    "settingsFile",
+    "canonicalSettingsFile",
+    "preGpuiBackupFile",
+    "instanceLockFile",
+    "canonicalInstanceLockFile",
+    "writeJournalDir",
+    "canonicalWriteJournalDir",
+  ];
+  for (const field of requiredStrings) {
+    if (typeof report[field] !== "string" || !report[field].trim()) {
+      failures.push(`settings-paths-smoke missing ${field}`);
+    }
   }
-}
+  if (failures.length > 0) {
+    return failures;
+  }
 
-const artifacts = collectWindowsArtifacts(options.profile, options.bundles);
-if (artifacts.length === 0) {
-  fail("no Windows installers found for install smoke");
-}
+  const normalize = (value) =>
+    String(value)
+      .replace(/^\\\\\?\\/u, "")
+      .replaceAll("/", "\\")
+      .replace(/[\\]+$/u, "")
+      .toLowerCase();
 
-if (!isWindows) {
-  for (const artifact of artifacts) {
-    console.log(
-      `preflight artifact ${path.relative(repoRoot, artifact)} (${statSync(artifact).size} bytes)`,
+  const expectedParent = normalize(report.canonicalAppDataDir);
+  const pathLib = expectedParent.includes("\\") ? path.win32 : path.posix;
+  for (const [label, childPath] of [
+    ["settingsFile", report.canonicalSettingsFile],
+    ["instanceLockFile", report.canonicalInstanceLockFile],
+    ["writeJournalDir", report.canonicalWriteJournalDir],
+  ]) {
+    const parent = normalize(pathLib.dirname(String(childPath).replace(/^\\\\\?\\/u, "")));
+    if (parent !== expectedParent) {
+      failures.push(
+        `split-brain storage domain: ${label} parent (${parent}) differs from appDataDir (${expectedParent})`,
+      );
+    }
+  }
+  if (report.preGpuiBackupExists && report.canonicalPreGpuiBackupFile) {
+    const backupParent = normalize(
+      pathLib.dirname(String(report.canonicalPreGpuiBackupFile).replace(/^\\\\\?\\/u, "")),
+    );
+    if (backupParent !== expectedParent) {
+      failures.push(
+        `split-brain storage domain: preGpuiBackupFile parent (${backupParent}) differs from appDataDir (${expectedParent})`,
+      );
+    }
+  }
+
+  if (report.instanceLockAcquired !== true) {
+    failures.push("instance.lock could not be acquired inside appDataDir");
+  }
+  if (report.writeJournalWritable !== true) {
+    failures.push("write_journal directory was not writable inside appDataDir");
+  }
+  if (expectOptions.requirePreGpuiBackup && report.preGpuiBackupExists !== true) {
+    failures.push("expected settings.json.pre-gpui backup to exist after first GPUI write");
+  }
+  if (
+    expectOptions.expectedLegacyMarker &&
+    report.legacySmokeMarker !== expectOptions.expectedLegacyMarker
+  ) {
+    failures.push(
+      `legacy settings marker lost during migration: expected ${expectOptions.expectedLegacyMarker}, got ${report.legacySmokeMarker ?? "<missing>"}`,
     );
   }
-  process.exit(0);
-}
-
-tmpRoot = mkdtempSync(path.join(os.tmpdir(), "imgconvert-windows-install-smoke-"));
-
-for (const artifact of artifacts) {
-  if (artifact.toLowerCase().endsWith(".exe")) {
-    await smokeNsisInstaller(artifact);
-  } else if (artifact.toLowerCase().endsWith(".msi")) {
-    smokeMsiInstaller(artifact);
+  if (
+    expectOptions.expectedQuality !== undefined &&
+    report.settingsQuality !== expectOptions.expectedQuality
+  ) {
+    failures.push(
+      `legacy settings quality lost during migration: expected ${expectOptions.expectedQuality}, got ${report.settingsQuality}`,
+    );
   }
+  if (expectOptions.expectedFormat && report.settingsFormat !== expectOptions.expectedFormat) {
+    failures.push(
+      `legacy settings format lost during migration: expected ${expectOptions.expectedFormat}, got ${report.settingsFormat}`,
+    );
+  }
+  return failures;
 }
 
-if (!options.keepInstalled) {
-  await removeTemporaryRoot(tmpRoot);
-}
+async function main() {
+  for (const arg of process.argv.slice(2)) {
+    if (arg === "--") {
+      continue;
+    } else if (arg.startsWith("--profile=")) {
+      options.profile = arg.slice("--profile=".length);
+    } else if (arg.startsWith("--bundles=")) {
+      options.bundles = parseBundles(arg.slice("--bundles=".length));
+    } else if (arg.startsWith("--upgrade-from-msi=")) {
+      const value = arg.slice("--upgrade-from-msi=".length).trim();
+      if (!value) fail("--upgrade-from-msi requires a path");
+      options.upgradeFromMsi = path.resolve(repoRoot, value);
+    } else if (arg === "--allow-non-windows") {
+      options.allowNonWindows = true;
+    } else if (arg === "--keep-installed") {
+      options.keepInstalled = true;
+    } else if (arg === "--help" || arg === "-h") {
+      printHelp();
+      process.exit(0);
+    } else {
+      fail(`unknown argument: ${arg}`);
+    }
+  }
 
-console.log(`Windows installer install smoke completed (${artifacts.length} artifact(s)).`);
+  if (!isWindows && !options.allowNonWindows) {
+    fail(
+      "Windows installer install smoke must run on Windows. Pass --allow-non-windows only for preflight.",
+    );
+  }
+  if (!["debug", "release"].includes(options.profile)) {
+    fail(`unsupported profile: ${options.profile}`);
+  }
+  for (const bundle of options.bundles) {
+    if (!["msi", "nsis"].includes(bundle)) {
+      fail(`unsupported Windows bundle: ${bundle}`);
+    }
+  }
+
+  const artifacts = collectWindowsArtifacts(options.profile, options.bundles);
+  if (artifacts.length === 0) {
+    fail("no Windows installers found for install smoke");
+  }
+
+  if (!isWindows) {
+    for (const artifact of artifacts) {
+      console.log(
+        `preflight artifact ${path.relative(repoRoot, artifact)} (${statSync(artifact).size} bytes)`,
+      );
+    }
+    return;
+  }
+
+  tmpRoot = mkdtempSync(path.join(os.tmpdir(), "imgconvert-windows-install-smoke-"));
+
+  for (const artifact of artifacts) {
+    if (artifact.toLowerCase().endsWith(".exe")) {
+      await smokeNsisInstaller(artifact);
+    } else if (artifact.toLowerCase().endsWith(".msi")) {
+      smokeMsiInstaller(artifact);
+    }
+  }
+
+  if (options.upgradeFromMsi) {
+    const primaryMsi =
+      artifacts.find((file) => /_en-US\.msi$/iu.test(file)) ??
+      artifacts.find((file) => file.toLowerCase().endsWith(".msi"));
+    if (!primaryMsi) {
+      fail("--upgrade-from-msi requires at least one built .msi artifact");
+    }
+    smokeMsiUpgradeInPlace(options.upgradeFromMsi, primaryMsi);
+  }
+
+  if (!options.keepInstalled) {
+    await removeTemporaryRoot(tmpRoot);
+  }
+
+  console.log(`Windows installer install smoke completed (${artifacts.length} artifact(s)).`);
+}
 
 async function removeTemporaryRoot(directory) {
   // NSIS can leave a short-lived handle behind after its uninstaller exits.
@@ -103,6 +220,7 @@ async function smokeNsisInstaller(installer) {
   verifyInstalledExecutableArchitecture(executable, "NSIS");
   verifyNsisRecordedInstallLocation(installDir);
   runInstalledSmoke(executable, "nsis");
+  runInstalledSettingsPathsSmoke(executable, "nsis");
   if (!options.keepInstalled) {
     const uninstaller = findUninstaller(installDir);
     if (!uninstaller) {
@@ -116,7 +234,7 @@ async function smokeNsisInstaller(installer) {
 function smokeMsiInstaller(installer) {
   const roots = standardInstallRoots();
   assertNoInstalledExecutable(roots, "MSI install preflight");
-  const log = path.join(requiredTmpRoot(), "msi-install.log");
+  const log = path.join(requiredTmpRoot(), `msi-install-${path.basename(installer)}.log`);
   run(
     "msiexec.exe",
     ["/i", installer, "/qn", "/norestart", "/L*v", log],
@@ -124,11 +242,175 @@ function smokeMsiInstaller(installer) {
   );
   const executable = findInstalledExecutable(roots);
   verifyInstalledExecutableArchitecture(executable, "MSI");
+  assertSingleAddRemoveEntry("MSI install");
   runInstalledSmoke(executable, "msi");
+  runInstalledSettingsPathsSmoke(executable, `msi-${path.basename(installer)}`);
   if (!options.keepInstalled) {
     run("msiexec.exe", ["/x", installer, "/qn", "/norestart"], "uninstall MSI smoke package");
     assertNoInstalledExecutable(roots, "MSI uninstall");
   }
+}
+
+function smokeMsiUpgradeInPlace(oldMsi, newMsi) {
+  if (!existsSync(oldMsi) || statSync(oldMsi).size <= 0) {
+    fail(`baseline MSI for upgrade-in-place smoke is missing: ${oldMsi}`);
+  }
+  const roots = standardInstallRoots();
+  assertNoInstalledExecutable(roots, "MSI upgrade-in-place preflight");
+
+  const appDataDir = path.join(process.env.APPDATA ?? "", "com.ivmm.imgconvert");
+  const settingsFile = path.join(appDataDir, "settings.json");
+  const preGpuiFile = path.join(appDataDir, "settings.json.pre-gpui");
+  if (existsSync(settingsFile) || existsSync(preGpuiFile)) {
+    fail(
+      `refusing to overwrite pre-existing user settings under ${appDataDir} during upgrade smoke`,
+    );
+  }
+
+  try {
+    mkdirSync(appDataDir, { recursive: true });
+    writeFileSync(
+      settingsFile,
+      `${JSON.stringify(
+        {
+          settings: { format: "webp", quality: 77 },
+          legacySmokeMarker: "v0.3.1-upgrade-smoke",
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+
+    const oldLog = path.join(requiredTmpRoot(), "msi-upgrade-baseline.log");
+    const newLog = path.join(requiredTmpRoot(), "msi-upgrade-target.log");
+    const downgradeLog = path.join(requiredTmpRoot(), "msi-downgrade-block.log");
+
+    run(
+      "msiexec.exe",
+      ["/i", oldMsi, "/qn", "/norestart", "/L*v", oldLog],
+      `install baseline MSI ${path.basename(oldMsi)}`,
+    );
+    assertSingleAddRemoveEntry("baseline MSI install");
+
+    run(
+      "msiexec.exe",
+      ["/i", newMsi, "/qn", "/norestart", "/L*v", newLog],
+      `upgrade in place to ${path.basename(newMsi)}`,
+    );
+    const executable = findInstalledExecutable(roots);
+    verifyInstalledExecutableArchitecture(executable, "MSI upgraded");
+    assertSingleAddRemoveEntry(
+      "MSI upgrade-in-place (must not leave duplicate Add/Remove entries)",
+    );
+
+    const report = invokeSettingsPathsSmoke(executable, { seedLegacy: false });
+    const failures = verifySettingsPathsSmokeReport(report, {
+      requirePreGpuiBackup: true,
+      expectedLegacyMarker: "v0.3.1-upgrade-smoke",
+      expectedFormat: "webp",
+      expectedQuality: 77,
+    });
+    if (failures.length > 0) {
+      fail(`MSI upgrade-in-place settings migration failed:\n- ${failures.join("\n- ")}`);
+    }
+    console.log(
+      "verified v0.3.1 -> GPUI upgrade-in-place settings preservation and .pre-gpui backup.",
+    );
+
+    // Downgrading back to the older MSI must be rejected by MajorUpgrade AllowDowngrades="no".
+    const downgrade = spawnSync(
+      "msiexec.exe",
+      ["/i", oldMsi, "/qn", "/norestart", "/L*v", downgradeLog],
+      { cwd: repoRoot, stdio: "inherit" },
+    );
+    if (downgrade.status === 0) {
+      fail(
+        "MSI downgrade to baseline installer unexpectedly succeeded (AllowDowngrades=no failed)",
+      );
+    }
+    console.log(`verified MSI downgrade block (msiexec exited with ${downgrade.status}).`);
+  } finally {
+    if (!options.keepInstalled) {
+      run("msiexec.exe", ["/x", newMsi, "/qn", "/norestart"], "uninstall upgraded MSI", {
+        allowFailure: true,
+      });
+      rmSync(appDataDir, { recursive: true, force: true });
+    }
+  }
+}
+
+function assertSingleAddRemoveEntry(label) {
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    "$paths = @(",
+    "  'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',",
+    "  'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',",
+    "  'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'",
+    ")",
+    "$entries = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'ImgConvert' })",
+    "$entries.Count",
+  ].join("; ");
+  const encoded = Buffer.from(script, "utf16le").toString("base64");
+  const result = spawnSync(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+    { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+  );
+  if (result.error || result.status !== 0) {
+    fail(`${label}: failed to query Add/Remove Programs uninstall entries`);
+  }
+  const count = Number.parseInt(result.stdout.trim().split(/\r?\n/u).pop()?.trim() ?? "", 10);
+  if (count !== 1) {
+    fail(`${label}: expected exactly 1 Add/Remove Programs entry for ImgConvert, found ${count}`);
+  }
+  console.log(`verified ${label}: exactly 1 Add/Remove Programs entry.`);
+}
+
+function invokeSettingsPathsSmoke(executable, { seedLegacy = true, envOverride = {} } = {}) {
+  const result = spawnSync(executable, [], {
+    cwd: repoRoot,
+    env: {
+      ...process.env,
+      ...envOverride,
+      IMGCONVERT_SETTINGS_PATHS_SMOKE: "1",
+      ...(seedLegacy ? { IMGCONVERT_SETTINGS_PATHS_SMOKE_SEED_LEGACY: "1" } : {}),
+    },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (result.error || result.status !== 0) {
+    fail(
+      `settings-paths-smoke failed (exit ${result.status ?? "error"}): ${(result.stderr || result.stdout || result.error?.message || "").trim()}`,
+    );
+  }
+  const jsonLine = result.stdout
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .find((line) => line.startsWith("{") && line.includes('"settings-paths-smoke"'));
+  if (!jsonLine) {
+    fail(`settings-paths-smoke produced no JSON report:\n${result.stdout}`);
+  }
+  return JSON.parse(jsonLine);
+}
+
+function runInstalledSettingsPathsSmoke(executable, label) {
+  const isolatedAppData = path.join(requiredTmpRoot(), `appdata-${label}`);
+  mkdirSync(isolatedAppData, { recursive: true });
+  const report = invokeSettingsPathsSmoke(executable, {
+    seedLegacy: true,
+    envOverride: { APPDATA: isolatedAppData },
+  });
+  const failures = verifySettingsPathsSmokeReport(report, {
+    requirePreGpuiBackup: true,
+    expectedLegacyMarker: "v0.3.1-seed",
+    expectedFormat: "webp",
+    expectedQuality: 77,
+  });
+  if (failures.length > 0) {
+    fail(`installed ${label} settings paths smoke failed:\n- ${failures.join("\n- ")}`);
+  }
+  console.log(`verified ${label} settings/backup/lock/journal paths (${report.appDataDir}).`);
 }
 
 function runInstalledSmoke(executable, label) {
@@ -358,14 +640,22 @@ function printHelp() {
   console.log(`Usage: node scripts/smoke-windows-installers.mjs [options]
 
 Options:
-  --profile=<profile>     release or debug, defaults to release.
-  --bundles=<list>        Comma-separated bundles, defaults to msi,nsis.
-  --allow-non-windows     Allow non-Windows artifact preflight.
-  --keep-installed        Leave installed packages and temp directory in place.
+  --profile=<profile>         release or debug, defaults to release.
+  --bundles=<list>            Comma-separated bundles, defaults to msi,nsis.
+  --upgrade-from-msi=<path>   Install baseline MSI (e.g. v0.3.1), upgrade in place, verify single ARP entry, .pre-gpui backup, and downgrade block.
+  --allow-non-windows         Allow non-Windows artifact preflight.
+  --keep-installed            Leave installed packages and temp directory in place.
 `);
 }
 
 function fail(message) {
   console.error(message);
   process.exit(1);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  });
 }

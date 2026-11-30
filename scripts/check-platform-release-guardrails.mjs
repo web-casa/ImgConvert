@@ -598,11 +598,46 @@ function checkWindowsDirectDocs() {
   for (const expected of [
     "intentionally unsigned",
     "merged `SHA256SUMS`",
-    "SmartScreen warning",
+    "SmartScreen",
     "Microsoft Store is the only trusted signed Windows channel",
+    "ba075ad0-d952-596d-89cd-74db50d2c403",
+    "cargo-packager 0.11.8",
   ]) {
     if (!readme.includes(expected)) {
       failures.push(`packaging/windows/README.md must document ${expected}`);
+    }
+  }
+  const mainWxs = readText(path.join(repoRoot, "packaging", "windows", "main.wxs"));
+  for (const expected of [
+    'UpgradeCode="ba075ad0-d952-596d-89cd-74db50d2c403"',
+    'InstallScope="perMachine"',
+    'InstallerVersion="500"',
+    'AllowDowngrades="no"',
+    '$(sys.BUILDARCH)="arm64"',
+    '$(sys.BUILDARCH)="x64"',
+    'DowngradeErrorMessage="!(loc.DowngradeErrorMessage)"',
+  ]) {
+    if (!mainWxs.includes(expected)) {
+      failures.push(`packaging/windows/main.wxs missing required marker: ${expected}`);
+    }
+  }
+  for (const forbidden of ["WVRTINSTALLED", "MicrosoftEdgeWebview2", "EdgeUpdate"]) {
+    if (mainWxs.includes(forbidden)) {
+      failures.push(
+        `packaging/windows/main.wxs must not retain legacy WebView2 marker: ${forbidden}`,
+      );
+    }
+  }
+  for (const requiredFile of [
+    "packaging/windows/wix/en-US.wxl",
+    "packaging/windows/wix/zh-CN.wxl",
+    "scripts/windows-packaging-tools.mjs",
+    "scripts/package-windows-gpui.mjs",
+    "scripts/check-windows-msi-properties.mjs",
+    "scripts/generate-windows-release-checksums.mjs",
+  ]) {
+    if (!existsSync(path.join(repoRoot, requiredFile))) {
+      failures.push(`Windows direct packaging file is missing: ${requiredFile}`);
     }
   }
 }
@@ -676,10 +711,25 @@ function checkWindowsStoreDocs() {
     "runFullTrust",
     "Windows.FullTrustApplication",
     "desktop:Extension",
+    'MinVersion="10.0.18362.0"',
+    '<Resource Language="en-US" />',
+    '<Resource Language="zh-Hans" />',
     "{{WINDOWS_STORE_PROCESSOR_ARCHITECTURE}}",
   ]) {
     if (!msixTemplate.includes(expected)) {
       failures.push(`MSIX manifest template must include ${expected}`);
+    }
+  }
+  if (msixTemplate.includes('MinVersion="10.0.17763.0"')) {
+    failures.push("MSIX manifest template must not retain legacy MinVersion 10.0.17763.0");
+  }
+  if (!existsSync(path.join(repoRoot, "packaging", "windows", "msix", "strings.json"))) {
+    failures.push("packaging/windows/msix/strings.json is required for multilingual resources.pri");
+  }
+  const msixSmoke = readText(path.join(repoRoot, "scripts", "smoke-windows-msix.mjs"));
+  for (const expected of ["Invoke-CommandInDesktopPackage", "verifyMsixVirtualizationPaths"]) {
+    if (!msixSmoke.includes(expected)) {
+      failures.push(`scripts/smoke-windows-msix.mjs must verify MSIX virtualization: ${expected}`);
     }
   }
 }

@@ -74,6 +74,7 @@ jobs:
         with:
           ref: ${{ inputs.release_tag }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Verify release tag and source version
         shell: pwsh
