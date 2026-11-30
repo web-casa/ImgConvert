@@ -212,15 +212,64 @@ fn path_smoke_output_dir() -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-fn run_settings_paths_smoke() -> Result<(), String> {
-    let app_data_dir =
+struct SettingsPathsSmokeTargets {
+    platform_app_data_dir: PathBuf,
+    app_data_dir: PathBuf,
+    settings_file: PathBuf,
+    backup_file: PathBuf,
+    instance_lock_file: PathBuf,
+    write_journal_dir: PathBuf,
+    isolated_override: bool,
+}
+
+fn resolve_settings_paths_smoke_targets(
+    override_dir: Option<PathBuf>,
+) -> Result<SettingsPathsSmokeTargets, String> {
+    let platform_app_data_dir =
         paths::app_data_dir().ok_or_else(|| "platform reported no app_data_dir".to_string())?;
+    if let Some(dir) = override_dir.filter(|path| !path.as_os_str().is_empty()) {
+        let settings_file = dir.join("settings.json");
+        let backup_file = settings::backup_path(&settings_file);
+        let instance_lock_file = dir.join("instance.lock");
+        let write_journal_dir = dir.join(write_journal::JOURNAL_DIR_NAME);
+        return Ok(SettingsPathsSmokeTargets {
+            platform_app_data_dir,
+            app_data_dir: dir,
+            settings_file,
+            backup_file,
+            instance_lock_file,
+            write_journal_dir,
+            isolated_override: true,
+        });
+    }
     let settings_file =
         paths::settings_file().ok_or_else(|| "platform reported no settings_file".to_string())?;
     let backup_file = settings::backup_path(&settings_file);
     let instance_lock_file = paths::instance_lock_file()
         .ok_or_else(|| "platform reported no instance_lock_file".to_string())?;
-    let write_journal_dir = app_data_dir.join(write_journal::JOURNAL_DIR_NAME);
+    let write_journal_dir = platform_app_data_dir.join(write_journal::JOURNAL_DIR_NAME);
+    Ok(SettingsPathsSmokeTargets {
+        app_data_dir: platform_app_data_dir.clone(),
+        platform_app_data_dir,
+        settings_file,
+        backup_file,
+        instance_lock_file,
+        write_journal_dir,
+        isolated_override: false,
+    })
+}
+
+fn run_settings_paths_smoke() -> Result<(), String> {
+    let override_dir = std::env::var_os("IMGCONVERT_SETTINGS_PATHS_SMOKE_DIR").map(PathBuf::from);
+    let SettingsPathsSmokeTargets {
+        platform_app_data_dir,
+        app_data_dir,
+        settings_file,
+        backup_file,
+        instance_lock_file,
+        write_journal_dir,
+        isolated_override,
+    } = resolve_settings_paths_smoke_targets(override_dir)?;
 
     std::fs::create_dir_all(&app_data_dir).map_err(|error| {
         format!(
@@ -312,6 +361,8 @@ fn run_settings_paths_smoke() -> Result<(), String> {
         "{}",
         serde_json::json!({
             "event": "settings-paths-smoke",
+            "platformAppDataDir": platform_app_data_dir.to_string_lossy(),
+            "isolatedOverride": isolated_override,
             "appDataDir": app_data_dir.to_string_lossy(),
             "canonicalAppDataDir": canonical_app_data.to_string_lossy(),
             "settingsFile": settings_file.to_string_lossy(),
@@ -695,5 +746,26 @@ mod tests {
             vec![Format::Avif, Format::WebP]
         );
         assert!(env_benchmark_formats("avif", &bad).is_err());
+    }
+
+    #[test]
+    fn settings_paths_smoke_override_isolates_all_files_while_reporting_platform_dir() {
+        let isolated = std::env::temp_dir().join("imgconvert-smoke-override-unit-test");
+        let targets = resolve_settings_paths_smoke_targets(Some(isolated.clone())).unwrap();
+        assert!(targets.isolated_override);
+        assert_eq!(targets.app_data_dir, isolated);
+        assert_eq!(targets.settings_file, isolated.join("settings.json"));
+        assert_eq!(targets.backup_file, isolated.join("settings.json.pre-gpui"));
+        assert_eq!(targets.instance_lock_file, isolated.join("instance.lock"));
+        assert_eq!(
+            targets.write_journal_dir,
+            isolated.join(write_journal::JOURNAL_DIR_NAME)
+        );
+        assert!(
+            targets
+                .platform_app_data_dir
+                .to_string_lossy()
+                .contains("com.ivmm.imgconvert")
+        );
     }
 }

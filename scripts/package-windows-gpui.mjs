@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -27,7 +28,10 @@ import {
   ensurePinnedNsisToolset,
   ensurePinnedWixToolset,
   renderNativeWixTemplate,
+  semverToCargoPackagerWixVersion,
   semverToMsiProductVersion,
+  semverToMsiVersionRank,
+  stageWixTemplateWithVersionRank,
   windowsArchDescriptor,
   windowsBundleArtifactNames,
 } from "./windows-packaging-tools.mjs";
@@ -167,7 +171,7 @@ function cleanBundleOutput(bundleRoot, bundles) {
   }
 }
 
-function runCargoPackager({ format, version, arch, binariesDir, stagingOutDir }) {
+function runCargoPackager({ format, version, arch, binariesDir, stagingOutDir, wixTemplatePath }) {
   const config = buildCargoPackagerConfig({
     format,
     version,
@@ -175,6 +179,7 @@ function runCargoPackager({ format, version, arch, binariesDir, stagingOutDir })
     binariesDir,
     outDir: stagingOutDir,
     repoRoot,
+    wixTemplatePath,
   });
   const configPath = path.join(stagingOutDir, `packager-${format}.json`);
   mkdirSync(stagingOutDir, { recursive: true });
@@ -211,9 +216,11 @@ function textToRtf(plainText) {
 }
 
 function buildMsiWithNativeWix({ version, arch, wixDir, stagedExe, msiOutDir, workDir }) {
+  mkdirSync(workDir, { recursive: true });
+  mkdirSync(msiOutDir, { recursive: true });
   const msiVersion = semverToMsiProductVersion(version);
   const templatePath = path.join(repoRoot, "packaging", "windows", "main.wxs");
-  const template = readFileSync(templatePath, "utf8");
+  const template = stageWixTemplateWithVersionRank(readFileSync(templatePath, "utf8"), version);
   const licenseRtf = path.join(workDir, "LICENSE.rtf");
   writeFileSync(
     licenseRtf,
@@ -333,7 +340,10 @@ async function main() {
       outDir: path.join(cargoTargetRoot(), options.profile, "bundle", "nsis"),
       repoRoot,
     });
-    const template = readFileSync(path.join(repoRoot, "packaging", "windows", "main.wxs"), "utf8");
+    const template = stageWixTemplateWithVersionRank(
+      readFileSync(path.join(repoRoot, "packaging", "windows", "main.wxs"), "utf8"),
+      version,
+    );
     renderNativeWixTemplate(template, {
       product_name: WINDOWS_PRODUCT_NAME,
       manufacturer: WINDOWS_PUBLISHER,
@@ -347,7 +357,7 @@ async function main() {
       resource_file_ids: [],
     });
     console.log(
-      `preflight ok: version=${version} msiVersion=${msiVersion} arch=${arch.arch} wixLanguages=${wixConfig.wix.languages.map((l) => l.identifier).join(",")} nsisMode=${nsisConfig.nsis.installMode} outputs=[${[...expectedNames.msi, expectedNames.nsis].join(", ")}]`,
+      `preflight ok: version=${version} msiVersion=${msiVersion} wixPackagerVersion=${wixConfig.version} versionRank=${semverToMsiVersionRank(version)} arch=${arch.arch} wixLanguages=${wixConfig.wix.languages.map((l) => l.identifier).join(",")} nsisMode=${nsisConfig.nsis.installMode} outputs=[${[...expectedNames.msi, expectedNames.nsis].join(", ")}]`,
     );
     return;
   }
@@ -389,7 +399,7 @@ async function main() {
       (options.backend === "auto" && packagerProbe.available);
 
     if (options.bundles.includes("msi")) {
-      const wixDir = await ensurePinnedWixToolset();
+      const wixDir = await ensurePinnedWixToolset({ forCargoPackager: useCargoPackagerForMsi });
       const msiOutDir = path.join(bundleRoot, "msi");
       let builtViaPackager = false;
       if (useCargoPackagerForMsi) {
@@ -400,17 +410,28 @@ async function main() {
         }
         try {
           const wixStageOut = path.join(workDir, "out-wix");
+          const stagedTemplate = path.join(workDir, "main.staged.wxs");
+          writeFileSync(
+            stagedTemplate,
+            stageWixTemplateWithVersionRank(
+              readFileSync(path.join(repoRoot, "packaging", "windows", "main.wxs"), "utf8"),
+              version,
+            ),
+            "utf8",
+          );
+          const wixPackagerVersion = semverToCargoPackagerWixVersion(version);
           runCargoPackager({
             format: "wix",
             version,
             arch,
             binariesDir: binariesStageDir,
             stagingOutDir: wixStageOut,
+            wixTemplatePath: stagedTemplate,
           });
           for (const lang of WINDOWS_MSI_LANGUAGES) {
             const generated = path.join(
               wixStageOut,
-              `${WINDOWS_PRODUCT_NAME}_${msiVersion}_${arch.arch}_${lang}.msi`,
+              `${WINDOWS_PRODUCT_NAME}_${wixPackagerVersion}_${arch.arch}_${lang}.msi`,
             );
             if (!existsSync(generated) || statSync(generated).size <= 0) {
               throw new Error(`cargo-packager did not produce ${path.basename(generated)}`);
@@ -514,7 +535,16 @@ Options:
 `);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+function isDirectExecution() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(path.resolve(process.argv[1])) === realpathSync(scriptPath);
+  } catch {
+    return path.resolve(process.argv[1]) === scriptPath;
+  }
+}
+
+if (isDirectExecution()) {
   main().catch((error) => {
     console.error(
       `package-windows-gpui: ${error instanceof Error ? error.message : String(error)}`,

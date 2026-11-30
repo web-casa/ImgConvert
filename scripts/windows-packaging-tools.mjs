@@ -89,16 +89,9 @@ export const WINDOWS_WIX_LOCALE_META = Object.freeze({
   "zh-CN": Object.freeze({ lcid: "2052", codepage: "936", culture: "zh-cn;en-us" }),
 });
 
-/**
- * Maps a SemVer release string to a numeric 4-part Windows Installer
- * ProductVersion (`major.minor.patch.build`, each within MSI integer bounds).
- *
- * Windows Installer compares `major.minor.patch` for MajorUpgrade; paired with
- * `AllowSameVersionUpgrades="yes"` and `AllowDowngrades="no"`, prereleases such
- * as `0.4.0-alpha.1` (`0.4.0.1`) cleanly upgrade `0.3.1` (`0.3.1.0`), upgrade
- * forward to `0.4.0` (`0.4.0.0`), and still block downgrades back to `0.3.1`.
- */
-export function semverToMsiProductVersion(semver) {
+const WINDOWS_WIX_VERSION_RANK_PLACEHOLDER = "@@IMGCONVERT_VERSION_RANK@@";
+
+function parseSemverForMsi(semver) {
   if (typeof semver !== "string" || !semver.trim()) {
     throw new Error("release version is required");
   }
@@ -117,37 +110,88 @@ export function semverToMsiProductVersion(semver) {
   }
   const pre = match[4];
   if (!pre) {
-    return `${major}.${minor}.${patch}.0`;
+    return { major, minor, patch, build: 0, rank: 65535 };
   }
   const alpha = /^alpha\.(\d+)$/iu.exec(pre);
   if (alpha) {
     const num = Number.parseInt(alpha[1], 10);
     if (num >= 1 && num <= 999) {
-      return `${major}.${minor}.${patch}.${num}`;
+      return { major, minor, patch, build: num, rank: num };
     }
   }
   const beta = /^beta\.(\d+)$/iu.exec(pre);
   if (beta) {
     const num = Number.parseInt(beta[1], 10);
     if (num >= 1 && num <= 999) {
-      return `${major}.${minor}.${patch}.${1000 + num}`;
+      return { major, minor, patch, build: 1000 + num, rank: 1000 + num };
     }
   }
   const rc = /^rc\.(\d+)$/iu.exec(pre);
   if (rc) {
     const num = Number.parseInt(rc[1], 10);
     if (num >= 1 && num <= 999) {
-      return `${major}.${minor}.${patch}.${2000 + num}`;
+      return { major, minor, patch, build: 2000 + num, rank: 2000 + num };
     }
   }
   if (/^\d+$/u.test(pre)) {
     const num = Number.parseInt(pre, 10);
-    if (num >= 0 && num <= 65535) {
-      return `${major}.${minor}.${patch}.${num}`;
+    if (num >= 0 && num <= 65534) {
+      return { major, minor, patch, build: num, rank: num };
     }
   }
   throw new Error(
     `unsupported SemVer prerelease for deterministic MSI ProductVersion mapping: ${semver}`,
+  );
+}
+
+/**
+ * Maps a SemVer release string to a numeric 4-part Windows Installer
+ * ProductVersion (`major.minor.patch.build`, each within MSI integer bounds).
+ *
+ * Windows Installer only compares `major.minor.patch` for MajorUpgrade; same-triple
+ * ordering (e.g. `0.4.0-alpha.1` -> `0.4.0` allowed, `0.4.0` -> `0.4.0-alpha.1`
+ * blocked) is enforced by `CURRENT_VERSION_RANK` / `INSTALLED_VERSION_RANK` in
+ * `packaging/windows/main.wxs`.
+ */
+export function semverToMsiProductVersion(semver) {
+  const { major, minor, patch, build } = parseSemverForMsi(semver);
+  return `${major}.${minor}.${patch}.${build}`;
+}
+
+/**
+ * Maps a SemVer release string to a valid SemVer string with numeric build
+ * metadata (`major.minor.patch+build`) accepted by `cargo-packager 0.11.8`'s
+ * `wix::convert_version()` so it emits the exact 4-part MSI ProductVersion.
+ */
+export function semverToCargoPackagerWixVersion(semver) {
+  const { major, minor, patch, build } = parseSemverForMsi(semver);
+  return `${major}.${minor}.${patch}+${build}`;
+}
+
+/**
+ * Returns a fixed-width lexicographically sortable version rank string embedded
+ * in the MSI to block downgrades even within the same `major.minor.patch`
+ * (which Windows Installer's 3-field MajorUpgrade comparison ignores).
+ */
+export function semverToMsiVersionRank(semver) {
+  const { major, minor, patch, rank } = parseSemverForMsi(semver);
+  return [
+    `v${String(major).padStart(3, "0")}`,
+    String(minor).padStart(3, "0"),
+    String(patch).padStart(5, "0"),
+    String(rank).padStart(5, "0"),
+  ].join(".");
+}
+
+export function stageWixTemplateWithVersionRank(templateText, semver) {
+  if (!templateText.includes(WINDOWS_WIX_VERSION_RANK_PLACEHOLDER)) {
+    throw new Error(
+      `WiX template is missing required ${WINDOWS_WIX_VERSION_RANK_PLACEHOLDER} placeholder`,
+    );
+  }
+  return templateText.replaceAll(
+    WINDOWS_WIX_VERSION_RANK_PLACEHOLDER,
+    semverToMsiVersionRank(semver),
   );
 }
 
@@ -219,15 +263,31 @@ export function verifyFileSha256(filePath, expectedSha256, label = filePath) {
   return actual;
 }
 
-export function cargoPackagerToolsDir() {
-  const configured = process.env.IMGCONVERT_WINDOWS_TOOLS_DIR?.trim();
-  if (configured) {
-    return path.resolve(configured);
-  }
+export function cargoPackagerCacheDir(env = process.env) {
   // Matches `dirs::cache_dir().join(".cargo-packager")` inside cargo-packager 0.11.8.
-  const localAppData =
-    process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), "AppData", "Local");
-  return path.join(localAppData, ".cargo-packager");
+  const localAppData = env.LOCALAPPDATA?.trim() || path.join(os.homedir(), "AppData", "Local");
+  return path.resolve(path.join(localAppData, ".cargo-packager"));
+}
+
+export function cargoPackagerToolsDir({ forCargoPackager = true, env = process.env } = {}) {
+  const defaultCache = cargoPackagerCacheDir(env);
+  const configured = env.IMGCONVERT_WINDOWS_TOOLS_DIR?.trim();
+  if (!configured) {
+    return defaultCache;
+  }
+  const resolvedConfigured = path.resolve(configured);
+  if (forCargoPackager) {
+    const samePath =
+      os.platform() === "win32"
+        ? resolvedConfigured.toLowerCase() === defaultCache.toLowerCase()
+        : resolvedConfigured === defaultCache;
+    if (!samePath) {
+      throw new Error(
+        `IMGCONVERT_WINDOWS_TOOLS_DIR (${resolvedConfigured}) cannot be honored by cargo-packager ${CARGO_PACKAGER_VERSION}, which always resolves tools from ${defaultCache}; unset IMGCONVERT_WINDOWS_TOOLS_DIR or pass --backend=native for custom WiX tool staging`,
+      );
+    }
+  }
+  return resolvedConfigured;
 }
 
 export function buildCargoPackagerConfig({
@@ -237,12 +297,13 @@ export function buildCargoPackagerConfig({
   binariesDir,
   outDir,
   repoRoot,
+  wixTemplatePath,
 }) {
   if (!["wix", "nsis"].includes(format)) {
     throw new Error(`unsupported cargo-packager Windows format: ${format}`);
   }
   const arch = windowsArchDescriptor(archOrTarget);
-  const configVersion = format === "wix" ? semverToMsiProductVersion(version) : version;
+  const configVersion = format === "wix" ? semverToCargoPackagerWixVersion(version) : version;
   const iconPath = path.join(repoRoot, "assets", "brand", "icons", "icon.ico");
   const licensePath = path.join(repoRoot, "LICENSE");
   const noticePath = path.join(repoRoot, "NOTICE");
@@ -276,7 +337,7 @@ export function buildCargoPackagerConfig({
 
   if (format === "wix") {
     config.wix = {
-      template: path.join(repoRoot, "packaging", "windows", "main.wxs"),
+      template: wixTemplatePath ?? path.join(repoRoot, "packaging", "windows", "main.wxs"),
       languages: WINDOWS_MSI_LANGUAGES.map((identifier) => ({
         identifier,
         path: path.join(repoRoot, "packaging", "windows", "wix", `${identifier}.wxl`),
@@ -415,7 +476,12 @@ function expandZipOnWindows(archivePath, destinationDir, label) {
  * `cargo-packager 0.11.8` (which otherwise downloads WiX 3.11.2 lacking ARM64)
  * and the native WiX backend execute the exact same pinned WiX 3.14.1 binaries.
  */
-export async function ensurePinnedWixToolset(toolsRoot = cargoPackagerToolsDir()) {
+export async function ensurePinnedWixToolset(options = {}) {
+  const toolsRoot =
+    typeof options === "string"
+      ? options
+      : (options.toolsRoot ??
+        cargoPackagerToolsDir({ forCargoPackager: options.forCargoPackager ?? true }));
   const wixDir = path.join(toolsRoot, "WixTools");
   const markerFile = path.join(wixDir, ".imgconvert-wix-version");
   const ready =
@@ -450,7 +516,9 @@ export async function ensurePinnedWixToolset(toolsRoot = cargoPackagerToolsDir()
  * `<toolsRoot>/NSIS` so `cargo-packager 0.11.8` never performs unhashed or
  * SHA-1-only downloads during Windows direct builds.
  */
-export async function ensurePinnedNsisToolset(toolsRoot = cargoPackagerToolsDir()) {
+export async function ensurePinnedNsisToolset(
+  toolsRoot = cargoPackagerToolsDir({ forCargoPackager: true }),
+) {
   const nsisDir = path.join(toolsRoot, "NSIS");
   const expectedMarker = [
     WINDOWS_NSIS_TOOLSET.nsis.sha256,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,7 @@ import {
   WINDOWS_WIX_LOCALE_META,
   normalizeGuid,
   semverToMsiProductVersion,
+  semverToMsiVersionRank,
   windowsArchDescriptor,
 } from "./windows-packaging-tools.mjs";
 
@@ -36,6 +37,7 @@ export function inferMsiExpectationsFromFilename(filePath, semverVersion) {
     fileName: base,
     version: fileVersion,
     expectedProductVersion: semverToMsiProductVersion(fileVersion),
+    expectedVersionRank: semverToMsiVersionRank(fileVersion),
     arch: arch.arch,
     expectedPlatform: arch.msiPlatform,
     language,
@@ -67,6 +69,14 @@ export function validateMsiInspectionRecord(record, expected) {
   if (String(props.ProductVersion ?? "").trim() !== expected.expectedProductVersion) {
     failures.push(
       `MSI ProductVersion mismatch: expected ${expected.expectedProductVersion}, got ${props.ProductVersion ?? "<missing>"}`,
+    );
+  }
+  if (
+    expected.expectedVersionRank &&
+    String(props.CURRENT_VERSION_RANK ?? "").trim() !== expected.expectedVersionRank
+  ) {
+    failures.push(
+      `MSI CURRENT_VERSION_RANK mismatch: expected ${expected.expectedVersionRank}, got ${props.CURRENT_VERSION_RANK ?? "<missing>"}`,
     );
   }
   if (String(props.ProductName ?? "").trim() !== WINDOWS_PRODUCT_NAME) {
@@ -261,7 +271,16 @@ function main() {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+function isDirectExecution() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(path.resolve(process.argv[1])) === realpathSync(scriptPath);
+  } catch {
+    return path.resolve(process.argv[1]) === scriptPath;
+  }
+}
+
+if (isDirectExecution()) {
   try {
     main();
   } catch (error) {
