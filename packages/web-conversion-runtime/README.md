@@ -18,7 +18,7 @@ function. The application also keeps the direct Vite/WXT-recognized
 `new Worker(new URL(..., import.meta.url), { type: "module" })` constructor.
 
 PDF.js retains its legacy build for the compatibility polyfills used by supported browsers.
-The pinned pnpm patch in `patches/pdfjs-dist@6.3.289.patch` replaces only its bundled core-js
+The pinned pnpm patch in `patches/pdfjs-dist@6.5.438.patch` replaces only its bundled core-js
 `Object.create` module with native `Object.create`, available in all supported browsers. This
 removes obsolete IE/WSH ActiveX and script-iframe fallbacks cited in Chrome Web Store's Red
 Titanium rejection of extension 0.3.3. It applies to both the PDF API and PDF worker; PDF parsing,

@@ -22136,7 +22136,7 @@ still covered by `pnpm run license:npm` policy checks.
 
 ## npm Overview
 
-- @1natsu/wait-element@4.2.0 — MIT — https://github.com/1natsu172/wait-element
+- @1natsu/wait-element@5.0.0 — MIT — https://github.com/1natsu172/wait-element
 - @aklinker1/rollup-plugin-visualizer@5.12.0 — MIT — https://github.com/btd/rollup-plugin-visualizer
 - @aklinker1/zero-zip@1.0.1 — MIT — https://github.com/aklinker1/zero-zip#readme
 - @alloc/quick-lru@5.2.0 — MIT — https://github.com/sindresorhus/quick-lru#readme
@@ -22144,7 +22144,7 @@ still covered by `pnpm run license:npm` policy checks.
 - @asamuzakjp/dom-selector@7.1.1 — MIT — https://github.com/asamuzaK/domSelector#readme
 - @asamuzakjp/generational-cache@1.0.1 — MIT — https://github.com/asamuzaK/generationalCache
 - @asamuzakjp/nwsapi@2.3.9 — MIT — http://javascript.nwbox.com/nwsapi/
-- @axe-core/playwright@4.13.0 — MPL-2.0 — https://github.com/dequelabs/axe-core-npm#readme
+- @axe-core/playwright@4.14.1 — MPL-2.0 — https://github.com/dequelabs/axe-core-npm#readme
 - @babel/helper-string-parser@7.29.15 — MIT — https://babel.dev/docs/en/next/babel-helper-string-parser
 - @babel/helper-validator-identifier@7.29.7 — MIT — https://github.com/babel/babel#readme
 - @babel/parser@7.29.15 — MIT — https://babel.dev/docs/en/next/babel-parser
@@ -22171,13 +22171,14 @@ still covered by `pnpm run license:npm` policy checks.
 - @floating-ui/react-dom@2.1.9 — MIT — https://floating-ui.com/docs/react-dom
 - @floating-ui/utils@0.2.12 — MIT — https://floating-ui.com
 - @fuma-translate/react@1.0.2 — MIT — https://github.com/fuma-nama/fuma-translate#readme
-- @fumadocs/tailwind@0.1.1 — MIT — https://fumadocs.dev
-- @fumari/image-size@0.1.0 — MIT — https://fumadocs.dev
+- @fumadocs/tailwind@0.1.5 — MIT — https://fumadocs.dev
+- @fumari/image-size@0.1.1 — MIT — https://fumadocs.dev
 - @humanfs/core@0.19.2 — Apache-2.0 — https://github.com/humanwhocodes/humanfs#readme
 - @humanfs/node@0.16.8 — Apache-2.0 — https://github.com/humanwhocodes/humanfs#readme
 - @humanfs/types@0.15.0 — Apache-2.0 — https://github.com/humanwhocodes/humanfs#readme
 - @humanwhocodes/module-importer@1.0.1 — Apache-2.0 — https://github.com/humanwhocodes/module-importer#readme
 - @humanwhocodes/retry@0.4.3 — Apache-2.0 — https://github.com/humanwhocodes/retry#readme
+- @isaacs/nonrecursive-glob-match@1.1.0 — BlueOak-1.0.0
 - @jridgewell/gen-mapping@0.3.13 — MIT — https://github.com/jridgewell/sourcemaps/tree/main/packages/gen-mapping
 - @jridgewell/remapping@2.3.5 — MIT — https://github.com/jridgewell/sourcemaps/tree/main/packages/remapping
 - @jridgewell/resolve-uri@3.1.2 — MIT — https://github.com/jridgewell/resolve-uri#readme
@@ -22188,67 +22189,68 @@ still covered by `pnpm run license:npm` policy checks.
 - @jsquash/jpeg@1.6.0 — Apache-2.0 — https://github.com/jamsinclair/jSquash#readme
 - @jsquash/png@3.1.1 — Apache-2.0 — https://github.com/jamsinclair/jSquash#readme
 - @jsquash/webp@1.5.0 — Apache-2.0 — https://github.com/jamsinclair/jSquash#readme
-- @lucide/svelte@1.22.0 — ISC — https://lucide.dev
+- @lucide/svelte@1.85.0 — ISC — https://lucide.dev
 - @mdx-js/mdx@3.1.1 — MIT — https://mdxjs.com
 - @napi-rs/canvas@1.2.1 — MIT — https://github.com/Brooooooklyn/canvas#readme
 - @next/env@16.4.6 — MIT — https://github.com/vercel/next.js#readme
-- @oxc-project/types@0.137.0 — MIT — https://oxc.rs
 - @oxc-project/types@0.160.0 — MIT — https://oxc.rs
-- @playwright/test@1.61.1 — Apache-2.0 — https://playwright.dev
+- @playwright/test@1.65.1 — Apache-2.0 — https://playwright.dev
 - @radix-ui/number@1.1.3 — MIT — https://radix-ui.com/primitives
-- @radix-ui/primitive@1.1.7 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-accordion@1.2.20 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-arrow@1.1.15 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-collapsible@1.1.20 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-collection@1.1.15 — MIT — https://radix-ui.com/primitives
+- @radix-ui/primitive@1.2.0 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-accordion@1.3.1 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-arrow@1.1.17 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-collapsible@1.2.1 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-collection@1.2.0 — MIT — https://radix-ui.com/primitives
 - @radix-ui/react-compose-refs@1.1.5 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-context@1.2.2 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-dialog@1.1.23 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-direction@1.1.4 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-dismissable-layer@1.1.19 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-focus-guards@1.1.6 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-focus-scope@1.1.16 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-context@1.3.0 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-dialog@1.3.1 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-direction@1.2.0 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-dismissable-layer@1.2.1 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-focus-guards@1.2.0 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-focus-scope@1.3.1 — MIT — https://radix-ui.com/primitives
 - @radix-ui/react-id@1.1.4 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-navigation-menu@1.2.22 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-popover@1.1.23 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-popper@1.3.7 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-portal@1.1.17 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-presence@1.1.10 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-primitive@2.1.10 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-roving-focus@1.1.19 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-scroll-area@1.2.18 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-slot@1.3.3 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-tabs@1.1.21 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-use-callback-ref@1.1.4 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-use-controllable-state@1.2.6 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-navigation-menu@1.4.1 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-popover@1.3.1 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-popper@1.4.0 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-portal@1.2.0 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-presence@1.1.11 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-primitive@2.2.0 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-roving-focus@1.2.1 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-scroll-area@1.4.0 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-slot@1.5.0 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-tabs@1.2.1 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-use-callback-ref@1.1.5 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-use-controllable-state@1.3.0 — MIT — https://radix-ui.com/primitives
 - @radix-ui/react-use-effect-event@0.0.5 — MIT — https://radix-ui.com/primitives
 - @radix-ui/react-use-is-hydrated@0.1.3 — MIT — https://radix-ui.com/primitives
 - @radix-ui/react-use-layout-effect@1.1.4 — MIT — https://radix-ui.com/primitives
 - @radix-ui/react-use-previous@1.1.4 — MIT — https://radix-ui.com/primitives
 - @radix-ui/react-use-rect@1.1.4 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-use-size@1.1.4 — MIT — https://radix-ui.com/primitives
-- @radix-ui/react-visually-hidden@1.2.11 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-use-size@1.1.5 — MIT — https://radix-ui.com/primitives
+- @radix-ui/react-visually-hidden@1.2.13 — MIT — https://radix-ui.com/primitives
 - @radix-ui/rect@1.1.3 — MIT — https://radix-ui.com/primitives
 - @resvg/resvg-wasm@2.6.2 — MPL-2.0 — https://github.com/yisibl/resvg-js#readme
 - @rolldown/pluginutils@1.0.1 — MIT — https://github.com/rolldown/plugins/tree/main/packages/pluginutils#readme
-- @shikijs/core@4.4.3 — MIT — https://github.com/shikijs/shiki#readme
-- @shikijs/engine-javascript@4.4.3 — MIT — https://github.com/shikijs/shiki#readme
-- @shikijs/engine-oniguruma@4.4.3 — MIT — https://github.com/shikijs/shiki#readme
-- @shikijs/langs@4.4.3 — MIT — https://github.com/shikijs/shiki#readme
-- @shikijs/primitive@4.4.3 — MIT — https://github.com/shikijs/shiki#readme
-- @shikijs/themes@4.4.3 — MIT — https://github.com/shikijs/shiki#readme
-- @shikijs/types@4.4.3 — MIT — https://github.com/shikijs/shiki#readme
-- @shikijs/vscode-textmate@10.0.2 — MIT — https://github.com/shikijs/vscode-textmate#readme
+- @shikijs/core@4.6.0 — MIT — https://github.com/shikijs/shiki#readme
+- @shikijs/engine-javascript@4.6.0 — MIT — https://github.com/shikijs/shiki#readme
+- @shikijs/engine-oniguruma@4.6.0 — MIT — https://github.com/shikijs/shiki#readme
+- @shikijs/langs@4.6.0 — MIT — https://github.com/shikijs/shiki#readme
+- @shikijs/primitive@4.6.0 — MIT — https://github.com/shikijs/shiki#readme
+- @shikijs/themes@4.6.0 — MIT — https://github.com/shikijs/shiki#readme
+- @shikijs/types@4.6.0 — MIT — https://github.com/shikijs/shiki#readme
+- @shikijs/vscode-textmate@10.1.0 — MIT — https://github.com/shikijs/vscode-textmate#readme
 - @standard-schema/spec@1.1.0 — MIT — https://standardschema.dev
-- @sveltejs/acorn-typescript@1.0.10 — MIT — https://github.com/sveltejs/acorn-typescript#readme
-- @sveltejs/load-config@0.2.0 — MIT — https://github.com/sveltejs/language-tools#readme
+- @sveltejs/acorn-typescript@1.0.13 — MIT — https://github.com/sveltejs/acorn-typescript#readme
+- @sveltejs/load-config@0.2.3 — MIT — https://github.com/sveltejs/language-tools#readme
 - @sveltejs/vite-plugin-svelte@7.1.2 — MIT — https://github.com/sveltejs/vite-plugin-svelte#readme
+- @sveltejs/vite-plugin-svelte@7.3.2 — MIT — https://github.com/sveltejs/vite-plugin-svelte#readme
 - @swc/helpers@0.5.23 — Apache-2.0 — https://swc.rs
-- @tailwindcss/node@4.3.2 — MIT — https://tailwindcss.com
-- @tailwindcss/oxide@4.3.2 — MIT — https://github.com/tailwindlabs/tailwindcss#readme
-- @tailwindcss/postcss@4.3.2 — MIT — https://tailwindcss.com
+- @tailwindcss/node@4.3.5 — MIT — https://tailwindcss.com
+- @tailwindcss/oxide-wasm32-wasi@4.3.5 — MIT — https://github.com/tailwindlabs/tailwindcss#readme
+- @tailwindcss/oxide@4.3.5 — MIT — https://github.com/tailwindlabs/tailwindcss#readme
+- @tailwindcss/postcss@4.3.5 — MIT — https://tailwindcss.com
 - @topcli/prompts@4.0.0 — ISC — https://github.com/TopCli/prompts#readme
-- @tsconfig/svelte@5.0.8 — MIT — https://github.com/tsconfig/bases#readme
+- @tsconfig/svelte@5.0.9 — MIT — https://github.com/tsconfig/bases#readme
 - @types/chai@5.2.3 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/chai
 - @types/debug@4.1.13 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/debug
 - @types/deep-eql@4.0.2 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/deep-eql
@@ -22260,42 +22262,40 @@ still covered by `pnpm run license:npm` policy checks.
 - @types/mdast@4.0.4 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/mdast
 - @types/mdx@2.0.14 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/mdx
 - @types/ms@2.1.0 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/ms
-- @types/node@26.0.1 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node
-- @types/node@26.1.0 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node
-- @types/react-dom@19.2.3 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom
-- @types/react@19.2.17 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react
-- @types/trusted-types@2.0.7 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types
+- @types/node@26.6.11 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node
+- @types/react-dom@19.3.0 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom
+- @types/react@19.3.3 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react
 - @types/unist@2.0.11 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/unist
 - @types/unist@3.0.3 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/unist
-- @typescript-eslint/eslint-plugin@8.62.0 — MIT — https://typescript-eslint.io/packages/eslint-plugin
-- @typescript-eslint/parser@8.62.0 — MIT — https://typescript-eslint.io/packages/parser
-- @typescript-eslint/project-service@8.62.0 — MIT — https://typescript-eslint.io
-- @typescript-eslint/scope-manager@8.62.0 — MIT — https://typescript-eslint.io/packages/scope-manager
-- @typescript-eslint/tsconfig-utils@8.62.0 — MIT — https://typescript-eslint.io
-- @typescript-eslint/type-utils@8.62.0 — MIT — https://typescript-eslint.io
-- @typescript-eslint/types@8.62.0 — MIT — https://typescript-eslint.io
-- @typescript-eslint/typescript-estree@8.62.0 — MIT — https://typescript-eslint.io/packages/typescript-estree
-- @typescript-eslint/utils@8.62.0 — MIT — https://typescript-eslint.io/packages/utils
-- @typescript-eslint/visitor-keys@8.62.0 — MIT — https://typescript-eslint.io
+- @typescript-eslint/eslint-plugin@8.74.0 — MIT — https://typescript-eslint.io/packages/eslint-plugin
+- @typescript-eslint/parser@8.74.0 — MIT — https://typescript-eslint.io/packages/parser
+- @typescript-eslint/project-service@8.74.0 — MIT — https://typescript-eslint.io
+- @typescript-eslint/scope-manager@8.74.0 — MIT — https://typescript-eslint.io/packages/scope-manager
+- @typescript-eslint/tsconfig-utils@8.74.0 — MIT — https://typescript-eslint.io
+- @typescript-eslint/type-utils@8.74.0 — MIT — https://typescript-eslint.io
+- @typescript-eslint/types@8.74.0 — MIT — https://typescript-eslint.io
+- @typescript-eslint/typescript-estree@8.74.0 — MIT — https://typescript-eslint.io/packages/typescript-estree
+- @typescript-eslint/utils@8.74.0 — MIT — https://typescript-eslint.io/packages/utils
+- @typescript-eslint/visitor-keys@8.74.0 — MIT — https://typescript-eslint.io
 - @ungap/structured-clone@1.3.3 — ISC — https://github.com/ungap/structured-clone#readme
-- @vitest/expect@4.1.9 — MIT — https://vitest.dev/api/expect
-- @vitest/mocker@4.1.9 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/mocker
-- @vitest/pretty-format@4.1.9 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/pretty-format
-- @vitest/runner@4.1.9 — MIT — https://vitest.dev/api/advanced/runner
-- @vitest/snapshot@4.1.9 — MIT — https://vitest.dev/guide/snapshot
-- @vitest/spy@4.1.9 — MIT — https://vitest.dev/api/mock
-- @vitest/utils@4.1.9 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/utils
+- @vitest/expect@4.1.12 — MIT — https://vitest.dev/api/expect
+- @vitest/mocker@4.1.12 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/mocker
+- @vitest/pretty-format@4.1.12 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/pretty-format
+- @vitest/runner@4.1.12 — MIT — https://vitest.dev/api/advanced/runner
+- @vitest/snapshot@4.1.12 — MIT — https://vitest.dev/guide/snapshot
+- @vitest/spy@4.1.12 — MIT — https://vitest.dev/api/mock
+- @vitest/utils@4.1.12 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/utils
 - @webext-core/fake-browser@2.0.2 — MIT — https://github.com/aklinker1/webext-core/tree/main/packages/fake-browser
 - @webext-core/isolated-element@3.0.1 — MIT — https://github.com/aklinker1/webext-core/tree/main/packages/isolated-element
 - @webext-core/match-patterns@2.0.1 — MIT — https://github.com/aklinker1/webext-core/tree/main/packages/match-patterns
 - @wxt-dev/browser@0.3.9 — MIT — https://github.com/wxt-dev/wxt#readme
 - @wxt-dev/module-svelte@2.0.5 — MIT — https://github.com/wxt-dev/wxt/blob/main/packages/module-svelte/README.md
 - @wxt-dev/storage@1.4.0 — MIT — https://wxt.dev/storage.html
-- @yuku-toolchain/types@0.8.7 — MIT — https://github.com/yuku-toolchain/yuku#readme
-- @zip.js/zip.js@2.9.0 — BSD-3-Clause — https://gildas-lormeau.github.io/zip.js
+- @yuku-toolchain/types@0.19.0 — MIT — https://github.com/yuku-toolchain/yuku#readme
+- @zip.js/zip.js@2.25.1 — BSD-3-Clause — https://gildas-lormeau.github.io/zip.js
 - acorn-jsx@5.3.2 — MIT — https://github.com/acornjs/acorn-jsx
-- acorn@8.17.0 — MIT — https://github.com/acornjs/acorn
 - acorn@8.18.0 — MIT — https://github.com/acornjs/acorn
+- acorn@8.19.0 — MIT — https://github.com/acornjs/acorn
 - ajv@6.15.0 — MIT — https://github.com/ajv-validator/ajv
 - ansi-regex@5.0.1 — MIT — https://github.com/chalk/ansi-regex#readme
 - ansi-styles@4.3.0 — MIT — https://github.com/chalk/ansi-styles#readme
@@ -22304,7 +22304,7 @@ still covered by `pnpm run license:npm` policy checks.
 - aria-query@5.3.1 — Apache-2.0 — https://github.com/A11yance/aria-query#readme
 - assertion-error@2.0.1 — MIT — https://github.com/chaijs/assertion-error#readme
 - astring@1.9.0 — MIT — https://github.com/davidbonnet/astring#readme
-- axe-core@4.13.0 — MPL-2.0 — https://www.deque.com/axe/
+- axe-core@4.14.1 — MPL-2.0 — https://www.deque.com/axe/
 - axobject-query@4.1.0 — Apache-2.0 — https://github.com/A11yance/axobject-query#readme
 - bail@2.0.2 — MIT — https://github.com/wooorm/bail#readme
 - balanced-match@1.0.2 — MIT — https://github.com/juliangruber/balanced-match
@@ -22312,8 +22312,8 @@ still covered by `pnpm run license:npm` policy checks.
 - baseline-browser-mapping@2.11.15 — Apache-2.0 — https://github.com/web-platform-dx/baseline-browser-mapping#readme
 - bidi-js@1.0.3 — MIT — https://github.com/lojjic/bidi-js#readme
 - boolbase@2.0.0 — ISC — https://github.com/fb55/boolbase
-- brace-expansion@1.1.18 — MIT — https://github.com/juliangruber/brace-expansion
-- brace-expansion@5.0.9 — MIT — https://github.com/juliangruber/brace-expansion#readme
+- brace-expansion@1.1.22 — MIT — https://github.com/juliangruber/brace-expansion
+- brace-expansion@5.1.2 — MIT — https://github.com/juliangruber/brace-expansion#readme
 - c12@3.3.4 — MIT — https://github.com/unjs/c12#readme
 - cac@7.1.1 — MIT — https://github.com/cacjs/cac#readme
 - callsites@3.1.0 — MIT — https://github.com/sindresorhus/callsites#readme
@@ -22327,12 +22327,13 @@ still covered by `pnpm run license:npm` policy checks.
 - character-reference-invalid@2.0.1 — MIT — https://github.com/wooorm/character-reference-invalid#readme
 - chokidar@4.0.3 — MIT — https://github.com/paulmillr/chokidar
 - chokidar@5.0.0 — MIT — https://github.com/paulmillr/chokidar
+- chokidar@6.0.0 — MIT — https://github.com/paulmillr/chokidar
 - citty@0.2.2 — MIT — https://github.com/unjs/citty#readme
 - class-variance-authority@0.7.1 — Apache-2.0 — https://github.com/joe-bell/cva#readme
 - client-only@0.0.1 — MIT — https://reactjs.org/
 - cliui@8.0.1 — ISC — https://github.com/yargs/cliui#readme
 - clsx@2.1.1 — MIT — https://github.com/lukeed/clsx#readme
-- cnfast@0.1.0 — MIT — https://github.com/aidenybai/cnfast#readme
+- cn@0.5.2 — MIT — https://github.com/shadcn-ui/cn#readme
 - collapse-white-space@2.1.0 — MIT — https://github.com/wooorm/collapse-white-space#readme
 - color-convert@2.0.1 — MIT — https://github.com/Qix-/color-convert#readme
 - color-name@1.1.4 — MIT — https://github.com/colorjs/color-name
@@ -22344,7 +22345,7 @@ still covered by `pnpm run license:npm` policy checks.
 - confbox@0.3.2 — MIT — https://github.com/unjs/confbox#readme
 - consola@3.4.2 — MIT — https://github.com/unjs/consola#readme
 - convert-source-map@2.0.0 — MIT — https://github.com/thlorenz/convert-source-map
-- cross-spawn@7.0.6 — MIT — https://github.com/moxystudio/node-cross-spawn
+- cross-spawn@7.1.2 — MIT — https://github.com/moxystudio/node-cross-spawn
 - css-select@7.0.0 — BSD-2-Clause — https://github.com/fb55/css-select#readme
 - css-tree@3.2.1 — MIT — https://github.com/csstree/csstree#readme
 - css-what@8.0.0 — BSD-2-Clause — https://github.com/fb55/css-what#readme
@@ -22372,12 +22373,10 @@ still covered by `pnpm run license:npm` policy checks.
 - domhandler@6.0.1 — BSD-2-Clause — https://github.com/fb55/domhandler#readme
 - domutils@3.2.2 — BSD-2-Clause — https://github.com/fb55/domutils#readme
 - domutils@4.0.2 — BSD-2-Clause — https://github.com/fb55/domutils#readme
-- dotenv-expand@13.0.0 — BSD-2-Clause — https://github.com/motdotla/dotenv-expand#readme
 - dotenv@17.4.2 — BSD-2-Clause — https://github.com/motdotla/dotenv#readme
 - emoji-regex@8.0.0 — MIT — https://mths.be/emoji-regex
-- enhanced-resolve@5.21.6 — MIT — http://github.com/webpack/enhanced-resolve
+- enhanced-resolve@5.27.1 — MIT — https://github.com/webpack/enhanced-resolve#readme
 - entities@4.5.0 — BSD-2-Clause — https://github.com/fb55/entities#readme
-- entities@6.0.1 — BSD-2-Clause — https://github.com/fb55/entities#readme
 - entities@7.0.1 — BSD-2-Clause — https://github.com/fb55/entities#readme
 - entities@8.0.0 — BSD-2-Clause — https://github.com/fb55/entities#readme
 - es-module-lexer@2.2.0 — MIT — https://github.com/guybedford/es-module-lexer#readme
@@ -22395,7 +22394,7 @@ still covered by `pnpm run license:npm` policy checks.
 - esm-env@1.2.2 — MIT — https://github.com/benmccann/esm-env
 - espree@10.4.0 — BSD-2-Clause — https://github.com/eslint/js/blob/main/packages/espree/README.md
 - esquery@1.7.0 — BSD-3-Clause — https://github.com/estools/esquery/
-- esrap@2.2.13 — MIT — https://github.com/sveltejs/esrap#readme
+- esrap@2.4.2 — MIT — https://github.com/sveltejs/esrap#readme
 - esrecurse@4.3.0 — BSD-2-Clause — https://github.com/estools/esrecurse
 - estraverse@5.3.0 — BSD-2-Clause — https://github.com/estools/estraverse
 - estree-util-attach-comments@3.0.0 — MIT — https://github.com/syntax-tree/estree-util-attach-comments#readme
@@ -22420,29 +22419,27 @@ still covered by `pnpm run license:npm` policy checks.
 - find-up@5.0.0 — MIT — https://github.com/sindresorhus/find-up#readme
 - flat-cache@4.0.1 — MIT — https://github.com/jaredwray/flat-cache#readme
 - flatted@3.4.2 — ISC — https://github.com/WebReflection/flatted#readme
-- formatly@0.3.0 — MIT — https://github.com/JoshuaKGoldberg/formatly#readme
-- framer-motion@13.1.0 — MIT — https://github.com/motiondivision/motion#readme
-- fumadocs-core@16.14.4 — MIT — https://fumadocs.dev
-- fumadocs-mdx@15.2.3 — MIT — https://fumadocs.dev
-- fumadocs-ui@16.14.4 — MIT — https://fumadocs.dev
+- formatly@0.12.3 — MIT — https://github.com/JoshuaKGoldberg/formatly#readme
+- framer-motion@14.14.0 — MIT — https://github.com/motiondivision/motion#readme
+- fumadocs-core@16.19.8 — MIT — https://fumadocs.dev
+- fumadocs-mdx@15.6.4 — MIT — https://fumadocs.dev
+- fumadocs-ui@16.19.8 — MIT — https://fumadocs.dev
 - get-caller-file@2.0.5 — ISC — https://github.com/stefanpenner/get-caller-file#readme
 - get-nonce@1.0.1 — MIT — https://github.com/theKashey/get-nonce
-- get-tsconfig@4.14.0 — MIT — https://github.com/privatenumber/get-tsconfig#readme
+- get-tsconfig@4.14.3 — MIT — https://github.com/privatenumber/get-tsconfig#readme
 - gifuct-js@2.1.2 — MIT — https://github.com/matt-way/gifuct-js
 - giget@3.3.1 — MIT — https://github.com/unjs/giget#readme
 - github-slugger@2.0.0 — ISC — https://github.com/Flet/github-slugger
 - glob-parent@6.0.2 — ISC — https://github.com/gulpjs/glob-parent#readme
 - globals@14.0.0 — MIT — https://github.com/sindresorhus/globals#readme
-- globals@17.7.0 — MIT — https://github.com/sindresorhus/globals#readme
+- globals@17.14.0 — MIT — https://github.com/sindresorhus/globals#readme
 - graceful-fs@4.2.11 — ISC — https://github.com/isaacs/node-graceful-fs#readme
 - has-flag@4.0.0 — MIT — https://github.com/sindresorhus/has-flag#readme
-- hast-util-from-parse5@8.0.3 — MIT — https://github.com/syntax-tree/hast-util-from-parse5#readme
+- hast-util-from-dom@5.0.1 — ISC — https://github.com/syntax-tree/hast-util-from-dom#readme
 - hast-util-parse-selector@4.0.0 — MIT — https://github.com/syntax-tree/hast-util-parse-selector#readme
-- hast-util-raw@9.1.0 — MIT — https://github.com/syntax-tree/hast-util-raw#readme
 - hast-util-to-estree@3.1.3 — MIT — https://github.com/syntax-tree/hast-util-to-estree#readme
-- hast-util-to-html@9.0.5 — MIT — https://github.com/syntax-tree/hast-util-to-html#readme
+- hast-util-to-html@9.0.7 — MIT — https://github.com/syntax-tree/hast-util-to-html#readme
 - hast-util-to-jsx-runtime@2.3.6 — MIT — https://github.com/syntax-tree/hast-util-to-jsx-runtime#readme
-- hast-util-to-parse5@8.0.1 — MIT — https://github.com/syntax-tree/hast-util-to-parse5#readme
 - hast-util-whitespace@3.0.0 — MIT — https://github.com/syntax-tree/hast-util-whitespace#readme
 - hastscript@9.0.1 — MIT — https://github.com/syntax-tree/hastscript#readme
 - hookable@6.1.2 — MIT — https://github.com/unjs/hookable#readme
@@ -22471,16 +22468,15 @@ still covered by `pnpm run license:npm` policy checks.
 - jiti@2.7.0 — MIT — https://github.com/unjs/jiti#readme
 - js-binary-schema-parser@2.0.3 — MIT — https://github.com/matt-way/jsBinarySchemaParser
 - js-tokens@10.0.2 — MIT — https://github.com/lydell/js-tokens#readme
-- js-yaml@4.3.1 — MIT — https://github.com/nodeca/js-yaml#readme
+- js-yaml@4.3.2 — MIT — https://github.com/nodeca/js-yaml#readme
 - jsdom@29.1.1 — MIT — https://github.com/jsdom/jsdom#readme
 - json-buffer@3.0.1 — MIT — https://github.com/dominictarr/json-buffer
 - json-schema-traverse@0.4.1 — MIT — https://github.com/epoberezkin/json-schema-traverse#readme
 - json-stable-stringify-without-jsonify@1.0.1 — MIT — https://github.com/samn/json-stable-stringify
 - json5@2.2.3 — MIT — http://json5.org/
 - keyv@4.5.4 — MIT — https://github.com/jaredwray/keyv
-- knip@6.23.0 — ISC — https://knip.dev
+- knip@6.49.0 — ISC — https://knip.dev
 - levn@0.4.1 — MIT — https://github.com/gkz/levn
-- lightningcss@1.32.0 — MPL-2.0 — https://github.com/parcel-bundler/lightningcss#readme
 - lightningcss@1.33.0 — MPL-2.0 — https://github.com/parcel-bundler/lightningcss#readme
 - linkedom@0.18.15 — ISC — https://github.com/WebReflection/linkedom#readme
 - local-pkg@1.2.1 — MIT — https://github.com/antfu-collective/local-pkg#readme
@@ -22489,9 +22485,8 @@ still covered by `pnpm run license:npm` policy checks.
 - lodash.merge@4.6.2 — MIT — https://lodash.com/
 - longest-streak@3.1.0 — MIT — https://github.com/wooorm/longest-streak#readme
 - lru-cache@11.5.1 — BlueOak-1.0.0 — https://github.com/isaacs/node-lru-cache#readme
-- lucide-react@1.31.0 — ISC — https://lucide.dev
+- lucide-react@1.85.0 — ISC — https://lucide.dev
 - magic-string@0.30.21 — MIT — https://github.com/Rich-Harris/magic-string#readme
-- magic-string@1.2.0 — MIT — https://github.com/Rich-Harris/magic-string#readme
 - magic-string@1.4.5 — MIT — https://github.com/Rich-Harris/magic-string#readme
 - magicast@0.5.5 — MIT — https://github.com/unjs/magicast#readme
 - many-keys-map@3.0.3 — MIT — https://github.com/fregante/many-keys-map#readme
@@ -22499,6 +22494,7 @@ still covered by `pnpm run license:npm` policy checks.
 - markdown-table@3.0.4 — MIT — https://github.com/wooorm/markdown-table#readme
 - mdast-util-find-and-replace@3.0.2 — MIT — https://github.com/syntax-tree/mdast-util-find-and-replace#readme
 - mdast-util-from-markdown@2.0.3 — MIT — https://github.com/syntax-tree/mdast-util-from-markdown#readme
+- mdast-util-from-markdown@2.1.0 — MIT — https://github.com/syntax-tree/mdast-util-from-markdown#readme
 - mdast-util-gfm-autolink-literal@2.0.1 — MIT — https://github.com/syntax-tree/mdast-util-gfm-autolink-literal#readme
 - mdast-util-gfm-footnote@2.1.0 — MIT — https://github.com/syntax-tree/mdast-util-gfm-footnote#readme
 - mdast-util-gfm-strikethrough@2.0.0 — MIT — https://github.com/syntax-tree/mdast-util-gfm-strikethrough#readme
@@ -22518,7 +22514,7 @@ still covered by `pnpm run license:npm` policy checks.
 - micromark-extension-gfm-autolink-literal@2.1.0 — MIT — https://github.com/micromark/micromark-extension-gfm-autolink-literal#readme
 - micromark-extension-gfm-footnote@2.1.0 — MIT — https://github.com/micromark/micromark-extension-gfm-footnote#readme
 - micromark-extension-gfm-strikethrough@2.1.0 — MIT — https://github.com/micromark/micromark-extension-gfm-strikethrough#readme
-- micromark-extension-gfm-table@2.1.1 — MIT — https://github.com/micromark/micromark-extension-gfm-table#readme
+- micromark-extension-gfm-table@2.1.2 — MIT — https://github.com/micromark/micromark-extension-gfm-table#readme
 - micromark-extension-gfm-tagfilter@2.0.0 — MIT — https://github.com/micromark/micromark-extension-gfm-tagfilter#readme
 - micromark-extension-gfm-task-list-item@2.1.0 — MIT — https://github.com/micromark/micromark-extension-gfm-task-list-item#readme
 - micromark-extension-gfm@3.0.0 — MIT — https://github.com/micromark/micromark-extension-gfm#readme
@@ -22539,6 +22535,7 @@ still covered by `pnpm run license:npm` policy checks.
 - micromark-util-combine-extensions@2.0.1 — MIT — https://github.com/micromark/micromark/tree/main#readme
 - micromark-util-decode-numeric-character-reference@2.0.2 — MIT — https://github.com/micromark/micromark/tree/main#readme
 - micromark-util-decode-string@2.0.1 — MIT — https://github.com/micromark/micromark/tree/main#readme
+- micromark-util-edit-map@1.0.0 — MIT — https://github.com/micromark/micromark/tree/main#readme
 - micromark-util-encode@2.0.1 — MIT — https://github.com/micromark/micromark/tree/main#readme
 - micromark-util-events-to-acorn@2.0.3 — MIT — https://github.com/micromark/micromark-extension-mdx-expression/tree/main#readme
 - micromark-util-html-tag-name@2.0.1 — MIT — https://github.com/micromark/micromark/tree/main#readme
@@ -22549,15 +22546,15 @@ still covered by `pnpm run license:npm` policy checks.
 - micromark-util-symbol@2.0.1 — MIT — https://github.com/micromark/micromark/tree/main#readme
 - micromark-util-types@2.0.2 — MIT — https://github.com/micromark/micromark/tree/main#readme
 - micromark@4.0.2 — MIT — https://github.com/micromark/micromark/tree/main#readme
-- minimatch@10.2.5 — BlueOak-1.0.0 — https://github.com/isaacs/minimatch#readme
+- micromark@4.0.3 — MIT — https://github.com/micromark/micromark/tree/main#readme
+- minimatch@11.0.10 — BlueOak-1.0.0 — https://github.com/isaacs/minimatch#readme
 - minimatch@3.1.5 — ISC — https://github.com/isaacs/minimatch#readme
 - mlly@1.8.2 — MIT — https://github.com/unjs/mlly#readme
-- motion-dom@13.0.0 — MIT — https://github.com/motiondivision/motion#readme
-- motion-utils@13.0.0 — MIT — https://github.com/motiondivision/motion#readme
-- motion@13.1.0 — MIT — https://github.com/motiondivision/motion#readme
+- motion-dom@14.14.0 — MIT — https://github.com/motiondivision/motion#readme
+- motion-utils@14.7.0 — MIT — https://github.com/motiondivision/motion#readme
+- motion@14.14.0 — MIT — https://github.com/motiondivision/motion#readme
 - mri@1.2.0 — MIT — https://github.com/lukeed/mri#readme
 - ms@2.1.3 — MIT — https://github.com/vercel/ms#readme
-- nanoid@3.3.18 — MIT — https://github.com/ai/nanoid#readme
 - nanoid@3.3.20 — MIT — https://github.com/ai/nanoid#readme
 - natural-compare@1.4.0 — MIT — https://github.com/litejs/natural-compare-lite#readme
 - next-themes@0.4.6 — MIT — https://github.com/pacocoursey/next-themes#readme
@@ -22566,48 +22563,47 @@ still covered by `pnpm run license:npm` policy checks.
 - nth-check@3.0.1 — BSD-2-Clause — https://github.com/fb55/nth-check
 - nypm@0.6.12 — MIT — https://github.com/unjs/nypm#readme
 - obug@2.1.3 — MIT — https://github.com/sxzz/obug#readme
+- obug@3.0.0 — MIT — https://github.com/sxzz/obug#readme
 - ohash@2.0.12 — MIT — https://github.com/unjs/ohash#readme
 - oniguruma-parser@0.12.2 — MIT — https://github.com/slevithan/oniguruma-parser#readme
 - oniguruma-to-es@4.3.6 — MIT — https://github.com/slevithan/oniguruma-to-es#readme
 - open@8.4.2 — MIT — https://github.com/sindresorhus/open#readme
 - optionator@0.9.4 — MIT — https://github.com/gkz/optionator
-- oxc-parser@0.137.0 — MIT — https://oxc.rs/docs/guide/usage/parser
-- oxc-resolver@11.21.3 — MIT — https://oxc.rs
+- oxc-parser@0.160.0 — MIT — https://oxc.rs/docs/guide/usage/parser
+- oxc-resolver@11.24.2 — MIT — https://oxc.rs
 - p-limit@3.1.0 — MIT — https://github.com/sindresorhus/p-limit#readme
 - p-locate@5.0.0 — MIT — https://github.com/sindresorhus/p-locate#readme
+- package-manager-detector@1.10.0 — MIT — https://github.com/made-in-common/package-manager-detector#readme
 - parent-module@1.0.1 — MIT — https://github.com/sindresorhus/parent-module#readme
 - parse-entities@4.0.2 — MIT — https://github.com/wooorm/parse-entities#readme
-- parse5@7.3.0 — MIT — https://parse5.js.org
+- parse-standard-args@0.3.0 — MIT — https://github.com/JoshuaKGoldberg/parse-standard-args#readme
 - parse5@8.0.1 — MIT — https://parse5.js.org
 - path-exists@4.0.0 — MIT — https://github.com/sindresorhus/path-exists#readme
 - path-key@3.1.1 — MIT — https://github.com/sindresorhus/path-key#readme
 - pathe@2.0.3 — MIT — https://github.com/unjs/pathe#readme
-- pdfjs-dist@6.3.289 — Apache-2.0 — https://mozilla.github.io/pdf.js/
+- pdfjs-dist@6.5.438 — Apache-2.0 — https://mozilla.github.io/pdf.js/
 - perfect-debounce@2.1.0 — MIT — https://github.com/unjs/perfect-debounce#readme
 - picocolors@1.1.1 — ISC — https://github.com/alexeyraspopov/picocolors#readme
 - picomatch@2.3.2 — MIT — https://github.com/micromatch/picomatch
-- picomatch@4.0.4 — MIT — https://github.com/micromatch/picomatch
-- picomatch@4.0.5 — MIT — https://github.com/micromatch/picomatch
 - picomatch@4.0.7 — MIT — https://github.com/micromatch/picomatch
 - pkg-types@1.3.1 — MIT — https://github.com/unjs/pkg-types#readme
 - pkg-types@2.4.0 — MIT — https://github.com/unjs/pkg-types#readme
-- playwright-core@1.61.1 — Apache-2.0 — https://playwright.dev
-- playwright@1.61.1 — Apache-2.0 — https://playwright.dev
+- playwright-core@1.65.1 — Apache-2.0 — https://playwright.dev
+- playwright@1.65.1 — Apache-2.0 — https://playwright.dev
 - postcss@8.5.23 — MIT — https://postcss.org/
-- postcss@8.5.26 — MIT — https://postcss.org/
 - postcss@8.5.34 — MIT — https://postcss.org/
 - prelude-ls@1.2.1 — MIT — http://preludels.com
-- prettier@3.9.4 — MIT — https://prettier.io
+- prettier@3.10.1 — MIT — https://prettier.io
 - property-information@7.2.0 — MIT — https://github.com/wooorm/property-information#readme
 - publish-browser-extension@6.2.0 — MIT — https://github.com/aklinker1/publish-browser-extension#readme
 - punycode@2.3.1 — MIT — https://mths.be/punycode
 - quansync@0.2.11 — MIT — https://github.com/quansync-dev/quansync#readme
 - rc9@3.1.0 — MIT — https://github.com/unjs/rc9#readme
-- react-dom@19.2.7 — MIT — https://react.dev/
+- react-dom@19.3.1 — MIT — https://react.dev/
 - react-remove-scroll-bar@2.3.8 — MIT — https://github.com/theKashey/react-remove-scroll-bar#readme
 - react-remove-scroll@2.7.2 — MIT — https://github.com/theKashey/react-remove-scroll#readme
 - react-style-singleton@2.2.3 — MIT — https://github.com/theKashey/react-style-singleton#readme
-- react@19.2.7 — MIT — https://react.dev/
+- react@19.3.1 — MIT — https://react.dev/
 - readdirp@4.1.2 — MIT — https://github.com/paulmillr/readdirp
 - readdirp@5.1.1 — MIT — https://github.com/paulmillr/readdirp
 - recma-build-jsx@1.0.0 — MIT — https://github.com/mdx-js/recma
@@ -22617,7 +22613,6 @@ still covered by `pnpm run license:npm` policy checks.
 - regex-recursion@6.0.2 — MIT — https://github.com/slevithan/regex-recursion#readme
 - regex-utilities@2.3.0 — MIT — https://github.com/slevithan/regex-utilities#readme
 - regex@6.1.0 — MIT — https://github.com/slevithan/regex#readme
-- rehype-raw@7.0.0 — MIT — https://github.com/rehypejs/rehype-raw#readme
 - rehype-recma@1.0.0 — MIT — https://github.com/mdx-js/recma
 - remark-gfm@4.0.1 — MIT — https://github.com/remarkjs/remark-gfm#readme
 - remark-mdx@3.1.1 — MIT — https://mdxjs.com
@@ -22632,15 +22627,15 @@ still covered by `pnpm run license:npm` policy checks.
 - rolldown@1.3.4 — MIT — https://rolldown.rs/
 - sade@1.8.1 — MIT — https://github.com/lukeed/sade#readme
 - saxes@6.0.0 — ISC — https://github.com/lddubeau/saxes#readme
-- scheduler@0.27.0 — MIT — https://react.dev/
+- scheduler@0.28.0 — MIT — https://react.dev/
 - scroll-into-view-if-needed@3.1.0 — MIT — https://scroll-into-view.dev
 - scule@1.3.0 — MIT — https://github.com/unjs/scule#readme
 - semver@7.8.5 — ISC — https://github.com/npm/node-semver#readme
 - shebang-command@2.0.0 — MIT — https://github.com/kevva/shebang-command#readme
 - shebang-regex@3.0.0 — MIT — https://github.com/sindresorhus/shebang-regex#readme
-- shiki@4.4.3 — MIT — https://github.com/shikijs/shiki#readme
+- shiki@4.6.0 — MIT — https://github.com/shikijs/shiki#readme
 - siginfo@2.0.0 — ISC — https://github.com/emilbayes/siginfo#readme
-- smol-toml@1.7.0 — BSD-3-Clause — https://github.com/squirrelchat/smol-toml#readme
+- smol-toml@1.9.1 — BSD-3-Clause — https://github.com/squirrelchat/smol-toml#readme
 - source-map-js@1.2.2 — BSD-3-Clause — https://github.com/7rulnik/source-map-js
 - source-map@0.7.6 — BSD-3-Clause — https://github.com/mozilla/source-map
 - space-separated-tokens@2.0.2 — MIT — https://github.com/wooorm/space-separated-tokens#readme
@@ -22657,16 +22652,14 @@ still covered by `pnpm run license:npm` policy checks.
 - styled-jsx@5.1.6 — MIT — https://github.com/vercel/styled-jsx#readme
 - superlock@1.4.14 — MIT — https://superlock.js.org/
 - supports-color@7.2.0 — MIT — https://github.com/chalk/supports-color#readme
-- svelte-check@4.7.1 — MIT — https://github.com/sveltejs/language-tools#readme
-- svelte@5.56.4 — MIT — https://svelte.dev
+- svelte-check@4.7.9 — MIT — https://github.com/sveltejs/language-tools#readme
+- svelte@5.59.2 — MIT — https://svelte.dev
 - symbol-tree@3.2.4 — MIT — https://github.com/jsdom/js-symbol-tree#symbol-tree
-- tailwindcss@4.3.2 — MIT — https://tailwindcss.com
+- tailwindcss@4.3.5 — MIT — https://tailwindcss.com
 - tapable@2.3.3 — MIT — https://github.com/webpack/tapable
 - tasuku@2.3.0 — MIT — https://github.com/privatenumber/tasuku#readme
 - tiny-open@1.3.0 — MIT — https://github.com/fabiospampinato/tiny-open#readme
 - tinybench@2.9.0 — MIT — https://github.com/tinylibs/tinybench#readme
-- tinyexec@1.2.4 — MIT — https://github.com/tinylibs/tinyexec#readme
-- tinyexec@1.3.0 — MIT — https://github.com/tinylibs/tinyexec#readme
 - tinyexec@1.4.0 — MIT — https://github.com/tinylibs/tinyexec#readme
 - tinyglobby@0.2.17 — MIT — https://superchupu.dev/tinyglobby
 - tinyrainbow@3.1.0 — MIT — https://github.com/tinylibs/tinyrainbow#readme
@@ -22683,9 +22676,9 @@ still covered by `pnpm run license:npm` policy checks.
 - typescript@6.0.3 — Apache-2.0 — https://www.typescriptlang.org/
 - ufo@1.6.4 — MIT — https://github.com/unjs/ufo#readme
 - uhyphen@0.2.0 — ISC — https://github.com/WebReflection/uhyphen#readme
-- unbash@4.0.2 — ISC — https://github.com/webpro-nl/unbash#readme
-- undici-types@8.3.0 — MIT — https://undici.nodejs.org
-- undici@7.29.0 — MIT — https://undici.nodejs.org
+- unbash@6.0.5 — ISC — https://github.com/webpro-nl/unbash#readme
+- undici-types@8.9.0 — MIT — https://undici.nodejs.org
+- undici@7.30.2 — MIT — https://undici.nodejs.org
 - unified@11.0.5 — MIT — https://unifiedjs.com
 - unimport@6.5.0 — MIT — https://github.com/unjs/unimport#readme
 - unist-util-is@6.0.1 — MIT — https://github.com/syntax-tree/unist-util-is#readme
@@ -22700,12 +22693,11 @@ still covered by `pnpm run license:npm` policy checks.
 - uri-js@4.4.1 — BSD-2-Clause — https://github.com/garycourt/uri-js
 - use-callback-ref@1.3.3 — MIT — https://github.com/theKashey/use-callback-ref#readme
 - use-sidecar@1.1.3 — MIT — https://github.com/theKashey/use-sidecar
-- vfile-location@5.0.3 — MIT — https://github.com/vfile/vfile-location#readme
 - vfile-message@4.0.3 — MIT — https://github.com/vfile/vfile-message#readme
 - vfile@6.0.3 — MIT — https://github.com/vfile/vfile#readme
 - vite@8.4.0 — MIT — https://vite.dev
 - vitefu@1.1.3 — MIT — https://github.com/svitejs/vitefu#readme
-- vitest@4.1.9 — MIT — https://vitest.dev
+- vitest@4.1.12 — MIT — https://vitest.dev
 - w3c-xmlserializer@5.0.0 — MIT — https://github.com/jsdom/w3c-xmlserializer#readme
 - walk-up-path@4.0.0 — ISC — https://github.com/isaacs/walk-up-path#readme
 - wasm-feature-detect@1.10.1 — Apache-2.0 — https://github.com/GoogleChromeLabs/wasm-feature-detect#readme
@@ -22718,27 +22710,28 @@ still covered by `pnpm run license:npm` policy checks.
 - why-is-node-running@2.3.0 — MIT — https://github.com/mafintosh/why-is-node-running
 - word-wrap@1.2.5 — MIT — https://github.com/jonschlinkert/word-wrap
 - wrap-ansi@7.0.0 — MIT — https://github.com/chalk/wrap-ansi#readme
-- wxt@0.21.4 — MIT — https://wxt.dev
+- wxt@0.21.5 — MIT — https://wxt.dev
 - xml-name-validator@5.0.0 — Apache-2.0 — https://github.com/jsdom/xml-name-validator#readme
 - xmlchars@2.2.0 — MIT — https://github.com/lddubeau/xmlchars#readme
 - y18n@5.0.8 — ISC — https://github.com/yargs/y18n
-- yaml@2.9.0 — ISC — https://eemeli.org/yaml/
+- yaml@2.9.1 — ISC — https://eemeli.org/yaml/
 - yargs-parser@21.1.1 — ISC — https://github.com/yargs/yargs-parser#readme
 - yargs@17.7.3 — MIT — https://yargs.js.org/
 - yocto-queue@0.1.0 — MIT — https://github.com/sindresorhus/yocto-queue#readme
-- yuku-analyzer@0.8.7 — MIT — https://github.com/yuku-toolchain/yuku#readme
-- yuku-ast@0.8.7 — MIT — https://github.com/yuku-toolchain/yuku#readme
-- zbsearch@4.0.0 — Apache-2.0 — https://github.com/micheleriva/zbsearch#readme
+- yuku-analyzer@0.19.0 — MIT — https://github.com/yuku-toolchain/yuku#readme
+- yuku-ast@0.19.0 — MIT — https://github.com/yuku-toolchain/yuku#readme
+- yuku-core@0.19.0 — MIT — https://github.com/yuku-toolchain/yuku#readme
+- zbsearch@4.0.4 — Apache-2.0 — https://github.com/micheleriva/zbsearch#readme
 - zimmerframe@1.1.4 — MIT — https://github.com/sveltejs/zimmerframe#readme
 - zod@4.6.7 — MIT — https://zod.dev
 - zwitch@2.0.4 — MIT — https://github.com/wooorm/zwitch#readme
 
 ## npm License Texts
 
-### @1natsu/wait-element@4.2.0
+### @1natsu/wait-element@5.0.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@1natsu+wait-element@4.2.0/node_modules/@1natsu/wait-element`
+- Package path: `node_modules/.pnpm/@1natsu+wait-element@5.0.0/node_modules/@1natsu/wait-element`
 - Homepage: https://github.com/1natsu172/wait-element
 
 #### license
@@ -22968,10 +22961,10 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### @axe-core/playwright@4.13.0
+### @axe-core/playwright@4.14.1
 
 - License: MPL-2.0
-- Package path: `node_modules/.pnpm/@axe-core+playwright@4.13.0_playwright-core@1.61.1/node_modules/@axe-core/playwright`
+- Package path: `node_modules/.pnpm/@axe-core+playwright@4.14.1_playwright-core@1.65.1/node_modules/@axe-core/playwright`
 - Homepage: https://github.com/dequelabs/axe-core-npm#readme
 
 #### LICENSE
@@ -24963,7 +24956,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ### @floating-ui/react-dom@2.1.9
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@floating-ui+react-dom@2.1.9_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/@floating-ui/react-dom`
+- Package path: `node_modules/.pnpm/@floating-ui+react-dom@2.1.9_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@floating-ui/react-dom`
 - Homepage: https://floating-ui.com/docs/react-dom
 
 #### LICENSE
@@ -25025,7 +25018,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ### @fuma-translate/react@1.0.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@fuma-translate+react@1.0.2_@types+react@19.2.17_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/@fuma-translate/react`
+- Package path: `node_modules/.pnpm/@fuma-translate+react@1.0.2_@types+react@19.3.3_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@fuma-translate/react`
 - Homepage: https://github.com/fuma-nama/fuma-translate#readme
 
 #### LICENSE
@@ -25054,10 +25047,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @fumadocs/tailwind@0.1.1
+### @fumadocs/tailwind@0.1.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@fumadocs+tailwind@0.1.1_tailwindcss@4.3.2/node_modules/@fumadocs/tailwind`
+- Package path: `node_modules/.pnpm/@fumadocs+tailwind@0.1.5_tailwindcss@4.3.5/node_modules/@fumadocs/tailwind`
 - Homepage: https://fumadocs.dev
 
 #### LICENSE
@@ -25086,10 +25079,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @fumari/image-size@0.1.0
+### @fumari/image-size@0.1.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@fumari+image-size@0.1.0/node_modules/@fumari/image-size`
+- Package path: `node_modules/.pnpm/@fumari+image-size@0.1.1/node_modules/@fumari/image-size`
 - Homepage: https://fumadocs.dev
 
 #### LICENSE
@@ -25977,6 +25970,71 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+```
+
+### @isaacs/nonrecursive-glob-match@1.1.0
+
+- License: BlueOak-1.0.0
+- Package path: `node_modules/.pnpm/@isaacs+nonrecursive-glob-match@1.1.0/node_modules/@isaacs/nonrecursive-glob-match`
+
+#### LICENSE.md
+
+```text
+# Blue Oak Model License
+
+Version 1.0.0
+
+## Purpose
+
+This license gives everyone as much permission to work with
+this software as possible, while protecting contributors
+from liability.
+
+## Acceptance
+
+In order to receive this license, you must agree to its
+rules.  The rules of this license are both obligations
+under that agreement and conditions to your license.
+You must not do anything with this software that triggers
+a rule that you cannot or will not follow.
+
+## Copyright
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe that contributor's
+copyright in it.
+
+## Notices
+
+You must ensure that everyone who gets a copy of
+any part of this software from you, with or without
+changes, also gets the text of this license or a link to
+<https://blueoakcouncil.org/license/1.0.0>.
+
+## Excuse
+
+If anyone notifies you in writing that you have not
+complied with [Notices](#notices), you can keep your
+license by taking all practical steps to comply within 30
+days after the notice.  If you do not do so, your license
+ends immediately.
+
+## Patent
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe any patent claims
+they can license or become able to license.
+
+## Reliability
+
+No contributor can revoke this license.
+
+## No Liability
+
+***As far as the law allows, this software comes as is,
+without any warranty or condition, and no contributor
+will be liable to anyone for any damages related to this
+software or this license, under any kind of legal claim.***
 ```
 
 ### @jridgewell/gen-mapping@0.3.13
@@ -27007,10 +27065,10 @@ Apache License
    limitations under the License.
 ```
 
-### @lucide/svelte@1.22.0
+### @lucide/svelte@1.85.0
 
 - License: ISC
-- Package path: `node_modules/.pnpm/@lucide+svelte@1.22.0_svelte@5.56.4_@typescript-eslint+types@8.62.0_/node_modules/@lucide/svelte`
+- Package path: `node_modules/.pnpm/@lucide+svelte@1.85.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@lucide/svelte`
 - Homepage: https://lucide.dev
 
 #### LICENSE
@@ -27167,39 +27225,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 _No LICENSE/NOTICE file found in the installed package; see package metadata above._
 
-### @oxc-project/types@0.137.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/@oxc-project+types@0.137.0/node_modules/@oxc-project/types`
-- Homepage: https://oxc.rs
-
-#### LICENSE
-
-```text
-MIT License
-
-Copyright (c) 2024-present VoidZero Inc. & Contributors
-Copyright (c) 2023 Boshen
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
 ### @oxc-project/types@0.160.0
 
 - License: MIT
@@ -27233,10 +27258,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @playwright/test@1.61.1
+### @playwright/test@1.65.1
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/@playwright+test@1.61.1/node_modules/@playwright/test`
+- Package path: `node_modules/.pnpm/@playwright+test@1.65.1/node_modules/@playwright/test`
 - Homepage: https://playwright.dev
 
 #### LICENSE
@@ -27488,10 +27513,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/primitive@1.1.7
+### @radix-ui/primitive@1.2.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+primitive@1.1.7/node_modules/@radix-ui/primitive`
+- Package path: `node_modules/.pnpm/@radix-ui+primitive@1.2.0/node_modules/@radix-ui/primitive`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27520,10 +27545,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-accordion@1.2.20
+### @radix-ui/react-accordion@1.3.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-accordion@1.2.20_@types+react-dom@19.2.3_@types+react@19.2.17__@types+r_aa0b10e3861c8d86ca23b863e24db35f/node_modules/@radix-ui/react-accordion`
+- Package path: `node_modules/.pnpm/@radix-ui+react-accordion@1.3.1_@types+react-dom@19.3.0_@types+react@19.3.3__@types+rea_accddde483ae069ea2f7d0b6a8a78a4c/node_modules/@radix-ui/react-accordion`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27552,10 +27577,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-arrow@1.1.15
+### @radix-ui/react-arrow@1.1.17
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-arrow@1.1.15_@types+react-dom@19.2.3_@types+react@19.2.17__@types+react_6f6bfe660b37754b403c97b75bb4f503/node_modules/@radix-ui/react-arrow`
+- Package path: `node_modules/.pnpm/@radix-ui+react-arrow@1.1.17_@types+react-dom@19.3.0_@types+react@19.3.3__@types+react@_95f31e5ef2e8157c596b48c441d37bab/node_modules/@radix-ui/react-arrow`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27584,10 +27609,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-collapsible@1.1.20
+### @radix-ui/react-collapsible@1.2.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-collapsible@1.1.20_@types+react-dom@19.2.3_@types+react@19.2.17__@types_30bf8c4a1c9254494a8469a09c956e3d/node_modules/@radix-ui/react-collapsible`
+- Package path: `node_modules/.pnpm/@radix-ui+react-collapsible@1.2.1_@types+react-dom@19.3.0_@types+react@19.3.3__@types+r_474c48697d11a9a68fd7a167978a4595/node_modules/@radix-ui/react-collapsible`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27616,10 +27641,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-collection@1.1.15
+### @radix-ui/react-collection@1.2.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-collection@1.1.15_@types+react-dom@19.2.3_@types+react@19.2.17__@types+_a6e002053e9d39acf9bcc3523eca26cd/node_modules/@radix-ui/react-collection`
+- Package path: `node_modules/.pnpm/@radix-ui+react-collection@1.2.0_@types+react-dom@19.3.0_@types+react@19.3.3__@types+re_ad804549d2890db5818e6d7646891708/node_modules/@radix-ui/react-collection`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27651,7 +27676,7 @@ SOFTWARE.
 ### @radix-ui/react-compose-refs@1.1.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-compose-refs@1.1.5_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-compose-refs`
+- Package path: `node_modules/.pnpm/@radix-ui+react-compose-refs@1.1.5_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-compose-refs`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27680,10 +27705,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-context@1.2.2
+### @radix-ui/react-context@1.3.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-context@1.2.2_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-context`
+- Package path: `node_modules/.pnpm/@radix-ui+react-context@1.3.0_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-context`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27712,10 +27737,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-dialog@1.1.23
+### @radix-ui/react-dialog@1.3.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-dialog@1.1.23_@types+react-dom@19.2.3_@types+react@19.2.17__@types+reac_273c4552cb9ef25164f0590a20526ae7/node_modules/@radix-ui/react-dialog`
+- Package path: `node_modules/.pnpm/@radix-ui+react-dialog@1.3.1_@types+react-dom@19.3.0_@types+react@19.3.3__@types+react@_aa736333893c27f3ace7ad9d437db2b9/node_modules/@radix-ui/react-dialog`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27744,10 +27769,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-direction@1.1.4
+### @radix-ui/react-direction@1.2.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-direction@1.1.4_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-direction`
+- Package path: `node_modules/.pnpm/@radix-ui+react-direction@1.2.0_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-direction`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27776,10 +27801,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-dismissable-layer@1.1.19
+### @radix-ui/react-dismissable-layer@1.2.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-dismissable-layer@1.1.19_@types+react-dom@19.2.3_@types+react@19.2.17___d8fa013a40dedb9dcbb9b43b93e40407/node_modules/@radix-ui/react-dismissable-layer`
+- Package path: `node_modules/.pnpm/@radix-ui+react-dismissable-layer@1.2.1_@types+react-dom@19.3.0_@types+react@19.3.3__@t_183a9727c740f41e6f36a344d9c4983e/node_modules/@radix-ui/react-dismissable-layer`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27808,10 +27833,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-focus-guards@1.1.6
+### @radix-ui/react-focus-guards@1.2.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-focus-guards@1.1.6_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-focus-guards`
+- Package path: `node_modules/.pnpm/@radix-ui+react-focus-guards@1.2.0_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-focus-guards`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27840,10 +27865,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-focus-scope@1.1.16
+### @radix-ui/react-focus-scope@1.3.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-focus-scope@1.1.16_@types+react-dom@19.2.3_@types+react@19.2.17__@types_bde130f859df1e2f435be4b19133ab62/node_modules/@radix-ui/react-focus-scope`
+- Package path: `node_modules/.pnpm/@radix-ui+react-focus-scope@1.3.1_@types+react-dom@19.3.0_@types+react@19.3.3__@types+r_3e518d3a85332a0bc0011aaf2728b17d/node_modules/@radix-ui/react-focus-scope`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27875,7 +27900,7 @@ SOFTWARE.
 ### @radix-ui/react-id@1.1.4
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-id@1.1.4_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-id`
+- Package path: `node_modules/.pnpm/@radix-ui+react-id@1.1.4_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-id`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27904,10 +27929,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-navigation-menu@1.2.22
+### @radix-ui/react-navigation-menu@1.4.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-navigation-menu@1.2.22_@types+react-dom@19.2.3_@types+react@19.2.17__@t_2456758799118b169064549b5d608fc5/node_modules/@radix-ui/react-navigation-menu`
+- Package path: `node_modules/.pnpm/@radix-ui+react-navigation-menu@1.4.1_@types+react-dom@19.3.0_@types+react@19.3.3__@typ_6a7288288cd7c936bb1e3d1ac2bde9c2/node_modules/@radix-ui/react-navigation-menu`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27936,10 +27961,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-popover@1.1.23
+### @radix-ui/react-popover@1.3.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-popover@1.1.23_@types+react-dom@19.2.3_@types+react@19.2.17__@types+rea_32bf1c59e2f446563f3a0d53dcc01b69/node_modules/@radix-ui/react-popover`
+- Package path: `node_modules/.pnpm/@radix-ui+react-popover@1.3.1_@types+react-dom@19.3.0_@types+react@19.3.3__@types+react_f2f7ffe0436102d7dd5804eee8d5622b/node_modules/@radix-ui/react-popover`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -27968,10 +27993,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-popper@1.3.7
+### @radix-ui/react-popper@1.4.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-popper@1.3.7_@types+react-dom@19.2.3_@types+react@19.2.17__@types+react_f5e8c078a9e8d5355069302ba3c1f449/node_modules/@radix-ui/react-popper`
+- Package path: `node_modules/.pnpm/@radix-ui+react-popper@1.4.0_@types+react-dom@19.3.0_@types+react@19.3.3__@types+react@_74a420af3d7d54a87128acab1d14bab4/node_modules/@radix-ui/react-popper`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28000,10 +28025,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-portal@1.1.17
+### @radix-ui/react-portal@1.2.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-portal@1.1.17_@types+react-dom@19.2.3_@types+react@19.2.17__@types+reac_b9b0c95c3b1d1af5c5387c8248266cad/node_modules/@radix-ui/react-portal`
+- Package path: `node_modules/.pnpm/@radix-ui+react-portal@1.2.0_@types+react-dom@19.3.0_@types+react@19.3.3__@types+react@_40ac5a4fb9fa029f9e5f4c46c88bc861/node_modules/@radix-ui/react-portal`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28032,10 +28057,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-presence@1.1.10
+### @radix-ui/react-presence@1.1.11
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-presence@1.1.10_@types+react-dom@19.2.3_@types+react@19.2.17__@types+re_adc135779739cb1e915883e1a7ca716b/node_modules/@radix-ui/react-presence`
+- Package path: `node_modules/.pnpm/@radix-ui+react-presence@1.1.11_@types+react-dom@19.3.0_@types+react@19.3.3__@types+rea_b5356ec9835918b6ab01d714692b945b/node_modules/@radix-ui/react-presence`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28064,10 +28089,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-primitive@2.1.10
+### @radix-ui/react-primitive@2.2.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-primitive@2.1.10_@types+react-dom@19.2.3_@types+react@19.2.17__@types+r_3184244fd74ea067d72e5f2da9c8480f/node_modules/@radix-ui/react-primitive`
+- Package path: `node_modules/.pnpm/@radix-ui+react-primitive@2.2.0_@types+react-dom@19.3.0_@types+react@19.3.3__@types+rea_ab5f309163f89e192aa482415917e40f/node_modules/@radix-ui/react-primitive`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28096,10 +28121,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-roving-focus@1.1.19
+### @radix-ui/react-roving-focus@1.2.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-roving-focus@1.1.19_@types+react-dom@19.2.3_@types+react@19.2.17__@type_cd3e7f1be5cde73061aa667928ea33e1/node_modules/@radix-ui/react-roving-focus`
+- Package path: `node_modules/.pnpm/@radix-ui+react-roving-focus@1.2.1_@types+react-dom@19.3.0_@types+react@19.3.3__@types+_356e74118ee140267e9e8d3e8787555f/node_modules/@radix-ui/react-roving-focus`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28128,10 +28153,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-scroll-area@1.2.18
+### @radix-ui/react-scroll-area@1.4.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-scroll-area@1.2.18_@types+react-dom@19.2.3_@types+react@19.2.17__@types_7fc60d22deb06a622ab453938c345adc/node_modules/@radix-ui/react-scroll-area`
+- Package path: `node_modules/.pnpm/@radix-ui+react-scroll-area@1.4.0_@types+react-dom@19.3.0_@types+react@19.3.3__@types+r_86d6396cb8fd10330a63aeaedaf88c90/node_modules/@radix-ui/react-scroll-area`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28160,10 +28185,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-slot@1.3.3
+### @radix-ui/react-slot@1.5.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-slot@1.3.3_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-slot`
+- Package path: `node_modules/.pnpm/@radix-ui+react-slot@1.5.0_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-slot`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28192,10 +28217,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-tabs@1.1.21
+### @radix-ui/react-tabs@1.2.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-tabs@1.1.21_@types+react-dom@19.2.3_@types+react@19.2.17__@types+react@_7d6ba3f0011b74834facac4517a51da9/node_modules/@radix-ui/react-tabs`
+- Package path: `node_modules/.pnpm/@radix-ui+react-tabs@1.2.1_@types+react-dom@19.3.0_@types+react@19.3.3__@types+react@19_c460c2d99dc5daad1879a37d616eba69/node_modules/@radix-ui/react-tabs`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28224,10 +28249,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-use-callback-ref@1.1.4
+### @radix-ui/react-use-callback-ref@1.1.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-use-callback-ref@1.1.4_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-use-callback-ref`
+- Package path: `node_modules/.pnpm/@radix-ui+react-use-callback-ref@1.1.5_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-use-callback-ref`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28256,10 +28281,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-use-controllable-state@1.2.6
+### @radix-ui/react-use-controllable-state@1.3.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-use-controllable-state@1.2.6_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-use-controllable-state`
+- Package path: `node_modules/.pnpm/@radix-ui+react-use-controllable-state@1.3.0_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-use-controllable-state`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28291,7 +28316,7 @@ SOFTWARE.
 ### @radix-ui/react-use-effect-event@0.0.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-use-effect-event@0.0.5_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-use-effect-event`
+- Package path: `node_modules/.pnpm/@radix-ui+react-use-effect-event@0.0.5_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-use-effect-event`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28323,7 +28348,7 @@ SOFTWARE.
 ### @radix-ui/react-use-is-hydrated@0.1.3
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-use-is-hydrated@0.1.3_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-use-is-hydrated`
+- Package path: `node_modules/.pnpm/@radix-ui+react-use-is-hydrated@0.1.3_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-use-is-hydrated`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28355,7 +28380,7 @@ SOFTWARE.
 ### @radix-ui/react-use-layout-effect@1.1.4
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-use-layout-effect@1.1.4_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-use-layout-effect`
+- Package path: `node_modules/.pnpm/@radix-ui+react-use-layout-effect@1.1.4_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-use-layout-effect`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28387,7 +28412,7 @@ SOFTWARE.
 ### @radix-ui/react-use-previous@1.1.4
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-use-previous@1.1.4_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-use-previous`
+- Package path: `node_modules/.pnpm/@radix-ui+react-use-previous@1.1.4_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-use-previous`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28419,7 +28444,7 @@ SOFTWARE.
 ### @radix-ui/react-use-rect@1.1.4
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-use-rect@1.1.4_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-use-rect`
+- Package path: `node_modules/.pnpm/@radix-ui+react-use-rect@1.1.4_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-use-rect`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28448,10 +28473,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-use-size@1.1.4
+### @radix-ui/react-use-size@1.1.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-use-size@1.1.4_@types+react@19.2.17_react@19.2.7/node_modules/@radix-ui/react-use-size`
+- Package path: `node_modules/.pnpm/@radix-ui+react-use-size@1.1.5_@types+react@19.3.3_react@19.3.1/node_modules/@radix-ui/react-use-size`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28480,10 +28505,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @radix-ui/react-visually-hidden@1.2.11
+### @radix-ui/react-visually-hidden@1.2.13
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@radix-ui+react-visually-hidden@1.2.11_@types+react-dom@19.2.3_@types+react@19.2.17__@t_a9fe9559d5318199efe7868961958938/node_modules/@radix-ui/react-visually-hidden`
+- Package path: `node_modules/.pnpm/@radix-ui+react-visually-hidden@1.2.13_@types+react-dom@19.3.0_@types+react@19.3.3__@ty_5ed81d63ff60043c8b545b3855d73041/node_modules/@radix-ui/react-visually-hidden`
 - Homepage: https://radix-ui.com/primitives
 
 #### LICENSE
@@ -28584,10 +28609,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @shikijs/core@4.4.3
+### @shikijs/core@4.6.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@shikijs+core@4.4.3/node_modules/@shikijs/core`
+- Package path: `node_modules/.pnpm/@shikijs+core@4.6.0/node_modules/@shikijs/core`
 - Homepage: https://github.com/shikijs/shiki#readme
 
 #### LICENSE
@@ -28617,10 +28642,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @shikijs/engine-javascript@4.4.3
+### @shikijs/engine-javascript@4.6.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@shikijs+engine-javascript@4.4.3/node_modules/@shikijs/engine-javascript`
+- Package path: `node_modules/.pnpm/@shikijs+engine-javascript@4.6.0/node_modules/@shikijs/engine-javascript`
 - Homepage: https://github.com/shikijs/shiki#readme
 
 #### LICENSE
@@ -28650,10 +28675,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @shikijs/engine-oniguruma@4.4.3
+### @shikijs/engine-oniguruma@4.6.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@shikijs+engine-oniguruma@4.4.3/node_modules/@shikijs/engine-oniguruma`
+- Package path: `node_modules/.pnpm/@shikijs+engine-oniguruma@4.6.0/node_modules/@shikijs/engine-oniguruma`
 - Homepage: https://github.com/shikijs/shiki#readme
 
 #### LICENSE
@@ -28683,10 +28708,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @shikijs/langs@4.4.3
+### @shikijs/langs@4.6.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@shikijs+langs@4.4.3/node_modules/@shikijs/langs`
+- Package path: `node_modules/.pnpm/@shikijs+langs@4.6.0/node_modules/@shikijs/langs`
 - Homepage: https://github.com/shikijs/shiki#readme
 
 #### LICENSE
@@ -28716,10 +28741,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @shikijs/primitive@4.4.3
+### @shikijs/primitive@4.6.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@shikijs+primitive@4.4.3/node_modules/@shikijs/primitive`
+- Package path: `node_modules/.pnpm/@shikijs+primitive@4.6.0/node_modules/@shikijs/primitive`
 - Homepage: https://github.com/shikijs/shiki#readme
 
 #### LICENSE
@@ -28749,10 +28774,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @shikijs/themes@4.4.3
+### @shikijs/themes@4.6.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@shikijs+themes@4.4.3/node_modules/@shikijs/themes`
+- Package path: `node_modules/.pnpm/@shikijs+themes@4.6.0/node_modules/@shikijs/themes`
 - Homepage: https://github.com/shikijs/shiki#readme
 
 #### LICENSE
@@ -28782,10 +28807,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @shikijs/types@4.4.3
+### @shikijs/types@4.6.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@shikijs+types@4.4.3/node_modules/@shikijs/types`
+- Package path: `node_modules/.pnpm/@shikijs+types@4.6.0/node_modules/@shikijs/types`
 - Homepage: https://github.com/shikijs/shiki#readme
 
 #### LICENSE
@@ -28815,10 +28840,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @shikijs/vscode-textmate@10.0.2
+### @shikijs/vscode-textmate@10.1.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@shikijs+vscode-textmate@10.0.2/node_modules/@shikijs/vscode-textmate`
+- Package path: `node_modules/.pnpm/@shikijs+vscode-textmate@10.1.0/node_modules/@shikijs/vscode-textmate`
 - Homepage: https://github.com/shikijs/vscode-textmate#readme
 
 #### LICENSE.md
@@ -28879,10 +28904,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @sveltejs/acorn-typescript@1.0.10
+### @sveltejs/acorn-typescript@1.0.13
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@sveltejs+acorn-typescript@1.0.10_acorn@8.17.0/node_modules/@sveltejs/acorn-typescript`
+- Package path: `node_modules/.pnpm/@sveltejs+acorn-typescript@1.0.13_acorn@8.18.0/node_modules/@sveltejs/acorn-typescript`
 - Homepage: https://github.com/sveltejs/acorn-typescript#readme
 
 #### LICENSE.md
@@ -28912,10 +28937,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @sveltejs/load-config@0.2.0
+### @sveltejs/load-config@0.2.3
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@sveltejs+load-config@0.2.0/node_modules/@sveltejs/load-config`
+- Package path: `node_modules/.pnpm/@sveltejs+load-config@0.2.3/node_modules/@sveltejs/load-config`
 - Homepage: https://github.com/sveltejs/language-tools#readme
 
 #### LICENSE
@@ -28933,7 +28958,39 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ### @sveltejs/vite-plugin-svelte@7.1.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@sveltejs+vite-plugin-svelte@7.1.2_svelte@5.56.4_@typescript-eslint+types@8.62.0__vite@_6124e48ab5cde52f02972703a8e79011/node_modules/@sveltejs/vite-plugin-svelte`
+- Package path: `node_modules/.pnpm/@sveltejs+vite-plugin-svelte@7.1.2_svelte@5.59.2_@typescript-eslint+types@8.74.0__vite@_47188c538c327c321c3c7f2978b310e2/node_modules/@sveltejs/vite-plugin-svelte`
+- Homepage: https://github.com/sveltejs/vite-plugin-svelte#readme
+
+#### LICENSE
+
+```text
+MIT License
+
+Copyright (c) 2021 [these people](https://github.com/sveltejs/vite-plugin-svelte/graphs/contributors)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### @sveltejs/vite-plugin-svelte@7.3.2
+
+- License: MIT
+- Package path: `node_modules/.pnpm/@sveltejs+vite-plugin-svelte@7.3.2_svelte@5.59.2_@typescript-eslint+types@8.74.0__vite@_9623a48dba81e9c213f1b67f678e9290/node_modules/@sveltejs/vite-plugin-svelte`
 - Homepage: https://github.com/sveltejs/vite-plugin-svelte#readme
 
 #### LICENSE
@@ -29174,10 +29231,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### @tailwindcss/node@4.3.2
+### @tailwindcss/node@4.3.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@tailwindcss+node@4.3.2/node_modules/@tailwindcss/node`
+- Package path: `node_modules/.pnpm/@tailwindcss+node@4.3.5/node_modules/@tailwindcss/node`
 - Homepage: https://tailwindcss.com
 
 #### LICENSE
@@ -29206,10 +29263,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @tailwindcss/oxide@4.3.2
+### @tailwindcss/oxide-wasm32-wasi@4.3.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@tailwindcss+oxide@4.3.2/node_modules/@tailwindcss/oxide`
+- Package path: `node_modules/.pnpm/@tailwindcss+oxide-wasm32-wasi@4.3.5/node_modules/@tailwindcss/oxide-wasm32-wasi`
+- Homepage: https://github.com/tailwindlabs/tailwindcss#readme
+
+_No LICENSE/NOTICE file found in the installed package; see package metadata above._
+
+### @tailwindcss/oxide@4.3.5
+
+- License: MIT
+- Package path: `node_modules/.pnpm/@tailwindcss+oxide@4.3.5/node_modules/@tailwindcss/oxide`
 - Homepage: https://github.com/tailwindlabs/tailwindcss#readme
 
 #### LICENSE
@@ -29238,10 +29303,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @tailwindcss/postcss@4.3.2
+### @tailwindcss/postcss@4.3.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@tailwindcss+postcss@4.3.2/node_modules/@tailwindcss/postcss`
+- Package path: `node_modules/.pnpm/@tailwindcss+postcss@4.3.5/node_modules/@tailwindcss/postcss`
 - Homepage: https://tailwindcss.com
 
 #### LICENSE
@@ -29294,10 +29359,10 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### @tsconfig/svelte@5.0.8
+### @tsconfig/svelte@5.0.9
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@tsconfig+svelte@5.0.8/node_modules/@tsconfig/svelte`
+- Package path: `node_modules/.pnpm/@tsconfig+svelte@5.0.9/node_modules/@tsconfig/svelte`
 - Homepage: https://github.com/tsconfig/bases#readme
 
 #### LICENSE
@@ -29678,10 +29743,10 @@ MIT License
     SOFTWARE
 ```
 
-### @types/node@26.0.1
+### @types/node@26.6.11
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@types+node@26.0.1/node_modules/@types/node`
+- Package path: `node_modules/.pnpm/@types+node@26.6.11/node_modules/@types/node`
 - Homepage: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node
 
 #### LICENSE
@@ -29710,42 +29775,10 @@ MIT License
     SOFTWARE
 ```
 
-### @types/node@26.1.0
+### @types/react-dom@19.3.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@types+node@26.1.0/node_modules/@types/node`
-- Homepage: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node
-
-#### LICENSE
-
-```text
-MIT License
-
-    Copyright (c) Microsoft Corporation.
-
-    Permission is hereby granted, free of charge, to any person obtaining a copy
-    of this software and associated documentation files (the "Software"), to deal
-    in the Software without restriction, including without limitation the rights
-    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-    copies of the Software, and to permit persons to whom the Software is
-    furnished to do so, subject to the following conditions:
-
-    The above copyright notice and this permission notice shall be included in all
-    copies or substantial portions of the Software.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-    SOFTWARE
-```
-
-### @types/react-dom@19.2.3
-
-- License: MIT
-- Package path: `node_modules/.pnpm/@types+react-dom@19.2.3_@types+react@19.2.17/node_modules/@types/react-dom`
+- Package path: `node_modules/.pnpm/@types+react-dom@19.3.0_@types+react@19.3.3/node_modules/@types/react-dom`
 - Homepage: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom
 
 #### LICENSE
@@ -29774,43 +29807,11 @@ MIT License
     SOFTWARE
 ```
 
-### @types/react@19.2.17
+### @types/react@19.3.3
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@types+react@19.2.17/node_modules/@types/react`
+- Package path: `node_modules/.pnpm/@types+react@19.3.3/node_modules/@types/react`
 - Homepage: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react
-
-#### LICENSE
-
-```text
-MIT License
-
-    Copyright (c) Microsoft Corporation.
-
-    Permission is hereby granted, free of charge, to any person obtaining a copy
-    of this software and associated documentation files (the "Software"), to deal
-    in the Software without restriction, including without limitation the rights
-    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-    copies of the Software, and to permit persons to whom the Software is
-    furnished to do so, subject to the following conditions:
-
-    The above copyright notice and this permission notice shall be included in all
-    copies or substantial portions of the Software.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-    SOFTWARE
-```
-
-### @types/trusted-types@2.0.7
-
-- License: MIT
-- Package path: `node_modules/.pnpm/@types+trusted-types@2.0.7/node_modules/@types/trusted-types`
-- Homepage: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types
 
 #### LICENSE
 
@@ -29902,10 +29903,10 @@ MIT License
     SOFTWARE
 ```
 
-### @typescript-eslint/eslint-plugin@8.62.0
+### @typescript-eslint/eslint-plugin@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+eslint-plugin@8.62.0_@typescript-eslint+parser@8.62.0_eslint@9.39.4__fdfcdad7194f7cc401ed0f8b3fe9e529/node_modules/@typescript-eslint/eslint-plugin`
+- Package path: `node_modules/.pnpm/@typescript-eslint+eslint-plugin@8.74.0_@typescript-eslint+parser@8.74.0_eslint@9.39.4__df79d5bd2b9e3415b054acb53ba1a359/node_modules/@typescript-eslint/eslint-plugin`
 - Homepage: https://typescript-eslint.io/packages/eslint-plugin
 
 #### LICENSE
@@ -29934,10 +29935,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @typescript-eslint/parser@8.62.0
+### @typescript-eslint/parser@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+parser@8.62.0_eslint@9.39.4_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/parser`
+- Package path: `node_modules/.pnpm/@typescript-eslint+parser@8.74.0_eslint@9.39.4_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/parser`
 - Homepage: https://typescript-eslint.io/packages/parser
 
 #### LICENSE
@@ -29966,10 +29967,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @typescript-eslint/project-service@8.62.0
+### @typescript-eslint/project-service@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+project-service@8.62.0_typescript@6.0.3/node_modules/@typescript-eslint/project-service`
+- Package path: `node_modules/.pnpm/@typescript-eslint+project-service@8.74.0_typescript@6.0.3/node_modules/@typescript-eslint/project-service`
 - Homepage: https://typescript-eslint.io
 
 #### LICENSE
@@ -29998,10 +29999,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @typescript-eslint/scope-manager@8.62.0
+### @typescript-eslint/scope-manager@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+scope-manager@8.62.0/node_modules/@typescript-eslint/scope-manager`
+- Package path: `node_modules/.pnpm/@typescript-eslint+scope-manager@8.74.0/node_modules/@typescript-eslint/scope-manager`
 - Homepage: https://typescript-eslint.io/packages/scope-manager
 
 #### LICENSE
@@ -30030,10 +30031,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @typescript-eslint/tsconfig-utils@8.62.0
+### @typescript-eslint/tsconfig-utils@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+tsconfig-utils@8.62.0_typescript@6.0.3/node_modules/@typescript-eslint/tsconfig-utils`
+- Package path: `node_modules/.pnpm/@typescript-eslint+tsconfig-utils@8.74.0_typescript@6.0.3/node_modules/@typescript-eslint/tsconfig-utils`
 - Homepage: https://typescript-eslint.io
 
 #### LICENSE
@@ -30062,10 +30063,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @typescript-eslint/type-utils@8.62.0
+### @typescript-eslint/type-utils@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+type-utils@8.62.0_eslint@9.39.4_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/type-utils`
+- Package path: `node_modules/.pnpm/@typescript-eslint+type-utils@8.74.0_eslint@9.39.4_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/type-utils`
 - Homepage: https://typescript-eslint.io
 
 #### LICENSE
@@ -30094,10 +30095,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @typescript-eslint/types@8.62.0
+### @typescript-eslint/types@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+types@8.62.0/node_modules/@typescript-eslint/types`
+- Package path: `node_modules/.pnpm/@typescript-eslint+types@8.74.0/node_modules/@typescript-eslint/types`
 - Homepage: https://typescript-eslint.io
 
 #### LICENSE
@@ -30126,10 +30127,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @typescript-eslint/typescript-estree@8.62.0
+### @typescript-eslint/typescript-estree@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+typescript-estree@8.62.0_typescript@6.0.3/node_modules/@typescript-eslint/typescript-estree`
+- Package path: `node_modules/.pnpm/@typescript-eslint+typescript-estree@8.74.0_typescript@6.0.3/node_modules/@typescript-eslint/typescript-estree`
 - Homepage: https://typescript-eslint.io/packages/typescript-estree
 
 #### LICENSE
@@ -30158,10 +30159,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @typescript-eslint/utils@8.62.0
+### @typescript-eslint/utils@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+utils@8.62.0_eslint@9.39.4_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/utils`
+- Package path: `node_modules/.pnpm/@typescript-eslint+utils@8.74.0_eslint@9.39.4_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/utils`
 - Homepage: https://typescript-eslint.io/packages/utils
 
 #### LICENSE
@@ -30190,10 +30191,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @typescript-eslint/visitor-keys@8.62.0
+### @typescript-eslint/visitor-keys@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+visitor-keys@8.62.0/node_modules/@typescript-eslint/visitor-keys`
+- Package path: `node_modules/.pnpm/@typescript-eslint+visitor-keys@8.74.0/node_modules/@typescript-eslint/visitor-keys`
 - Homepage: https://typescript-eslint.io
 
 #### LICENSE
@@ -30248,10 +30249,10 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### @vitest/expect@4.1.9
+### @vitest/expect@4.1.12
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@vitest+expect@4.1.9/node_modules/@vitest/expect`
+- Package path: `node_modules/.pnpm/@vitest+expect@4.1.12/node_modules/@vitest/expect`
 - Homepage: https://vitest.dev/api/expect
 
 #### LICENSE
@@ -30280,10 +30281,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @vitest/mocker@4.1.9
+### @vitest/mocker@4.1.12
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@vitest+mocker@4.1.9_vite@8.4.0_@types+node@26.0.1_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.13_yaml@2.9.0_/node_modules/@vitest/mocker`
+- Package path: `node_modules/.pnpm/@vitest+mocker@4.1.12_vite@8.4.0_@types+node@26.6.11_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.13_yaml@2.9.1_/node_modules/@vitest/mocker`
 - Homepage: https://github.com/vitest-dev/vitest/tree/main/packages/mocker
 
 #### LICENSE
@@ -30312,10 +30313,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @vitest/pretty-format@4.1.9
+### @vitest/pretty-format@4.1.12
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@vitest+pretty-format@4.1.9/node_modules/@vitest/pretty-format`
+- Package path: `node_modules/.pnpm/@vitest+pretty-format@4.1.12/node_modules/@vitest/pretty-format`
 - Homepage: https://github.com/vitest-dev/vitest/tree/main/packages/pretty-format
 
 #### LICENSE
@@ -30344,10 +30345,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @vitest/runner@4.1.9
+### @vitest/runner@4.1.12
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@vitest+runner@4.1.9/node_modules/@vitest/runner`
+- Package path: `node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner`
 - Homepage: https://vitest.dev/api/advanced/runner
 
 #### LICENSE
@@ -30376,10 +30377,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @vitest/snapshot@4.1.9
+### @vitest/snapshot@4.1.12
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@vitest+snapshot@4.1.9/node_modules/@vitest/snapshot`
+- Package path: `node_modules/.pnpm/@vitest+snapshot@4.1.12/node_modules/@vitest/snapshot`
 - Homepage: https://vitest.dev/guide/snapshot
 
 #### LICENSE
@@ -30408,10 +30409,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @vitest/spy@4.1.9
+### @vitest/spy@4.1.12
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@vitest+spy@4.1.9/node_modules/@vitest/spy`
+- Package path: `node_modules/.pnpm/@vitest+spy@4.1.12/node_modules/@vitest/spy`
 - Homepage: https://vitest.dev/api/mock
 
 #### LICENSE
@@ -30440,10 +30441,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @vitest/utils@4.1.9
+### @vitest/utils@4.1.12
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@vitest+utils@4.1.9/node_modules/@vitest/utils`
+- Package path: `node_modules/.pnpm/@vitest+utils@4.1.12/node_modules/@vitest/utils`
 - Homepage: https://github.com/vitest-dev/vitest/tree/main/packages/utils
 
 #### LICENSE
@@ -30603,7 +30604,7 @@ SOFTWARE.
 ### @wxt-dev/module-svelte@2.0.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@wxt-dev+module-svelte@2.0.5_svelte@5.56.4_@typescript-eslint+types@8.62.0__vite@8.4.0__c62eca86af53d67901eb377892e78f8b/node_modules/@wxt-dev/module-svelte`
+- Package path: `node_modules/.pnpm/@wxt-dev+module-svelte@2.0.5_svelte@5.59.2_@typescript-eslint+types@8.74.0__vite@8.4.0__00a7f432344302ba7b401872256539ba/node_modules/@wxt-dev/module-svelte`
 - Homepage: https://github.com/wxt-dev/wxt/blob/main/packages/module-svelte/README.md
 
 #### LICENSE
@@ -30664,18 +30665,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @yuku-toolchain/types@0.8.7
+### @yuku-toolchain/types@0.19.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@yuku-toolchain+types@0.8.7/node_modules/@yuku-toolchain/types`
+- Package path: `node_modules/.pnpm/@yuku-toolchain+types@0.19.0/node_modules/@yuku-toolchain/types`
 - Homepage: https://github.com/yuku-toolchain/yuku#readme
 
 _No LICENSE/NOTICE file found in the installed package; see package metadata above._
 
-### @zip.js/zip.js@2.9.0
+### @zip.js/zip.js@2.25.1
 
 - License: BSD-3-Clause
-- Package path: `node_modules/.pnpm/@zip.js+zip.js@2.9.0/node_modules/@zip.js/zip.js`
+- Package path: `node_modules/.pnpm/@zip.js+zip.js@2.25.1/node_modules/@zip.js/zip.js`
 - Homepage: https://gildas-lormeau.github.io/zip.js
 
 #### LICENSE
@@ -30741,10 +30742,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### acorn@8.17.0
+### acorn@8.18.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/acorn@8.17.0/node_modules/acorn`
+- Package path: `node_modules/.pnpm/acorn@8.18.0/node_modules/acorn`
 - Homepage: https://github.com/acornjs/acorn
 
 #### LICENSE
@@ -30773,10 +30774,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### acorn@8.18.0
+### acorn@8.19.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/acorn@8.18.0/node_modules/acorn`
+- Package path: `node_modules/.pnpm/acorn@8.19.0/node_modules/acorn`
 - Homepage: https://github.com/acornjs/acorn
 
 #### LICENSE
@@ -31448,10 +31449,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### axe-core@4.13.0
+### axe-core@4.14.1
 
 - License: MPL-2.0
-- Package path: `node_modules/.pnpm/axe-core@4.13.0/node_modules/axe-core`
+- Package path: `node_modules/.pnpm/axe-core@4.14.1/node_modules/axe-core`
 - Homepage: https://www.deque.com/axe/
 
 #### LICENSE
@@ -32472,10 +32473,10 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### brace-expansion@1.1.18
+### brace-expansion@1.1.22
 
 - License: MIT
-- Package path: `node_modules/.pnpm/brace-expansion@1.1.18/node_modules/brace-expansion`
+- Package path: `node_modules/.pnpm/brace-expansion@1.1.22/node_modules/brace-expansion`
 - Homepage: https://github.com/juliangruber/brace-expansion
 
 #### LICENSE
@@ -32504,10 +32505,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### brace-expansion@5.0.9
+### brace-expansion@5.1.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/brace-expansion@5.0.9/node_modules/brace-expansion`
+- Package path: `node_modules/.pnpm/brace-expansion@5.1.2/node_modules/brace-expansion`
 - Homepage: https://github.com/juliangruber/brace-expansion#readme
 
 #### LICENSE
@@ -33336,6 +33337,38 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
+### chokidar@6.0.0
+
+- License: MIT
+- Package path: `node_modules/.pnpm/chokidar@6.0.0/node_modules/chokidar`
+- Homepage: https://github.com/paulmillr/chokidar
+
+#### LICENSE
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2012 Paul Miller (https://paulmillr.com), Elan Shanker
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
 ### citty@0.2.2
 
 - License: MIT
@@ -33622,18 +33655,18 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### cnfast@0.1.0
+### cn@0.5.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/cnfast@0.1.0/node_modules/cnfast`
-- Homepage: https://github.com/aidenybai/cnfast#readme
+- Package path: `node_modules/.pnpm/cn@0.5.2/node_modules/cn`
+- Homepage: https://github.com/shadcn-ui/cn#readme
 
 #### LICENSE
 
 ```text
 MIT License
 
-Copyright (c) 2026 Aiden Bai
+Copyright (c) 2026 shadcn
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -33652,19 +33685,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
--------------------------------------------------------------------------------
-
-cnfast bundles and adapts code from the following MIT-licensed projects:
-
-clsx — Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)
-https://github.com/lukeed/clsx
-
-tailwind-merge — Copyright (c) 2021 Dany Castillo
-https://github.com/dcastil/tailwind-merge
-
-Both are distributed under the MIT License, the full text of which is identical
-to the license above (with their respective copyright holders).
 ```
 
 ### collapse-white-space@2.1.0
@@ -34141,10 +34161,10 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### cross-spawn@7.0.6
+### cross-spawn@7.1.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/cross-spawn@7.0.6/node_modules/cross-spawn`
+- Package path: `node_modules/.pnpm/cross-spawn@7.1.2/node_modules/cross-spawn`
 - Homepage: https://github.com/moxystudio/node-cross-spawn
 
 #### LICENSE
@@ -35251,40 +35271,6 @@ THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRE
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### dotenv-expand@13.0.0
-
-- License: BSD-2-Clause
-- Package path: `node_modules/.pnpm/dotenv-expand@13.0.0/node_modules/dotenv-expand`
-- Homepage: https://github.com/motdotla/dotenv-expand#readme
-
-#### LICENSE
-
-```text
-Copyright (c) 2016, Scott Motte
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-* Redistributions of source code must retain the above copyright notice, this
-  list of conditions and the following disclaimer.
-
-* Redistributions in binary form must reproduce the above copyright notice,
-  this list of conditions and the following disclaimer in the documentation
-  and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
 ### dotenv@17.4.2
 
 - License: BSD-2-Clause
@@ -35350,11 +35336,11 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### enhanced-resolve@5.21.6
+### enhanced-resolve@5.27.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/enhanced-resolve@5.21.6/node_modules/enhanced-resolve`
-- Homepage: http://github.com/webpack/enhanced-resolve
+- Package path: `node_modules/.pnpm/enhanced-resolve@5.27.1/node_modules/enhanced-resolve`
+- Homepage: https://github.com/webpack/enhanced-resolve#readme
 
 #### LICENSE
 
@@ -35385,28 +35371,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 - License: BSD-2-Clause
 - Package path: `node_modules/.pnpm/entities@4.5.0/node_modules/entities`
-- Homepage: https://github.com/fb55/entities#readme
-
-#### LICENSE
-
-```text
-Copyright (c) Felix Böhm
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
-
-Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
-
-Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
-
-THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS,
-EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
-### entities@6.0.1
-
-- License: BSD-2-Clause
-- Package path: `node_modules/.pnpm/entities@6.0.1/node_modules/entities`
 - Homepage: https://github.com/fb55/entities#readme
 
 #### LICENSE
@@ -36436,10 +36400,10 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### esrap@2.2.13
+### esrap@2.4.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/esrap@2.2.13_@typescript-eslint+types@8.62.0/node_modules/esrap`
+- Package path: `node_modules/.pnpm/esrap@2.4.2_@typescript-eslint+types@8.74.0/node_modules/esrap`
 - Homepage: https://github.com/sveltejs/esrap#readme
 
 #### LICENSE
@@ -37258,7 +37222,7 @@ SOFTWARE.
 ### fdir@6.5.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/fdir@6.5.0_picomatch@4.0.4/node_modules/fdir`
+- Package path: `node_modules/.pnpm/fdir@6.5.0_picomatch@4.0.7/node_modules/fdir`
 - Homepage: https://github.com/thecodrr/fdir#readme
 
 #### LICENSE
@@ -37421,10 +37385,10 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### formatly@0.3.0
+### formatly@0.12.3
 
 - License: MIT
-- Package path: `node_modules/.pnpm/formatly@0.3.0/node_modules/formatly`
+- Package path: `node_modules/.pnpm/formatly@0.12.3/node_modules/formatly`
 - Homepage: https://github.com/JoshuaKGoldberg/formatly#readme
 
 #### LICENSE.md
@@ -37452,10 +37416,10 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### framer-motion@13.1.0
+### framer-motion@14.14.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/framer-motion@13.1.0_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/framer-motion`
+- Package path: `node_modules/.pnpm/framer-motion@14.14.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/framer-motion`
 - Homepage: https://github.com/motiondivision/motion#readme
 
 #### LICENSE.md
@@ -37484,10 +37448,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### fumadocs-core@16.14.4
+### fumadocs-core@16.19.8
 
 - License: MIT
-- Package path: `node_modules/.pnpm/fumadocs-core@16.14.4_@mdx-js+mdx@3.1.1_@types+estree-jsx@1.0.5_@types+hast@3.0.5_@type_50f21c803abc650084a354ccbf42de6e/node_modules/fumadocs-core`
+- Package path: `node_modules/.pnpm/fumadocs-core@16.19.8_@mdx-js+mdx@3.1.1_@types+estree-jsx@1.0.5_@types+hast@3.0.5_@type_da8482fe19ee3822e5e17914707d4a6c/node_modules/fumadocs-core`
 - Homepage: https://fumadocs.dev
 
 #### LICENSE
@@ -37516,10 +37480,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### fumadocs-mdx@15.2.3
+### fumadocs-mdx@15.6.4
 
 - License: MIT
-- Package path: `node_modules/.pnpm/fumadocs-mdx@15.2.3_@types+mdast@4.0.4_@types+mdx@2.0.14_@types+react@19.2.17_fumadocs-_9113d674157473fa9ad668ec36cc4f0e/node_modules/fumadocs-mdx`
+- Package path: `node_modules/.pnpm/fumadocs-mdx@15.6.4_@types+mdast@4.0.4_@types+mdx@2.0.14_@types+react@19.3.3_fumadocs-c_04446f37c36ca2b17b0d72be763847a0/node_modules/fumadocs-mdx`
 - Homepage: https://fumadocs.dev
 
 #### LICENSE
@@ -37548,10 +37512,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### fumadocs-ui@16.14.4
+### fumadocs-ui@16.19.8
 
 - License: MIT
-- Package path: `node_modules/.pnpm/fumadocs-ui@16.14.4_@types+mdx@2.0.14_@types+react-dom@19.2.3_@types+react@19.2.17__@ty_09bdc5507812822626a24a5735933310/node_modules/fumadocs-ui`
+- Package path: `node_modules/.pnpm/fumadocs-ui@16.19.8_@types+mdx@2.0.14_@types+react-dom@19.3.0_@types+react@19.3.3__@typ_97d439ed0ec57567485e086b4215d012/node_modules/fumadocs-ui`
 - Homepage: https://fumadocs.dev
 
 #### LICENSE
@@ -37629,10 +37593,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### get-tsconfig@4.14.0
+### get-tsconfig@4.14.3
 
 - License: MIT
-- Package path: `node_modules/.pnpm/get-tsconfig@4.14.0/node_modules/get-tsconfig`
+- Package path: `node_modules/.pnpm/get-tsconfig@4.14.3/node_modules/get-tsconfig`
 - Homepage: https://github.com/privatenumber/get-tsconfig#readme
 
 #### LICENSE
@@ -37950,10 +37914,10 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### globals@17.7.0
+### globals@17.14.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/globals@17.7.0/node_modules/globals`
+- Package path: `node_modules/.pnpm/globals@17.14.0/node_modules/globals`
 - Homepage: https://github.com/sindresorhus/globals#readme
 
 #### license
@@ -38016,37 +37980,30 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### hast-util-from-parse5@8.0.3
+### hast-util-from-dom@5.0.1
 
-- License: MIT
-- Package path: `node_modules/.pnpm/hast-util-from-parse5@8.0.3/node_modules/hast-util-from-parse5`
-- Homepage: https://github.com/syntax-tree/hast-util-from-parse5#readme
+- License: ISC
+- Package path: `node_modules/.pnpm/hast-util-from-dom@5.0.1/node_modules/hast-util-from-dom`
+- Homepage: https://github.com/syntax-tree/hast-util-from-dom#readme
 
 #### license
 
 ```text
-(The MIT License)
+(ISC License)
 
-Copyright (c) Titus Wormer <tituswormer@gmail.com>
+Copyright (c) Keith McKnight <keith@mcknig.ht>
 
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
 
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
 ```
 
 ### hast-util-parse-selector@4.0.0
@@ -38061,39 +38018,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 (The MIT License)
 
 Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### hast-util-raw@9.1.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/hast-util-raw@9.1.0/node_modules/hast-util-raw`
-- Homepage: https://github.com/syntax-tree/hast-util-raw#readme
-
-#### license
-
-```text
-(The MIT License)
-
-Copyright (c) Titus Wormer <tituswormer@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
@@ -38148,10 +38072,10 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### hast-util-to-html@9.0.5
+### hast-util-to-html@9.0.7
 
 - License: MIT
-- Package path: `node_modules/.pnpm/hast-util-to-html@9.0.5/node_modules/hast-util-to-html`
+- Package path: `node_modules/.pnpm/hast-util-to-html@9.0.7/node_modules/hast-util-to-html`
 - Homepage: https://github.com/syntax-tree/hast-util-to-html#readme
 
 #### license
@@ -38186,39 +38110,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - License: MIT
 - Package path: `node_modules/.pnpm/hast-util-to-jsx-runtime@2.3.6/node_modules/hast-util-to-jsx-runtime`
 - Homepage: https://github.com/syntax-tree/hast-util-to-jsx-runtime#readme
-
-#### license
-
-```text
-(The MIT License)
-
-Copyright (c) Titus Wormer <tituswormer@gmail.com>
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### hast-util-to-parse5@8.0.1
-
-- License: MIT
-- Package path: `node_modules/.pnpm/hast-util-to-parse5@8.0.1/node_modules/hast-util-to-parse5`
-- Homepage: https://github.com/syntax-tree/hast-util-to-parse5#readme
 
 #### license
 
@@ -39004,10 +38895,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### js-yaml@4.3.1
+### js-yaml@4.3.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/js-yaml@4.3.1/node_modules/js-yaml`
+- Package path: `node_modules/.pnpm/js-yaml@4.3.2/node_modules/js-yaml`
 - Homepage: https://github.com/nodeca/js-yaml#readme
 
 #### LICENSE
@@ -39205,10 +39096,10 @@ SOFTWARE.
 
 _No LICENSE/NOTICE file found in the installed package; see package metadata above._
 
-### knip@6.23.0
+### knip@6.49.0
 
 - License: ISC
-- Package path: `node_modules/.pnpm/knip@6.23.0/node_modules/knip`
+- Package path: `node_modules/.pnpm/knip@6.49.0/node_modules/knip`
 - Homepage: https://knip.dev
 
 #### LICENSE
@@ -39216,7 +39107,7 @@ _No LICENSE/NOTICE file found in the installed package; see package metadata abo
 ```text
 ISC License (ISC)
 
-Copyright 2022-2025 Lars Kappert
+Copyright 2022-2026 Lars Kappert
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -39262,390 +39153,6 @@ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### lightningcss@1.32.0
-
-- License: MPL-2.0
-- Package path: `node_modules/.pnpm/lightningcss@1.32.0/node_modules/lightningcss`
-- Homepage: https://github.com/parcel-bundler/lightningcss#readme
-
-#### LICENSE
-
-```text
-Mozilla Public License Version 2.0
-==================================
-
-1. Definitions
---------------
-
-1.1. "Contributor"
-means each individual or legal entity that creates, contributes to
-the creation of, or owns Covered Software.
-
-1.2. "Contributor Version"
-means the combination of the Contributions of others (if any) used
-by a Contributor and that particular Contributor's Contribution.
-
-1.3. "Contribution"
-means Covered Software of a particular Contributor.
-
-1.4. "Covered Software"
-means Source Code Form to which the initial Contributor has attached
-the notice in Exhibit A, the Executable Form of such Source Code
-Form, and Modifications of such Source Code Form, in each case
-including portions thereof.
-
-1.5. "Incompatible With Secondary Licenses"
-means
-
-(a) that the initial Contributor has attached the notice described
-in Exhibit B to the Covered Software; or
-
-(b) that the Covered Software was made available under the terms of
-version 1.1 or earlier of the License, but not also under the
-terms of a Secondary License.
-
-1.6. "Executable Form"
-means any form of the work other than Source Code Form.
-
-1.7. "Larger Work"
-means a work that combines Covered Software with other material, in
-a separate file or files, that is not Covered Software.
-
-1.8. "License"
-means this document.
-
-1.9. "Licensable"
-means having the right to grant, to the maximum extent possible,
-whether at the time of the initial grant or subsequently, any and
-all of the rights conveyed by this License.
-
-1.10. "Modifications"
-means any of the following:
-
-(a) any file in Source Code Form that results from an addition to,
-deletion from, or modification of the contents of Covered
-Software; or
-
-(b) any new file in Source Code Form that contains any Covered
-Software.
-
-1.11. "Patent Claims" of a Contributor
-means any patent claim(s), including without limitation, method,
-process, and apparatus claims, in any patent Licensable by such
-Contributor that would be infringed, but for the grant of the
-License, by the making, using, selling, offering for sale, having
-made, import, or transfer of either its Contributions or its
-Contributor Version.
-
-1.12. "Secondary License"
-means either the GNU General Public License, Version 2.0, the GNU
-Lesser General Public License, Version 2.1, the GNU Affero General
-Public License, Version 3.0, or any later versions of those
-licenses.
-
-1.13. "Source Code Form"
-means the form of the work preferred for making modifications.
-
-1.14. "You" (or "Your")
-means an individual or a legal entity exercising rights under this
-License. For legal entities, "You" includes any entity that
-controls, is controlled by, or is under common control with You. For
-purposes of this definition, "control" means (a) the power, direct
-or indirect, to cause the direction or management of such entity,
-whether by contract or otherwise, or (b) ownership of more than
-fifty percent (50%) of the outstanding shares or beneficial
-ownership of such entity.
-
-2. License Grants and Conditions
---------------------------------
-
-2.1. Grants
-
-Each Contributor hereby grants You a world-wide, royalty-free,
-non-exclusive license:
-
-(a) under intellectual property rights (other than patent or trademark)
-Licensable by such Contributor to use, reproduce, make available,
-modify, display, perform, distribute, and otherwise exploit its
-Contributions, either on an unmodified basis, with Modifications, or
-as part of a Larger Work; and
-
-(b) under Patent Claims of such Contributor to make, use, sell, offer
-for sale, have made, import, and otherwise transfer either its
-Contributions or its Contributor Version.
-
-2.2. Effective Date
-
-The licenses granted in Section 2.1 with respect to any Contribution
-become effective for each Contribution on the date the Contributor first
-distributes such Contribution.
-
-2.3. Limitations on Grant Scope
-
-The licenses granted in this Section 2 are the only rights granted under
-this License. No additional rights or licenses will be implied from the
-distribution or licensing of Covered Software under this License.
-Notwithstanding Section 2.1(b) above, no patent license is granted by a
-Contributor:
-
-(a) for any code that a Contributor has removed from Covered Software;
-or
-
-(b) for infringements caused by: (i) Your and any other third party's
-modifications of Covered Software, or (ii) the combination of its
-Contributions with other software (except as part of its Contributor
-Version); or
-
-(c) under Patent Claims infringed by Covered Software in the absence of
-its Contributions.
-
-This License does not grant any rights in the trademarks, service marks,
-or logos of any Contributor (except as may be necessary to comply with
-the notice requirements in Section 3.4).
-
-2.4. Subsequent Licenses
-
-No Contributor makes additional grants as a result of Your choice to
-distribute the Covered Software under a subsequent version of this
-License (see Section 10.2) or under the terms of a Secondary License (if
-permitted under the terms of Section 3.3).
-
-2.5. Representation
-
-Each Contributor represents that the Contributor believes its
-Contributions are its original creation(s) or it has sufficient rights
-to grant the rights to its Contributions conveyed by this License.
-
-2.6. Fair Use
-
-This License is not intended to limit any rights You have under
-applicable copyright doctrines of fair use, fair dealing, or other
-equivalents.
-
-2.7. Conditions
-
-Sections 3.1, 3.2, 3.3, and 3.4 are conditions of the licenses granted
-in Section 2.1.
-
-3. Responsibilities
--------------------
-
-3.1. Distribution of Source Form
-
-All distribution of Covered Software in Source Code Form, including any
-Modifications that You create or to which You contribute, must be under
-the terms of this License. You must inform recipients that the Source
-Code Form of the Covered Software is governed by the terms of this
-License, and how they can obtain a copy of this License. You may not
-attempt to alter or restrict the recipients' rights in the Source Code
-Form.
-
-3.2. Distribution of Executable Form
-
-If You distribute Covered Software in Executable Form then:
-
-(a) such Covered Software must also be made available in Source Code
-Form, as described in Section 3.1, and You must inform recipients of
-the Executable Form how they can obtain a copy of such Source Code
-Form by reasonable means in a timely manner, at a charge no more
-than the cost of distribution to the recipient; and
-
-(b) You may distribute such Executable Form under the terms of this
-License, or sublicense it under different terms, provided that the
-license for the Executable Form does not attempt to limit or alter
-the recipients' rights in the Source Code Form under this License.
-
-3.3. Distribution of a Larger Work
-
-You may create and distribute a Larger Work under terms of Your choice,
-provided that You also comply with the requirements of this License for
-the Covered Software. If the Larger Work is a combination of Covered
-Software with a work governed by one or more Secondary Licenses, and the
-Covered Software is not Incompatible With Secondary Licenses, this
-License permits You to additionally distribute such Covered Software
-under the terms of such Secondary License(s), so that the recipient of
-the Larger Work may, at their option, further distribute the Covered
-Software under the terms of either this License or such Secondary
-License(s).
-
-3.4. Notices
-
-You may not remove or alter the substance of any license notices
-(including copyright notices, patent notices, disclaimers of warranty,
-or limitations of liability) contained within the Source Code Form of
-the Covered Software, except that You may alter any license notices to
-the extent required to remedy known factual inaccuracies.
-
-3.5. Application of Additional Terms
-
-You may choose to offer, and to charge a fee for, warranty, support,
-indemnity or liability obligations to one or more recipients of Covered
-Software. However, You may do so only on Your own behalf, and not on
-behalf of any Contributor. You must make it absolutely clear that any
-such warranty, support, indemnity, or liability obligation is offered by
-You alone, and You hereby agree to indemnify every Contributor for any
-liability incurred by such Contributor as a result of warranty, support,
-indemnity or liability terms You offer. You may include additional
-disclaimers of warranty and limitations of liability specific to any
-jurisdiction.
-
-4. Inability to Comply Due to Statute or Regulation
----------------------------------------------------
-
-If it is impossible for You to comply with any of the terms of this
-License with respect to some or all of the Covered Software due to
-statute, judicial order, or regulation then You must: (a) comply with
-the terms of this License to the maximum extent possible; and (b)
-describe the limitations and the code they affect. Such description must
-be placed in a text file included with all distributions of the Covered
-Software under this License. Except to the extent prohibited by statute
-or regulation, such description must be sufficiently detailed for a
-recipient of ordinary skill to be able to understand it.
-
-5. Termination
---------------
-
-5.1. The rights granted under this License will terminate automatically
-if You fail to comply with any of its terms. However, if You become
-compliant, then the rights granted under this License from a particular
-Contributor are reinstated (a) provisionally, unless and until such
-Contributor explicitly and finally terminates Your grants, and (b) on an
-ongoing basis, if such Contributor fails to notify You of the
-non-compliance by some reasonable means prior to 60 days after You have
-come back into compliance. Moreover, Your grants from a particular
-Contributor are reinstated on an ongoing basis if such Contributor
-notifies You of the non-compliance by some reasonable means, this is the
-first time You have received notice of non-compliance with this License
-from such Contributor, and You become compliant prior to 30 days after
-Your receipt of the notice.
-
-5.2. If You initiate litigation against any entity by asserting a patent
-infringement claim (excluding declaratory judgment actions,
-counter-claims, and cross-claims) alleging that a Contributor Version
-directly or indirectly infringes any patent, then the rights granted to
-You by any and all Contributors for the Covered Software under Section
-2.1 of this License shall terminate.
-
-5.3. In the event of termination under Sections 5.1 or 5.2 above, all
-end user license agreements (excluding distributors and resellers) which
-have been validly granted by You or Your distributors under this License
-prior to termination shall survive termination.
-
-************************************************************************
-* *
-* 6. Disclaimer of Warranty *
-* ------------------------- *
-* *
-* Covered Software is provided under this License on an "as is" *
-* basis, without warranty of any kind, either expressed, implied, or *
-* statutory, including, without limitation, warranties that the *
-* Covered Software is free of defects, merchantable, fit for a *
-* particular purpose or non-infringing. The entire risk as to the *
-* quality and performance of the Covered Software is with You. *
-* Should any Covered Software prove defective in any respect, You *
-* (not any Contributor) assume the cost of any necessary servicing, *
-* repair, or correction. This disclaimer of warranty constitutes an *
-* essential part of this License. No use of any Covered Software is *
-* authorized under this License except under this disclaimer. *
-* *
-************************************************************************
-
-************************************************************************
-* *
-* 7. Limitation of Liability *
-* -------------------------- *
-* *
-* Under no circumstances and under no legal theory, whether tort *
-* (including negligence), contract, or otherwise, shall any *
-* Contributor, or anyone who distributes Covered Software as *
-* permitted above, be liable to You for any direct, indirect, *
-* special, incidental, or consequential damages of any character *
-* including, without limitation, damages for lost profits, loss of *
-* goodwill, work stoppage, computer failure or malfunction, or any *
-* and all other commercial damages or losses, even if such party *
-* shall have been informed of the possibility of such damages. This *
-* limitation of liability shall not apply to liability for death or *
-* personal injury resulting from such party's negligence to the *
-* extent applicable law prohibits such limitation. Some *
-* jurisdictions do not allow the exclusion or limitation of *
-* incidental or consequential damages, so this exclusion and *
-* limitation may not apply to You. *
-* *
-************************************************************************
-
-8. Litigation
--------------
-
-Any litigation relating to this License may be brought only in the
-courts of a jurisdiction where the defendant maintains its principal
-place of business and such litigation shall be governed by laws of that
-jurisdiction, without reference to its conflict-of-law provisions.
-Nothing in this Section shall prevent a party's ability to bring
-cross-claims or counter-claims.
-
-9. Miscellaneous
-----------------
-
-This License represents the complete agreement concerning the subject
-matter hereof. If any provision of this License is held to be
-unenforceable, such provision shall be reformed only to the extent
-necessary to make it enforceable. Any law or regulation which provides
-that the language of a contract shall be construed against the drafter
-shall not be used to construe this License against a Contributor.
-
-10. Versions of the License
----------------------------
-
-10.1. New Versions
-
-Mozilla Foundation is the license steward. Except as provided in Section
-10.3, no one other than the license steward has the right to modify or
-publish new versions of this License. Each version will be given a
-distinguishing version number.
-
-10.2. Effect of New Versions
-
-You may distribute the Covered Software under the terms of the version
-of the License under which You originally received the Covered Software,
-or under the terms of any subsequent version published by the license
-steward.
-
-10.3. Modified Versions
-
-If you create software not governed by this License, and you want to
-create a new license for such software, you may create and use a
-modified version of this License if you rename the license and remove
-any references to the name of the license steward (except to note that
-such modified license differs from this License).
-
-10.4. Distributing Source Code Form that is Incompatible With Secondary
-Licenses
-
-If You choose to distribute Source Code Form that is Incompatible With
-Secondary Licenses under the terms of this version of the License, the
-notice described in Exhibit B of this License must be attached.
-
-Exhibit A - Source Code Form License Notice
--------------------------------------------
-
-This Source Code Form is subject to the terms of the Mozilla Public
-License, v. 2.0. If a copy of the MPL was not distributed with this
-file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
-If it is not possible or desirable to put the notice in a particular
-file, then You may include the notice in a location (such as a LICENSE
-file in a relevant directory) where a recipient would be likely to look
-for such a notice.
-
-You may add additional accurate notices of copyright ownership.
-
-Exhibit B - "Incompatible With Secondary Licenses" Notice
----------------------------------------------------------
-
-This Source Code Form is "Incompatible With Secondary Licenses", as
-defined by the Mozilla Public License, v. 2.0.
 ```
 
 ### lightningcss@1.33.0
@@ -40275,10 +39782,10 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 ```
 
-### lucide-react@1.31.0
+### lucide-react@1.85.0
 
 - License: ISC
-- Package path: `node_modules/.pnpm/lucide-react@1.31.0_react@19.2.7/node_modules/lucide-react`
+- Package path: `node_modules/.pnpm/lucide-react@1.85.0_@types+react@19.3.3_react@19.3.1/node_modules/lucide-react`
 - Homepage: https://lucide.dev
 
 #### LICENSE
@@ -40333,24 +39840,6 @@ SOFTWARE.
 
 - License: MIT
 - Package path: `node_modules/.pnpm/magic-string@0.30.21/node_modules/magic-string`
-- Homepage: https://github.com/Rich-Harris/magic-string#readme
-
-#### LICENSE
-
-```text
-Copyright 2018 Rich Harris
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### magic-string@1.2.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/magic-string@1.2.0/node_modules/magic-string`
 - Homepage: https://github.com/Rich-Harris/magic-string#readme
 
 #### LICENSE
@@ -40525,6 +40014,39 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 - License: MIT
 - Package path: `node_modules/.pnpm/mdast-util-from-markdown@2.0.3/node_modules/mdast-util-from-markdown`
+- Homepage: https://github.com/syntax-tree/mdast-util-from-markdown#readme
+
+#### license
+
+```text
+(The MIT License)
+
+Copyright (c) Titus Wormer <tituswormer@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### mdast-util-from-markdown@2.1.0
+
+- License: MIT
+- Package path: `node_modules/.pnpm/mdast-util-from-markdown@2.1.0/node_modules/mdast-util-from-markdown`
 - Homepage: https://github.com/syntax-tree/mdast-util-from-markdown#readme
 
 #### license
@@ -41276,10 +40798,10 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### micromark-extension-gfm-table@2.1.1
+### micromark-extension-gfm-table@2.1.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/micromark-extension-gfm-table@2.1.1/node_modules/micromark-extension-gfm-table`
+- Package path: `node_modules/.pnpm/micromark-extension-gfm-table@2.1.2/node_modules/micromark-extension-gfm-table`
 - Homepage: https://github.com/micromark/micromark-extension-gfm-table#readme
 
 #### license
@@ -41969,6 +41491,39 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+### micromark-util-edit-map@1.0.0
+
+- License: MIT
+- Package path: `node_modules/.pnpm/micromark-util-edit-map@1.0.0/node_modules/micromark-util-edit-map`
+- Homepage: https://github.com/micromark/micromark/tree/main#readme
+
+#### license
+
+```text
+(The MIT License)
+
+Copyright (c) Titus Wormer <tituswormer@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
 ### micromark-util-encode@2.0.1
 
 - License: MIT
@@ -42299,10 +41854,43 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### minimatch@10.2.5
+### micromark@4.0.3
+
+- License: MIT
+- Package path: `node_modules/.pnpm/micromark@4.0.3/node_modules/micromark`
+- Homepage: https://github.com/micromark/micromark/tree/main#readme
+
+#### license
+
+```text
+(The MIT License)
+
+Copyright (c) Titus Wormer <tituswormer@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### minimatch@11.0.10
 
 - License: BlueOak-1.0.0
-- Package path: `node_modules/.pnpm/minimatch@10.2.5/node_modules/minimatch`
+- Package path: `node_modules/.pnpm/minimatch@11.0.10/node_modules/minimatch`
 - Homepage: https://github.com/isaacs/minimatch#readme
 
 #### LICENSE.md
@@ -42423,10 +42011,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### motion-dom@13.0.0
+### motion-dom@14.14.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/motion-dom@13.0.0/node_modules/motion-dom`
+- Package path: `node_modules/.pnpm/motion-dom@14.14.0/node_modules/motion-dom`
 - Homepage: https://github.com/motiondivision/motion#readme
 
 #### LICENSE.md
@@ -42455,10 +42043,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### motion-utils@13.0.0
+### motion-utils@14.7.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/motion-utils@13.0.0/node_modules/motion-utils`
+- Package path: `node_modules/.pnpm/motion-utils@14.7.0/node_modules/motion-utils`
 - Homepage: https://github.com/motiondivision/motion#readme
 
 #### LICENSE.md
@@ -42487,10 +42075,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### motion@13.1.0
+### motion@14.14.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/motion@13.1.0_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/motion`
+- Package path: `node_modules/.pnpm/motion@14.14.0_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/motion`
 - Homepage: https://github.com/motiondivision/motion#readme
 
 #### LICENSE.md
@@ -42583,37 +42171,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### nanoid@3.3.18
-
-- License: MIT
-- Package path: `node_modules/.pnpm/nanoid@3.3.18/node_modules/nanoid`
-- Homepage: https://github.com/ai/nanoid#readme
-
-#### LICENSE
-
-```text
-The MIT License (MIT)
-
-Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
 ### nanoid@3.3.20
 
 - License: MIT
@@ -42656,7 +42213,7 @@ _No LICENSE/NOTICE file found in the installed package; see package metadata abo
 ### next-themes@0.4.6
 
 - License: MIT
-- Package path: `node_modules/.pnpm/next-themes@0.4.6_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/next-themes`
+- Package path: `node_modules/.pnpm/next-themes@0.4.6_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/next-themes`
 - Homepage: https://github.com/pacocoursey/next-themes#readme
 
 #### license.md
@@ -42688,7 +42245,7 @@ SOFTWARE.
 ### next@16.4.6
 
 - License: MIT
-- Package path: `node_modules/.pnpm/next@16.4.6_@playwright+test@1.61.1_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/next`
+- Package path: `node_modules/.pnpm/next@16.4.6_@playwright+test@1.65.1_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/next`
 - Homepage: https://nextjs.org
 
 #### license.md
@@ -42793,6 +42350,40 @@ SOFTWARE.
 
 - License: MIT
 - Package path: `node_modules/.pnpm/obug@2.1.3/node_modules/obug`
+- Homepage: https://github.com/sxzz/obug#readme
+
+#### LICENSE
+
+```text
+The MIT License (MIT)
+
+Copyright © 2025-PRESENT Kevin Deng (https://github.com/sxzz)
+Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca>
+Copyright (c) 2018-2021 Josh Junon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### obug@3.0.0
+
+- License: MIT
+- Package path: `node_modules/.pnpm/obug@3.0.0/node_modules/obug`
 - Homepage: https://github.com/sxzz/obug#readme
 
 #### LICENSE
@@ -42972,10 +42563,10 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### oxc-parser@0.137.0
+### oxc-parser@0.160.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/oxc-parser@0.137.0/node_modules/oxc-parser`
+- Package path: `node_modules/.pnpm/oxc-parser@0.160.0/node_modules/oxc-parser`
 - Homepage: https://oxc.rs/docs/guide/usage/parser
 
 #### LICENSE
@@ -43005,13 +42596,38 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### oxc-resolver@11.21.3
+### oxc-resolver@11.24.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/oxc-resolver@11.21.3/node_modules/oxc-resolver`
+- Package path: `node_modules/.pnpm/oxc-resolver@11.24.2/node_modules/oxc-resolver`
 - Homepage: https://oxc.rs
 
-_No LICENSE/NOTICE file found in the installed package; see package metadata above._
+#### LICENSE
+
+```text
+MIT License
+
+Copyright (c) 2024-present VoidZero Inc. & Contributors
+Copyright (c) 2023 Boshen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ### p-limit@3.1.0
 
@@ -43051,6 +42667,38 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### package-manager-detector@1.10.0
+
+- License: MIT
+- Package path: `node_modules/.pnpm/package-manager-detector@1.10.0/node_modules/package-manager-detector`
+- Homepage: https://github.com/made-in-common/package-manager-detector#readme
+
+#### LICENSE
+
+```text
+MIT License
+
+Copyright (c) 2020-PRESENT Anthony Fu <https://github.com/antfu>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### parent-module@1.0.1
@@ -43106,34 +42754,35 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### parse5@7.3.0
+### parse-standard-args@0.3.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/parse5@7.3.0/node_modules/parse5`
-- Homepage: https://parse5.js.org
+- Package path: `node_modules/.pnpm/parse-standard-args@0.3.0/node_modules/parse-standard-args`
+- Homepage: https://github.com/JoshuaKGoldberg/parse-standard-args#readme
 
-#### LICENSE
+#### LICENSE.md
 
 ```text
-Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)
+# MIT License
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
 
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### parse5@8.0.1
@@ -43287,10 +42936,10 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### pdfjs-dist@6.3.289
+### pdfjs-dist@6.5.438
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/pdfjs-dist@6.3.289_patch_hash=804cd6bfa4ddc263eebd6d06461720884a42ee550b24d39dfb0e3bd22eb22b26/node_modules/pdfjs-dist`
+- Package path: `node_modules/.pnpm/pdfjs-dist@6.5.438_patch_hash=646a4f74aec30c4853e65f549b5c14ecb93513e48bb372ef4587a87d6df4ad95/node_modules/pdfjs-dist`
 - Homepage: https://mozilla.github.io/pdf.js/
 
 #### LICENSE
@@ -43564,70 +43213,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### picomatch@4.0.4
-
-- License: MIT
-- Package path: `node_modules/.pnpm/picomatch@4.0.4/node_modules/picomatch`
-- Homepage: https://github.com/micromatch/picomatch
-
-#### LICENSE
-
-```text
-The MIT License (MIT)
-
-Copyright (c) 2017-present, Jon Schlinkert.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
-
-### picomatch@4.0.5
-
-- License: MIT
-- Package path: `node_modules/.pnpm/picomatch@4.0.5/node_modules/picomatch`
-- Homepage: https://github.com/micromatch/picomatch
-
-#### LICENSE
-
-```text
-The MIT License (MIT)
-
-Copyright (c) 2017-present, Jon Schlinkert.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
-
 ### picomatch@4.0.7
 
 - License: MIT
@@ -43770,10 +43355,10 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### playwright-core@1.61.1
+### playwright-core@1.65.1
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/playwright-core@1.61.1/node_modules/playwright-core`
+- Package path: `node_modules/.pnpm/playwright-core@1.65.1/node_modules/playwright-core`
 - Homepage: https://playwright.dev
 
 #### LICENSE
@@ -43993,10 +43578,10 @@ This software contains code derived from the Puppeteer project (https://github.c
 available under the Apache 2.0 license (https://github.com/puppeteer/puppeteer/blob/master/LICENSE).
 ```
 
-### playwright@1.61.1
+### playwright@1.65.1
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/playwright@1.61.1/node_modules/playwright`
+- Package path: `node_modules/.pnpm/playwright@1.65.1/node_modules/playwright`
 - Homepage: https://playwright.dev
 
 #### LICENSE
@@ -44247,37 +43832,6 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### postcss@8.5.26
-
-- License: MIT
-- Package path: `node_modules/.pnpm/postcss@8.5.26/node_modules/postcss`
-- Homepage: https://postcss.org/
-
-#### LICENSE
-
-```text
-The MIT License (MIT)
-
-Copyright 2013 Andrey Sitnik <andrey@sitnik.es>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
 ### postcss@8.5.34
 
 - License: MIT
@@ -44342,10 +43896,10 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### prettier@3.9.4
+### prettier@3.10.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/prettier@3.9.4/node_modules/prettier`
+- Package path: `node_modules/.pnpm/prettier@3.10.1/node_modules/prettier`
 - Homepage: https://prettier.io
 
 #### LICENSE
@@ -44538,10 +44092,10 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### react-dom@19.2.7
+### react-dom@19.3.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/react-dom@19.2.7_react@19.2.7/node_modules/react-dom`
+- Package path: `node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom`
 - Homepage: https://react.dev/
 
 #### LICENSE
@@ -44573,7 +44127,7 @@ SOFTWARE.
 ### react-remove-scroll-bar@2.3.8
 
 - License: MIT
-- Package path: `node_modules/.pnpm/react-remove-scroll-bar@2.3.8_@types+react@19.2.17_react@19.2.7/node_modules/react-remove-scroll-bar`
+- Package path: `node_modules/.pnpm/react-remove-scroll-bar@2.3.8_@types+react@19.3.3_react@19.3.1/node_modules/react-remove-scroll-bar`
 - Homepage: https://github.com/theKashey/react-remove-scroll-bar#readme
 
 _No LICENSE/NOTICE file found in the installed package; see package metadata above._
@@ -44581,7 +44135,7 @@ _No LICENSE/NOTICE file found in the installed package; see package metadata abo
 ### react-remove-scroll@2.7.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/react-remove-scroll@2.7.2_@types+react@19.2.17_react@19.2.7/node_modules/react-remove-scroll`
+- Package path: `node_modules/.pnpm/react-remove-scroll@2.7.2_@types+react@19.3.3_react@19.3.1/node_modules/react-remove-scroll`
 - Homepage: https://github.com/theKashey/react-remove-scroll#readme
 
 #### LICENSE
@@ -44613,7 +44167,7 @@ SOFTWARE.
 ### react-style-singleton@2.2.3
 
 - License: MIT
-- Package path: `node_modules/.pnpm/react-style-singleton@2.2.3_@types+react@19.2.17_react@19.2.7/node_modules/react-style-singleton`
+- Package path: `node_modules/.pnpm/react-style-singleton@2.2.3_@types+react@19.3.3_react@19.3.1/node_modules/react-style-singleton`
 - Homepage: https://github.com/theKashey/react-style-singleton#readme
 
 #### LICENSE
@@ -44642,10 +44196,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### react@19.2.7
+### react@19.3.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/react@19.2.7/node_modules/react`
+- Package path: `node_modules/.pnpm/react@19.3.1/node_modules/react`
 - Homepage: https://react.dev/
 
 #### LICENSE
@@ -44773,7 +44327,7 @@ THE SOFTWARE.
 ### recma-jsx@1.0.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/recma-jsx@1.0.1_acorn@8.18.0/node_modules/recma-jsx`
+- Package path: `node_modules/.pnpm/recma-jsx@1.0.1_acorn@8.19.0/node_modules/recma-jsx`
 - Homepage: https://github.com/mdx-js/recma
 
 #### license
@@ -44960,39 +44514,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-```
-
-### rehype-raw@7.0.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/rehype-raw@7.0.0/node_modules/rehype-raw`
-- Homepage: https://github.com/rehypejs/rehype-raw#readme
-
-#### license
-
-```text
-(The MIT License)
-
-Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### rehype-recma@1.0.0
@@ -45414,10 +44935,10 @@ THE SOFTWARE.
 
 _No LICENSE/NOTICE file found in the installed package; see package metadata above._
 
-### scheduler@0.27.0
+### scheduler@0.28.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/scheduler@0.27.0/node_modules/scheduler`
+- Package path: `node_modules/.pnpm/scheduler@0.28.0/node_modules/scheduler`
 - Homepage: https://react.dev/
 
 #### LICENSE
@@ -45576,10 +45097,10 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### shiki@4.4.3
+### shiki@4.6.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/shiki@4.4.3/node_modules/shiki`
+- Package path: `node_modules/.pnpm/shiki@4.6.0/node_modules/shiki`
 - Homepage: https://github.com/shikijs/shiki#readme
 
 #### LICENSE
@@ -45633,10 +45154,10 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### smol-toml@1.7.0
+### smol-toml@1.9.1
 
 - License: BSD-3-Clause
-- Package path: `node_modules/.pnpm/smol-toml@1.7.0/node_modules/smol-toml`
+- Package path: `node_modules/.pnpm/smol-toml@1.9.1/node_modules/smol-toml`
 - Homepage: https://github.com/squirrelchat/smol-toml#readme
 
 #### LICENSE
@@ -46031,7 +45552,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ### styled-jsx@5.1.6
 
 - License: MIT
-- Package path: `node_modules/.pnpm/styled-jsx@5.1.6_react@19.2.7/node_modules/styled-jsx`
+- Package path: `node_modules/.pnpm/styled-jsx@5.1.6_react@19.3.1/node_modules/styled-jsx`
 - Homepage: https://github.com/vercel/styled-jsx#readme
 
 #### license.md
@@ -46112,10 +45633,10 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### svelte-check@4.7.1
+### svelte-check@4.7.9
 
 - License: MIT
-- Package path: `node_modules/.pnpm/svelte-check@4.7.1_picomatch@4.0.7_svelte@5.56.4_@typescript-eslint+types@8.62.0__typescript@6.0.3/node_modules/svelte-check`
+- Package path: `node_modules/.pnpm/svelte-check@4.7.9_picomatch@4.0.7_svelte@5.59.2_@typescript-eslint+types@8.74.0__typescript@6.0.3/node_modules/svelte-check`
 - Homepage: https://github.com/sveltejs/language-tools#readme
 
 #### LICENSE
@@ -46130,16 +45651,16 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### svelte@5.56.4
+### svelte@5.59.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/svelte@5.56.4_@typescript-eslint+types@8.62.0/node_modules/svelte`
+- Package path: `node_modules/.pnpm/svelte@5.59.2_@typescript-eslint+types@8.74.0/node_modules/svelte`
 - Homepage: https://svelte.dev
 
 #### LICENSE.md
 
 ```text
-Copyright (c) 2016-2025 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
+Copyright (c) 2016-2026 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -46180,10 +45701,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### tailwindcss@4.3.2
+### tailwindcss@4.3.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/tailwindcss@4.3.2/node_modules/tailwindcss`
+- Package path: `node_modules/.pnpm/tailwindcss@4.3.5/node_modules/tailwindcss`
 - Homepage: https://tailwindcss.com
 
 #### LICENSE
@@ -46320,70 +45841,6 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Copyright (c) 2022 Tinylibs
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### tinyexec@1.2.4
-
-- License: MIT
-- Package path: `node_modules/.pnpm/tinyexec@1.2.4/node_modules/tinyexec`
-- Homepage: https://github.com/tinylibs/tinyexec#readme
-
-#### LICENSE
-
-```text
-MIT License
-
-Copyright (c) 2024 Tinylibs
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### tinyexec@1.3.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/tinyexec@1.3.0/node_modules/tinyexec`
-- Homepage: https://github.com/tinylibs/tinyexec#readme
-
-#### LICENSE
-
-```text
-MIT License
-
-Copyright (c) 2024 Tinylibs
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -46911,10 +46368,10 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### unbash@4.0.2
+### unbash@6.0.5
 
 - License: ISC
-- Package path: `node_modules/.pnpm/unbash@4.0.2/node_modules/unbash`
+- Package path: `node_modules/.pnpm/unbash@6.0.5/node_modules/unbash`
 - Homepage: https://github.com/webpro-nl/unbash#readme
 
 #### LICENSE
@@ -46937,10 +46394,10 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### undici-types@8.3.0
+### undici-types@8.9.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/undici-types@8.3.0/node_modules/undici-types`
+- Package path: `node_modules/.pnpm/undici-types@8.9.0/node_modules/undici-types`
 - Homepage: https://undici.nodejs.org
 
 #### LICENSE
@@ -46969,10 +46426,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### undici@7.29.0
+### undici@7.30.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/undici@7.29.0/node_modules/undici`
+- Package path: `node_modules/.pnpm/undici@7.30.2/node_modules/undici`
 - Homepage: https://undici.nodejs.org
 
 #### LICENSE
@@ -47036,7 +46493,7 @@ THE SOFTWARE.
 ### unimport@6.5.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/unimport@6.5.0_esbuild@0.28.2_oxc-parser@0.137.0_rolldown@1.3.4_vite@8.4.0_@types+node@_d2ca93fc0b61addda2292a48c0028506/node_modules/unimport`
+- Package path: `node_modules/.pnpm/unimport@6.5.0_esbuild@0.28.2_oxc-parser@0.160.0_rolldown@1.3.4_vite@8.4.0_@types+node@_ca45a75143b612e91b7b17467f7c3894/node_modules/unimport`
 - Homepage: https://github.com/unjs/unimport#readme
 
 #### LICENSE
@@ -47353,7 +46810,7 @@ THE SOFTWARE.
 ### unplugin@3.7.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/unplugin@3.7.0_esbuild@0.28.2_rolldown@1.3.4_vite@8.4.0_@types+node@26.0.1_esbuild@0.28_5f3503d9a3491b4ed60a1ce357b3cf55/node_modules/unplugin`
+- Package path: `node_modules/.pnpm/unplugin@3.7.0_esbuild@0.28.2_rolldown@1.3.4_vite@8.4.0_@types+node@26.6.11_esbuild@0.2_9876b8afa39f77eec7f0f61e25499e52/node_modules/unplugin`
 - Homepage: https://unplugin.unjs.io
 
 #### LICENSE
@@ -47407,7 +46864,7 @@ The views and conclusions contained in the software and documentation are those 
 ### use-callback-ref@1.3.3
 
 - License: MIT
-- Package path: `node_modules/.pnpm/use-callback-ref@1.3.3_@types+react@19.2.17_react@19.2.7/node_modules/use-callback-ref`
+- Package path: `node_modules/.pnpm/use-callback-ref@1.3.3_@types+react@19.3.3_react@19.3.1/node_modules/use-callback-ref`
 - Homepage: https://github.com/theKashey/use-callback-ref#readme
 
 #### LICENSE
@@ -47439,7 +46896,7 @@ SOFTWARE.
 ### use-sidecar@1.1.3
 
 - License: MIT
-- Package path: `node_modules/.pnpm/use-sidecar@1.1.3_@types+react@19.2.17_react@19.2.7/node_modules/use-sidecar`
+- Package path: `node_modules/.pnpm/use-sidecar@1.1.3_@types+react@19.3.3_react@19.3.1/node_modules/use-sidecar`
 - Homepage: https://github.com/theKashey/use-sidecar
 
 #### LICENSE
@@ -47466,39 +46923,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-```
-
-### vfile-location@5.0.3
-
-- License: MIT
-- Package path: `node_modules/.pnpm/vfile-location@5.0.3/node_modules/vfile-location`
-- Homepage: https://github.com/vfile/vfile-location#readme
-
-#### license
-
-```text
-(The MIT License)
-
-Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### vfile-message@4.0.3
@@ -47569,7 +46993,7 @@ THE SOFTWARE.
 ### vite@8.4.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/vite@8.4.0_@types+node@26.0.1_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.13_yaml@2.9.0/node_modules/vite`
+- Package path: `node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.13_yaml@2.9.1/node_modules/vite`
 - Homepage: https://vite.dev
 
 #### LICENSE.md
@@ -49691,7 +49115,7 @@ Repository: https://github.com/sveltejs/zimmerframe
 ### vitefu@1.1.3
 
 - License: MIT
-- Package path: `node_modules/.pnpm/vitefu@1.1.3_vite@8.4.0_@types+node@26.0.1_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.13_yaml@2.9.0_/node_modules/vitefu`
+- Package path: `node_modules/.pnpm/vitefu@1.1.3_vite@8.4.0_@types+node@26.6.11_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.13_yaml@2.9.1_/node_modules/vitefu`
 - Homepage: https://github.com/svitejs/vitefu#readme
 
 #### LICENSE
@@ -49720,10 +49144,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### vitest@4.1.9
+### vitest@4.1.12
 
 - License: MIT
-- Package path: `node_modules/.pnpm/vitest@4.1.9_@types+node@26.0.1_jsdom@29.1.1_vite@8.4.0_@types+node@26.0.1_esbuild@0.28_5a7dbce78d37585c523ec4ed285e5a31/node_modules/vitest`
+- Package path: `node_modules/.pnpm/vitest@4.1.12_@types+node@26.6.11_jsdom@29.1.1_vite@8.4.0_@types+node@26.6.11_esbuild@0_6738a79159bfa61a466c812dfd2ea41c/node_modules/vitest`
 - Homepage: https://vitest.dev
 
 #### LICENSE.md
@@ -51064,10 +50488,10 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### wxt@0.21.4
+### wxt@0.21.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/wxt@0.21.4_esbuild@0.28.2_eslint@9.39.4_jiti@2.7.0__oxc-parser@0.137.0_rolldown@1.3.4_t_7602f8a5634d28242daeff3ee5d85081/node_modules/wxt`
+- Package path: `node_modules/.pnpm/wxt@0.21.5_esbuild@0.28.2_eslint@9.39.4_jiti@2.7.0__oxc-parser@0.160.0_rolldown@1.3.4_t_22b013da5af49f57fad5c640758c1ff8/node_modules/wxt`
 - Homepage: https://wxt.dev
 
 _No LICENSE/NOTICE file found in the installed package; see package metadata above._
@@ -51312,10 +50736,10 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### yaml@2.9.0
+### yaml@2.9.1
 
 - License: ISC
-- Package path: `node_modules/.pnpm/yaml@2.9.0/node_modules/yaml`
+- Package path: `node_modules/.pnpm/yaml@2.9.1/node_modules/yaml`
 - Homepage: https://eemeli.org/yaml/
 
 #### LICENSE
@@ -51413,26 +50837,34 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### yuku-analyzer@0.8.7
+### yuku-analyzer@0.19.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/yuku-analyzer@0.8.7/node_modules/yuku-analyzer`
+- Package path: `node_modules/.pnpm/yuku-analyzer@0.19.0/node_modules/yuku-analyzer`
 - Homepage: https://github.com/yuku-toolchain/yuku#readme
 
 _No LICENSE/NOTICE file found in the installed package; see package metadata above._
 
-### yuku-ast@0.8.7
+### yuku-ast@0.19.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/yuku-ast@0.8.7/node_modules/yuku-ast`
+- Package path: `node_modules/.pnpm/yuku-ast@0.19.0/node_modules/yuku-ast`
 - Homepage: https://github.com/yuku-toolchain/yuku#readme
 
 _No LICENSE/NOTICE file found in the installed package; see package metadata above._
 
-### zbsearch@4.0.0
+### yuku-core@0.19.0
+
+- License: MIT
+- Package path: `node_modules/.pnpm/yuku-core@0.19.0/node_modules/yuku-core`
+- Homepage: https://github.com/yuku-toolchain/yuku#readme
+
+_No LICENSE/NOTICE file found in the installed package; see package metadata above._
+
+### zbsearch@4.0.4
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/zbsearch@4.0.0/node_modules/zbsearch`
+- Package path: `node_modules/.pnpm/zbsearch@4.0.4/node_modules/zbsearch`
 - Homepage: https://github.com/micheleriva/zbsearch#readme
 
 #### LICENSE.md

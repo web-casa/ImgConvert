@@ -64,17 +64,17 @@
     "@imgconvert/environmental-impact": "workspace:*"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.13.0",
-    "@playwright/test": "1.61.1",
-    "@types/node": "26.0.1",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.11",
     "@wxt-dev/module-svelte": "2.0.5",
     "eslint": "9.39.4",
-    "prettier": "3.9.4",
-    "svelte": "5.56.4",
-    "svelte-check": "4.7.1",
+    "prettier": "3.10.1",
+    "svelte": "5.59.2",
+    "svelte-check": "4.7.9",
     "typescript": "6.0.3",
-    "vite": "8.1.0",
-    "vitest": "4.1.9",
-    "wxt": "0.21.4"
+    "vite": "8.4.0",
+    "vitest": "4.1.12",
+    "wxt": "0.21.5"
   }
 }
