@@ -27,9 +27,6 @@ env:
   CARGO_TARGET_DIR: C:\imgconvert-target
   CC: clang-cl
   CXX: clang-cl
-  # Match Rust's `+crt-static` inside Meson (`libdav1d-sys`), which otherwise
-  # defaults `b_vscrt=from_buildtype` to `/MD` and injects VCRUNTIME140.dll.
-  CFLAGS: /MT
   CMAKE_GENERATOR: Ninja
 
 jobs:
@@ -299,6 +296,35 @@ jobs:
           Set-Item -Path Env:CC -Value $cc
           Set-Item -Path Env:CXX -Value $cxx
           Set-Item -Path Env:CMAKE_GENERATOR -Value "Ninja"
+          $realMeson = (Get-Command meson.exe -ErrorAction Stop).Source
+          $mesonShimDir = Join-Path $env:RUNNER_TEMP "imgconvert-meson-mt-shim"
+          New-Item -ItemType Directory -Force -Path $mesonShimDir | Out-Null
+          $mesonShimRs = Join-Path $mesonShimDir "meson.rs"
+          $mesonShimExe = Join-Path $mesonShimDir "meson.exe"
+          $escapedMeson = $realMeson.Replace("\", "\\").Replace('"', '\"')
+          @(
+            'use std::env;'
+            'use std::ffi::OsString;'
+            'use std::process::{Command, exit};'
+            'fn main() {'
+            ('    let real = env::var_os("IMGCONVERT_REAL_MESON").unwrap_or_else(|| OsString::from("{0}"));' -f $escapedMeson)
+            '    let mut args: Vec<OsString> = env::args_os().skip(1).collect();'
+            '    let is_setup = args.first().and_then(|s| s.to_str()) == Some("setup");'
+            '    let has_vscrt = args.iter().any(|a| a.to_string_lossy().contains("b_vscrt"));'
+            '    if is_setup && !has_vscrt {'
+            '        args.insert(1, OsString::from("-Db_vscrt=mt"));'
+            '    }'
+            '    let status = Command::new(&real).args(&args).status().expect("spawn real meson");'
+            '    exit(status.code().unwrap_or(1));'
+            '}'
+          ) | Set-Content -Path $mesonShimRs -Encoding ascii
+          rustc +1.100.1 -O $mesonShimRs -o $mesonShimExe
+          if ($LASTEXITCODE -ne 0) { throw "Failed to compile meson static-CRT shim" }
+          $env:Path = "$mesonShimDir;$env:Path"
+          Add-Content -Path $env:GITHUB_ENV -Value "IMGCONVERT_REAL_MESON=$realMeson"
+          Add-Content -Path $env:GITHUB_ENV -Value "Path=$env:Path"
+          Add-Content -Path $env:GITHUB_PATH -Value $mesonShimDir
+          Write-Host "Meson static-CRT shim: $( (Get-Command meson.exe).Source ) -> $realMeson (v$(meson --version))"
           Write-Host "Native codec compiler: CC=$cc CXX=$cxx CMAKE_GENERATOR=Ninja"
 
       - name: Install pinned cargo-packager

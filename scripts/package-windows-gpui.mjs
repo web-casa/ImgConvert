@@ -131,6 +131,18 @@ function verifyCargoPackagerVersion() {
   };
 }
 
+function findExecutableOnPath(name) {
+  const pathValue = String(process.env.Path ?? process.env.PATH ?? "");
+  for (const dir of pathValue.split(path.delimiter)) {
+    if (!dir) continue;
+    const candidate = path.join(dir, name);
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 function buildGpuiBinary(profile, arch) {
   const args = [
     "+1.100.1",
@@ -144,19 +156,18 @@ function buildGpuiBinary(profile, arch) {
   if (profile === "release") {
     args.push("--release");
   }
-  const existingCflags = String(process.env.CFLAGS ?? "").trim();
-  const cflags = /(?:^|\s)[/-]MT\b/u.test(existingCflags)
-    ? existingCflags
-    : existingCflags
-      ? `${existingCflags} /MT`
-      : "/MT";
-  const env = { CFLAGS: cflags };
+  const env = {};
   const targetEnvSuffix = arch.rustTarget.replaceAll("-", "_");
   const toolchainEnvKey = `CMAKE_TOOLCHAIN_FILE_${targetEnvSuffix}`;
-  let tempToolchainDir = null;
+  let tempDir = null;
+  const ensureTempDir = () => {
+    if (!tempDir) {
+      tempDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-win-static-crt-"));
+    }
+    return tempDir;
+  };
   if (!process.env[toolchainEnvKey] && !process.env.CMAKE_TOOLCHAIN_FILE) {
-    tempToolchainDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-cmake-crt-"));
-    const toolchainPath = path.join(tempToolchainDir, "static-crt.cmake");
+    const toolchainPath = path.join(ensureTempDir(), "static-crt.cmake");
     const targetCc = process.env[`CC_${targetEnvSuffix}`]?.trim();
     const targetCxx = process.env[`CXX_${targetEnvSuffix}`]?.trim();
     const lines = [];
@@ -174,11 +185,51 @@ function buildGpuiBinary(profile, arch) {
     writeFileSync(toolchainPath, lines.join("\n"), "utf8");
     env[toolchainEnvKey] = toolchainPath.replaceAll("\\", "/");
   }
+  if (!process.env.IMGCONVERT_REAL_MESON) {
+    const realMeson = findExecutableOnPath("meson.exe");
+    if (realMeson) {
+      const shimDir = path.join(ensureTempDir(), "meson-shim");
+      mkdirSync(shimDir, { recursive: true });
+      const shimSrc = path.join(shimDir, "meson.rs");
+      const shimExe = path.join(shimDir, "meson.exe");
+      const escapedMeson = realMeson.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+      writeFileSync(
+        shimSrc,
+        [
+          "use std::env;",
+          "use std::ffi::OsString;",
+          "use std::process::{Command, exit};",
+          "fn main() {",
+          `    let real = env::var_os("IMGCONVERT_REAL_MESON").unwrap_or_else(|| OsString::from("${escapedMeson}"));`,
+          "    let mut args: Vec<OsString> = env::args_os().skip(1).collect();",
+          '    let is_setup = args.first().and_then(|s| s.to_str()) == Some("setup");',
+          '    let has_vscrt = args.iter().any(|a| a.to_string_lossy().contains("b_vscrt"));',
+          "    if is_setup && !has_vscrt {",
+          '        args.insert(1, OsString::from("-Db_vscrt=mt"));',
+          "    }",
+          '    let status = Command::new(&real).args(&args).status().expect("spawn real meson");',
+          "    exit(status.code().unwrap_or(1));",
+          "}",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      runCommand(
+        "rustc",
+        ["+1.100.1", "-O", shimSrc, "-o", shimExe],
+        "compile Meson -Db_vscrt=mt shim",
+      );
+      env.IMGCONVERT_REAL_MESON = realMeson;
+      const pathKey =
+        Object.keys(process.env).find((key) => key.toLowerCase() === "path") ?? "PATH";
+      env[pathKey] = `${shimDir}${path.delimiter}${process.env[pathKey] ?? ""}`;
+    }
+  }
   try {
     runCommand("cargo", args, `build GPUI Windows binary (${profile})`, { env });
   } finally {
-    if (tempToolchainDir) {
-      rmSync(tempToolchainDir, { recursive: true, force: true });
+    if (tempDir) {
+      rmSync(tempDir, { recursive: true, force: true });
     }
   }
 }
