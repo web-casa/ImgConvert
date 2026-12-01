@@ -71,7 +71,7 @@ class PrepareTests(unittest.TestCase):
     def test_rejects_bad_archive_before_creating_output(self):
         cache = self.directory / "cache"
         cache.mkdir()
-        (cache / "gpui-pre-0.3.8.crate").write_bytes(b"corrupt archive")
+        (cache / "gpui-pre-0.3.15.crate").write_bytes(b"corrupt archive")
         output = self.directory / "candidate"
         with self.assertRaisesRegex(ValueError, "archive checksum mismatch"):
             prepare.prepare(cache, output)

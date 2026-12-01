@@ -16,24 +16,40 @@ const run = (args) =>
 if (run(["about", "--version"]).trim() !== "cargo-about 0.9.3") {
   throw new Error("GPUI license generation requires cargo-about 0.9.3");
 }
-// Fetch every locked target package first. Generation itself uses only packaged
-// source files and checked-in supplements, without remote license heuristics.
-const tree = run([
-  "tree",
-  "--manifest-path",
-  "apps/gpui/Cargo.toml",
-  "--workspace",
-  "--all-features",
-  "--locked",
-  "--target",
-  "all",
-  "--edges",
-  "normal,build,dev",
-  "--prefix",
-  "none",
-  "--format",
-  "{p}",
-]);
+// Evaluate every shipped desktop target instead of `--target all`, which blindly
+// prints unsatisfiable `[target."cfg(any())".dependencies]` lock-pinning edges
+// (such as `jiff` -> `jiff-static`) that `cargo-about` properly excludes.
+const desktopTargets = [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-apple-darwin",
+  "aarch64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+];
+const treeRecords = new Set();
+for (const target of desktopTargets) {
+  const output = run([
+    "tree",
+    "--manifest-path",
+    "apps/gpui/Cargo.toml",
+    "--workspace",
+    "--all-features",
+    "--locked",
+    "--target",
+    target,
+    "--edges",
+    "normal,build,dev",
+    "--prefix",
+    "none",
+    "--format",
+    "{p}",
+  ]);
+  for (const line of output.trim().split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed) treeRecords.add(trimmed);
+  }
+}
 const about = JSON.parse(
   run([
     "about",
@@ -51,16 +67,14 @@ const about = JSON.parse(
     "json",
   ]),
 );
-// Cargo tree evaluates active dependency features. Raw metadata also contains
-// optional edges activated only by transitive packages' unused dev dependencies.
+// Cargo tree evaluates active dependency features on each shipped desktop target.
+// Raw metadata also contains optional edges activated only by transitive packages'
+// unused dev dependencies.
 const covered = new Set(about.crates.map(({ package: pkg }) => `${pkg.name}@${pkg.version}`));
 if (covered.size !== about.crates.length)
   throw new Error("Ambiguous package sources: review name/version coverage keys");
-for (const line of tree
-  .trim()
-  .split("\n")
-  .filter((record) => record.trim())) {
-  const match = /^(\S+) v([^ ]+)/.exec(line.trim());
+for (const line of treeRecords) {
+  const match = /^(\S+) v([^ ]+)/.exec(line);
   if (!match) throw new Error(`Unexpected cargo tree record: ${line}`);
   const id = `${match[1]}@${match[2]}`;
   if (!covered.has(id)) throw new Error(`Missing GPUI attribution: ${id}`);

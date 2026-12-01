@@ -671,3 +671,16 @@ G2 的性能对比使用 `GPUI_BASELINE.md` §6.0/§6.1 的虚拟机 Tauri 参�
 - 六平台探针与私有 API 扫描沿用阶段 2 记录。
 - **结论：G2 关闭**（依据用户 2026-10-24 批准的虚拟机例外；上列未验证局限照实保留）。
 
+---
+
+## 2026-12-01：`gpui-kit 0.12.0` / `gpui-pre-macos 0.3.15` 升级后待阶段 5 复验清单（macOS 原生回归追踪）
+
+`gpui-kit` 由 `0.7.1` 升级至 `0.12.0`（`gpui-pre` / `gpui-pre-macos` 由 `0.3.8` 升级至 `0.3.15`，且 `gpui-pre-macos` 底层迁移至 `objc2`）后，Windows/Linux 与 CI 无头回归已在阶段 2 验证；**在进入公开 GitHub Release（阶段 5）前，必须在真实 macOS 环境完成以下 5 项原生复验并补录实际证据**：
+
+- [ ] **macOS 简体拼音 IME 候选框与焦点切换（`#3605`，`objc2` 移植验证）**：组合拼音时通过鼠标/快捷键/AXPress 切换至“隐私”或“关于”弹窗，确认旧候选框立即消失、无残留组合文本且不会抢占其他窗口焦点。
+- [ ] **VoiceOver 播报与无障碍树（上游 `LiveRegion` / `A11yDisabledExt` / `Dialog::title` / `#3658`）**：核验批次里程碑播报（Polite/Assertive）、按钮及 Switch/Select/Slider/Input 禁用态、全部对话框名称朗读、以及滚出视口后的 AXPress 自动滚动触发。
+- [ ] **反向 Tab 焦点循环（`#3612`，`Vec` 懒排序 `TabStopMap` 移植验证）**：验证“关于与开源许可”弹窗及主界面 `Shift+Tab` 反向导航不卡死或重复回落同一控件。
+- [ ] **退出拦截与会话终止（`applicationShouldTerminate:`，`objc2` 移植验证）**：空闲时 ⌘Q / 关窗 / Dock 退出直接退出；批次运行中三者均弹出确认框，Esc 继续转换，“停止并退出”等待原子写完成后退出。
+- [ ] **系统“服务”子菜单（`setServicesMenu:`，`objc2` 移植验证）**：确认应用菜单栏“服务”子菜单正常列出 macOS 系统服务项。
+- [ ] **macOS 发布渠道完整性（`AGENTS.md` 红线）**：完成 `x64`/`arm64` 已签名公证 staple 的 DMG 及 MAS PKG 独立验签与运行冒烟。
+

@@ -515,12 +515,12 @@ function checkGpuiShellLayering() {
   const workspaceToml = readText(workspaceManifest);
   requireText(
     workspaceToml,
-    'gpui-kit = "=0.7.1"',
+    'gpui-kit = "=0.12.0"',
     "apps/gpui must pin gpui-kit to the exact release line chosen in the migration plan",
   );
   requireText(
     workspaceToml,
-    'exclude = ["vendor/gpui-pre", "vendor/gpui-pre-macos", "vendor/gpui-base"]',
+    'exclude = ["vendor/gpui-pre", "vendor/gpui-pre-macos"]',
     "apps/gpui must exclude all vendored source override crates from workspace members",
   );
   const forbiddenUiCrates = [

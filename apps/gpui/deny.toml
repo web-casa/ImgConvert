@@ -1,5 +1,5 @@
 # cargo-deny 配置 —— apps/gpui 桌面壳 workspace
-# 与根 deny.toml 共享同样的宽松许可红线,但把 GPUI 0.3.8 / gpui-kit 0.7.1 传递的
+# 与根 deny.toml 共享同样的宽松许可红线,但把 GPUI 0.3.15 / gpui-kit 0.12.0 传递的
 # unmaintained-only 公告局部隔离在本 workspace 内,不污染核心库与 tools。
 
 [licenses]
@@ -29,9 +29,9 @@ allow = [
 [advisories]
 # 仅限 apps/gpui workspace 局部豁免(须与 scripts/audit-rust-advisories.mjs 同步):
 # - paste: 上游 libavif/rav1e/GPUI 宏链 unmaintained-only。
-# - instant / rustls-pemfile / rustybuzz / ttf-parser / chrono: gpui-pre 0.3.8
-#   (gpui-kit 0.7.1) 传递依赖的 unmaintained-only 公告,随 Batch 5A gpui-kit 升级复查
-#   并在上游 gpui-pre 移除 chrono 后删除 RUSTSEC-2026-0543。
+# - instant / rustls-pemfile / rustybuzz / ttf-parser / chrono: gpui-pre 0.3.15
+#   (gpui-kit 0.12.0) 传递依赖的 unmaintained-only 公告,gpui-pre 0.3.15 仍直接依赖
+#   chrono 0.4.45,待上游移除 chrono 后删除 RUSTSEC-2026-0543。
 # - zbus_names / zvariant / zvariant_derive: Linux D-Bus/ashpd 门户栈 unmaintained-only。
 ignore = [
   "RUSTSEC-2024-0436",

@@ -12,6 +12,7 @@
 //! provider's resolved path when the helper is usable, else the path as
 //! typed, so the diagnostic stays visible after a restart.
 
+use gpui_kit::component::Disableable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::spinner::Spinner;
@@ -28,7 +29,6 @@ use imgconvert_backend::external_codecs::{
     ManifestDiagnostic, ManifestSearchDirDiagnostic, SelectedHelperDiagnostic,
     SystemCodecDiagnostic, SystemHelperDiagnostic,
 };
-use imgconvert_gpui_shared::a11y::{DisabledForAll as _, dialog_title};
 use imgconvert_gpui_shared::file_prompt::{self, PromptKind};
 use imgconvert_gpui_shared::i18n::{tr, tr_with};
 use imgconvert_gpui_shared::tasks;
@@ -520,7 +520,7 @@ impl PluginDiagnostics {
                             .outline()
                             .small()
                             .label(tr("diagnostics.choose"))
-                            .disabled_for_all(self.helper_busy || !heic.external_codecs_enabled)
+                            .disabled(self.helper_busy || !heic.external_codecs_enabled)
                             .loading(self.helper_busy)
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.choose_helper(window, cx)),
@@ -531,7 +531,7 @@ impl PluginDiagnostics {
                             .ghost()
                             .small()
                             .label(tr("diagnostics.clear"))
-                            .disabled_for_all(self.helper_busy || !selected.configured)
+                            .disabled(self.helper_busy || !selected.configured)
                             .on_click(cx.listener(|this, _, _, cx| this.set_helper_path(None, cx))),
                     ),
             )
@@ -784,7 +784,7 @@ pub fn open_plugin_diagnostics(window: &mut Window, cx: &mut App) -> Entity<Plug
             // The footer's own close button is the one way out besides
             // Escape: Kit's corner button is named "Close" in every language.
             .close_button(false)
-            .title(dialog_title(tr("diagnostics.title")))
+            .title(tr("diagnostics.title"))
             .w(px(760.))
             .content(move |content, _, _| content.child(content_entity.clone()))
             .footer(
@@ -795,7 +795,7 @@ pub fn open_plugin_diagnostics(window: &mut Window, cx: &mut App) -> Entity<Plug
                         Button::new("diagnostics-refresh")
                             .outline()
                             .label(tr("diagnostics.refresh"))
-                            .disabled_for_all(loading)
+                            .disabled(loading)
                             .on_click(move |_, _, cx| {
                                 refresh_entity.update(cx, PluginDiagnostics::refresh);
                             }),

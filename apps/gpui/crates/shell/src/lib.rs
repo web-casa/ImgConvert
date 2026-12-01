@@ -14,7 +14,11 @@ pub mod vulkan_preflight;
 pub mod window_state;
 pub mod workspace;
 
-use gpui_kit::{App, KeyBinding, Menu, MenuItem, Window, actions};
+use std::rc::Rc;
+
+use gpui_kit::{
+    Action, App, KeyBinding, KeyBindingContextPredicate, Menu, MenuItem, Window, actions,
+};
 use imgconvert_gpui_shared::i18n::{self, Locale, tr};
 use imgconvert_gpui_shared::{AppModels, services, settings_model, theme};
 
@@ -62,14 +66,14 @@ pub fn init_blocked_app(cx: &mut App) {
 
     #[cfg(target_os = "macos")]
     let bindings = vec![
-        KeyBinding::new("secondary-q", Quit, None),
-        KeyBinding::new("secondary-h", HideApp, None),
-        KeyBinding::new("alt-secondary-h", HideOtherApps, None),
-        KeyBinding::new("secondary-m", Minimize, None),
-        KeyBinding::new("secondary-w", CloseWindow, None),
+        bind_key("secondary-q", Quit, None, cx),
+        bind_key("secondary-h", HideApp, None, cx),
+        bind_key("alt-secondary-h", HideOtherApps, None, cx),
+        bind_key("secondary-m", Minimize, None, cx),
+        bind_key("secondary-w", CloseWindow, None, cx),
     ];
     #[cfg(not(target_os = "macos"))]
-    let bindings = vec![KeyBinding::new("secondary-q", Quit, None)];
+    let bindings = vec![bind_key("secondary-q", Quit, None, cx)];
     cx.bind_keys(bindings);
     cx.set_menus(vec![Menu {
         name: tr("app.title"),
@@ -134,22 +138,23 @@ pub fn init_app(cx: &mut App) {
 
     // Bind before building the menus so shortcuts show next to their items.
     let mut bindings = vec![
-        KeyBinding::new("secondary-q", Quit, None),
-        KeyBinding::new("secondary-o", OpenFiles, None),
-        KeyBinding::new("secondary-,", OpenSettings, None),
-        KeyBinding::new(
+        bind_key("secondary-q", Quit, None, cx),
+        bind_key("secondary-o", OpenFiles, None, cx),
+        bind_key("secondary-,", OpenSettings, None, cx),
+        bind_key(
             "secondary-v",
             gpui_kit::component::input::Paste,
             Some("Workspace"),
+            cx,
         ),
     ];
     #[cfg(target_os = "macos")]
     bindings.extend([
-        KeyBinding::new("secondary-h", HideApp, None),
-        KeyBinding::new("alt-secondary-h", HideOtherApps, None),
-        KeyBinding::new("secondary-m", Minimize, None),
-        KeyBinding::new("ctrl-secondary-f", ToggleFullScreen, None),
-        KeyBinding::new("secondary-w", CloseWindow, None),
+        bind_key("secondary-h", HideApp, None, cx),
+        bind_key("alt-secondary-h", HideOtherApps, None, cx),
+        bind_key("secondary-m", Minimize, None, cx),
+        bind_key("ctrl-secondary-f", ToggleFullScreen, None, cx),
+        bind_key("secondary-w", CloseWindow, None, cx),
     ]);
     #[cfg(not(target_os = "macos"))]
     bindings.push(KeyBinding::new("f11", ToggleFullScreen, None));
@@ -173,6 +178,24 @@ pub fn set_language(next: Locale, cx: &mut App) {
     });
     install_menus(cx);
     cx.refresh_windows();
+}
+
+/// Builds a keybinding that resolves `secondary-` against the active platform
+/// (`cmd` on macOS, `ctrl` elsewhere) via GPUI 0.3.15+'s `KeyBinding::load`.
+fn bind_key<A: Action>(
+    keystrokes: &'static str,
+    action: A,
+    context: Option<&'static str>,
+    cx: &App,
+) -> KeyBinding {
+    let predicate = context.map(|expr| {
+        Rc::new(
+            KeyBindingContextPredicate::parse(expr)
+                .expect("static keybinding context predicate must parse"),
+        )
+    });
+    KeyBinding::load(keystrokes, Box::new(action), predicate, false, None, cx)
+        .expect("static keybinding must parse")
 }
 
 /// Runs `f` in the active window once the current update has finished: an

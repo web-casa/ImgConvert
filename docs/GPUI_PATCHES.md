@@ -1,16 +1,22 @@
 # GPUI 补丁登记
 
-当前 GPUI workspace 已用 `[patch.crates-io]` 接入 `gpui-pre` / `gpui-pre-macos` 0.3.8 的 IME 焦点修复、共享焦点 Tab 排序修复、辅助功能“按下”与滚动入视修复，以及 `gpui-base` 0.7.1 的对话框角色修复。Kit 五包仍为 0.7.1，所有依赖版本不变，锁文件仅移除这三项 registry 来源/checksum。正常 `cargo build --locked` 直接使用接入后的源码。
+当前 GPUI workspace 已升级至 `gpui-kit = "=0.12.0"` / `gpui-pre` / `gpui-pre-macos 0.3.15`，仅通过 `[patch.crates-io]` 保留 `gpui-pre` 与 `gpui-pre-macos` 两个源码覆盖（共 120 个文件，不再 vendor `gpui-base`），承载上游尚未合入的 5 项修复：macOS IME 焦点清理（`#3605`）、共享焦点 Tab 排序去重（`#3612`）、辅助功能“按下”与滚动入视（`#3658`）、macOS `applicationShouldTerminate:` 与 `setServicesMenu:`。锁文件仅移除这两包的 registry 来源/checksum；正常 `cargo build --locked` 直接使用接入后的源码。
+
+> **随 `gpui-kit 0.12.0` 已退役的 4 项旧补丁**：
+> - `apps/gpui/vendor/gpui-base`（`focus_trap.rs` 转发 `a11y_*`，上游 `#3443` 已合入 `gpui-base 0.12.0`）；
+> - `aria_live`（`#3659`，已迁移至上游 `gpui_kit::component::live_region::LiveRegion`）；
+> - `aria_disabled` 与 `DisabledForAll`（`#3660`，上游 `gpui-base 0.12.0` `A11yDisabledExt` 已内置覆盖 `Button`、`Switch`、`Select`、`Slider`、`Input` 等全部组件，连带消除了原先 9 处组件遗留）；
+> - `name_dialogs_after_headings` 与 `dialog_title`（`#3595`，上游 `gpui-component 0.12.0` `Dialog::title` / `AlertDialog::title` 传入纯文本即自动设置辅助功能名称）。
 
 迁移方案 §3.1 要求阻塞 bug 先向上游提交最小复现；正式本地补丁须记录目的、来源、验证与退出条件，不 vendor 整个框架。最小复现已获用户明确授权，并于 2026-10-19 提交 [longbridge/gpui-kit#3605](https://github.com/longbridge/gpui-kit/issues/3605)，内容见 [GPUI_IME_REPRO.md](GPUI_IME_REPRO.md)，没有公开账号路径或原始媒体；不把实验构件当作产品修复。
 
 ## 已接入：macOS owner 焦点、原生会话清理与共享 Tab 排序
 
-差分与可重复准备工具见 [`patches/gpui-ime-focus`](../patches/gpui-ime-focus/README.md)，正式来源目录为 `apps/gpui/vendor/gpui-pre`、`gpui-pre-macos` 与 `gpui-base`（后者见下文“对话框的角色与名称”）；只保留这三个必须修改的 crate 的运行源码、Windows 构建资源、完整 Apache 许可及原始 manifest/README，共 319 个文件。移除上游示例/测试 target 和媒体，清单设为不可发布，三包不成为 workspace 成员；Kit 其余各包、组件库和其他平台实现继续来自 registry。来源为接入前锁定的 Apache-2.0 `gpui-pre` / `gpui-pre-macos` 0.3.8 与 `gpui-base` 0.7.1 原始 crates.io 归档；三包完整 SHA256、补丁及修改后文件校验值保存在候选 manifest。准备工具拒绝旧输出、错误包/锁版本、路径穿越/链接，仅在本检出 `apps/gpui/target/tmp` 新目录生成本地源码与 opt-in config，不下载、不执行 Cargo、不改 registry、产品清单或锁。含 emoji 的路径由真实 Cargo TOML 解析回归覆盖。
+差分与可重复准备工具见 [`patches/gpui-ime-focus`](../patches/gpui-ime-focus/README.md)，正式来源目录为 `apps/gpui/vendor/gpui-pre` 与 `gpui-pre-macos`（`gpui-base` 已随 `0.12.0` 删除）；只保留这两个必须修改的 crate 的运行源码、Windows 构建资源、完整 Apache 许可及原始 manifest/README，共 120 个文件。移除上游示例/测试 target 和媒体，清单设为不可发布，两包不成为 workspace 成员；Kit 其余各包（含 `gpui-base 0.12.0`）、组件库和其他平台实现继续来自 registry。来源为接入前锁定的 Apache-2.0 `gpui-pre` / `gpui-pre-macos` `0.3.15` 原始 crates.io 归档（`gpui-pre-macos` 补丁已同步适配上游 `objc2` 迁移，`TabStopMap::insert` 已适配上游 `Vec` 懒排序重构）；两包完整 SHA256、补丁及修改后文件校验值保存在候选 manifest。准备工具拒绝旧输出、错误包/锁版本、路径穿越/链接，仅在本检出 `apps/gpui/target/tmp` 新目录生成本地源码与 opt-in config，不下载、不执行 Cargo、不改 registry、产品清单或锁。含 emoji 的路径由真实 Cargo TOML 解析回归覆盖。
 
 候选在注册时保留 FocusId 与 entity client identity，绘制后依据最终焦点选中真实处理器，覆盖输入→输入/只读区域/无输入、绘制中焦点转移和控件移除。先对旧 owner 清 marked range / 提交 undo transaction，再同步调用该窗口 view 的 `inputContext.discardMarkedText`；当前版本还在该 context 仍属本窗口时停用/重新激活会话，保留 view/context 到回调结束，检查关闭状态、key window / first responder 及其他活动 context，防止抢走别的窗口输入。期间平台 handler 为空且不持 native mutex；全局 context 只用于身份保护，不作取消目标，也不安排延迟清理任务。绘制后的清理在退出绘制阶段后补帧；首次晚到焦点只对缺失目标尝试一次恢复，永久缺失不持续重绘。同帧 A→B→A 未安装过 B 时保留 A 组合。无 entity identity 的 custom handler 退回 FocusId；复用同一 FocusId 的自定义 client 需明确提供不同稳定身份。
 
-验证使用独立 Kit 工程承载显式 macOS 控件与调度回归；工程以产品锁为种子，解析后逐个核对包名/版本/来源，并检查 assets/macros 同样锁在 0.7.1。框架只在既有 test-support context 增加不触发绘制的 frame-wake / handler-exists 观察接口，不暴露底层测试窗口，不编译发布 crate 中缺少外部字体夹具/存在宏错误的无关 unit suite。产品源码和锁不必为无头回归临时变更。原生系统候选必须另验。早期 discard-only 版本的 13 项 macOS 无头回归通过，但真实 AXPress 激活隐私对话框仍有旧系统候选，不能宣称完成修复；加入上下文重置后的版本必须另记原生结果。首轮 owner 误记/消失遗漏、后续候选选择顺序/补帧阶段、首次无旧 handler 的恢复与 Unicode 配置问题都纳入 review 处置。各版实验结论不互相替代，最终结果见 G2 清单和 PR。
+验证使用独立 Kit 工程承载显式 macOS 控件与调度回归；工程以产品锁为种子，解析后逐个核对包名/版本/来源，并检查 assets/macros 同样锁在 0.12.0（GPUI 0.3.15）。框架只在既有 test-support context 增加不触发绘制的 frame-wake / handler-exists 观察接口，不暴露底层测试窗口，不编译发布 crate 中缺少外部字体夹具/存在宏错误的无关 unit suite。产品源码和锁不必为无头回归临时变更。原生系统候选必须另验。早期 discard-only 版本的 13 项 macOS 无头回归通过，但真实 AXPress 激活隐私对话框仍有旧系统候选，不能宣称完成修复；加入上下文重置后的版本必须另记原生结果。首轮 owner 误记/消失遗漏、后续候选选择顺序/补帧阶段、首次无旧 handler 的恢复与 Unicode 配置问题都纳入 review 处置。各版实验结论不互相替代，最终结果见 G2 清单和 PR。
 
 接入验证：`verify.py` 核对全部源码清单、修改过的源码文件（现为十二个）、实际 Cargo 来源、固定版本和 workspace 成员；重建 registry 锁条目必须得到接入前完整锁 hash，保证只换来源。独立归档审计逐字节复现全部保留文件，架构护栏与 GPUI CI 运行核验。`check.py --active` 的 13 项回归必须选中正式来源目录，原生验证使用不带额外 config 的正常 `--locked` 构建；结果记在 G2 清单。上游版本包含同等修复后，删除候选并在无补丁版本重跑相同回归与原生场景。当前 G2 未关闭。
 
@@ -42,7 +48,7 @@
 - 上游：经用户授权，于 2026-10-23 提交 [longbridge/gpui-kit#3658](https://github.com/longbridge/gpui-kit/issues/3658)，内容即复现文档，不含账号路径或原始媒体。
 - 退出条件：上游锁定版本包含等效修复后，删除这部分改动，在无补丁版本上重跑上述回归和原生按下场景。
 
-## 已接入：live region（`aria_live`）
+## 已退役（`gpui-kit 0.12.0` 上游吸收）：live region（`aria_live`）
 
 - 问题：批次开始和完成时，VoiceOver 不会主动播报，状态只能在用户把光标移到状态文字时读出，不满足 WCAG 4.1.3（状态消息）。AccessKit 的 macOS 适配层已经支持 live region：节点设了 `live` 后，值变化或 `live` 从关变开时会发出 `AnnouncementRequested`。缺的只是 GPUI 无法设置这个属性。
 - 修改：在同一 `gpui-pre` 源码里，`elements/div.rs` 新增 `aria_live(Live)`，`gpui.rs` 再导出 `accesskit::Live`。test-support 新增 `a11y_node_for_test`，可以读取最后一帧的节点属性。
@@ -60,7 +66,7 @@
 - 上游：经用户授权，于 2026-10-23 提交 [longbridge/gpui-kit#3659](https://github.com/longbridge/gpui-kit/issues/3659)。
 - 退出条件：上游 GPUI 提供等效接口后，删除这部分改动。
 
-## 已接入：禁用状态告知辅助技术（`aria_disabled`）
+## 已退役（`gpui-kit 0.12.0` 上游吸收）：禁用状态告知辅助技术（`aria_disabled`）
 
 - 问题：G2 最终复验时，空队列下“开始转换”画成禁用，但辅助功能报告 `enabled=true`，VoiceOver 读“开始转换 button”，没有“变暗”。Kit 的 `disabled` 只是不挂点击处理，GPUI 也没有设置 AccessKit `disabled` 的接口。gpui-base `button.rs` 的测试注释承认了这个上游缺口。
 - 修改：同一 `gpui-pre` 的 `elements/div.rs` 在 `InteractiveElement` 上新增 `aria_disabled(bool)`，写入 AccessKit 的 `disabled`。放在 `InteractiveElement` 而不是只放在 stateful 元素上，是因为 Kit 的 `Button` 只实现前者，它的 `interactivity()` 指向同一个带角色的元素。
@@ -69,7 +75,7 @@
 - 验证：UI 测试 `disabled_commands_are_disabled_for_assistive_technology`：空队列时开始节点是 disabled，不声明“按下”和“聚焦”；加入待转换文件后不再 disabled；批次运行时格式卡片（单选角色）是 disabled 且不可聚焦。去掉 `set_disabled` 时该测试失败。
 - 退出条件：上游 GPUI/Kit 提供等效接口后删除。
 
-## 已接入：对话框的角色与名称（`gpui-base` 焦点陷阱、`gpui-pre` 对话框命名）
+## 已退役（`gpui-kit 0.12.0` 上游吸收）：对话框的角色与名称（`gpui-base` 焦点陷阱、`gpui-pre` 对话框命名）
 
 - 问题：G3 收口复验时，用 VoiceOver 打开“关于与开源许可”，只听到“你当前在‘窗口’中”，不读对话框标题。原因有两层：Kit 0.7.1 的 `gpui-base` 用 `FocusTrapContainer` 包住模态宿主，但这个容器没有转发 `a11y_role` / `write_a11y_info` / `a11y_synthetic_children`，宿主的 `Role::Dialog` 被整个丢掉，所有对话框在辅助功能树里都只是一个无名分组；即使角色保留，Kit 的宿主也从不设置名称（标题只是一个元素，不是字符串）。
 - 修改：新接入第三个源码覆盖 `apps/gpui/vendor/gpui-base`（0.7.1，只改 `src/focus_trap.rs`：容器转发上述三个方法）。同一 `gpui-pre` 的 `window/a11y.rs` 在生成树更新前，把没有名称的 `Dialog` / `AlertDialog` 节点按文档顺序命名为其子树中第一个 `Heading` 的名称；测试支持新增 `Window::a11y_nodes_with_role_for_test`，`a11y_node_for_test` 改为返回最终化后的节点。

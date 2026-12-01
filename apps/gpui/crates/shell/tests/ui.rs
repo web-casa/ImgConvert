@@ -808,7 +808,8 @@ fn comparison_preview_generates_marks_stale_and_releases(cx: &mut TestAppContext
     wait_for_preview(cx, &preview);
     cx.update(|cx| assert!(!preview.read(cx).is_stale()));
 
-    // Closing the dialog releases the preview entity.
+    // Closing the dialog plays an exit transition in gpui-component 0.12;
+    // once that transition finishes, the dialog drops and releases the preview entity.
     let weak = preview.downgrade();
     drop(preview);
     cx.update_window(handle, |_, window, cx| {
@@ -816,7 +817,7 @@ fn comparison_preview_generates_marks_stale_and_releases(cx: &mut TestAppContext
         window.render_frame(cx);
     })
     .unwrap();
-    cx.run_until_parked();
+    settle_dialog_exit(cx, handle);
     cx.update(|cx| {
         assert!(!window_has_dialog(cx, handle));
         assert!(weak.upgrade().is_none(), "the dialog owned the preview");
@@ -1078,6 +1079,7 @@ fn plugin_diagnostics_dialog_probes_and_edits_the_helper(cx: &mut TestAppContext
         window.render_frame(cx);
     })
     .unwrap();
+    settle_dialog_exit(cx, handle);
     wait_until(cx, "helper persisted after close", |cx| {
         AppModels::global(cx)
             .settings()
@@ -1303,6 +1305,18 @@ fn window_has_dialog(cx: &mut gpui_kit::App, handle: gpui_kit::AnyWindowHandle) 
     use gpui_kit::component::WindowExt as _;
     cx.update_window(handle, |_, window, cx| window.has_active_dialog(cx))
         .unwrap_or(false)
+}
+
+/// Advances the test clock and renders frames so `gpui-component` 0.12's dialog
+/// exit transition finishes and unmounts the closed dialog closure.
+fn settle_dialog_exit(cx: &mut TestAppContext, handle: gpui_kit::AnyWindowHandle) {
+    for _ in 0..40 {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(50));
+        cx.run_until_parked();
+        cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+            .unwrap();
+    }
 }
 
 /// Pumps the executor until the preview finished generating (the backend
@@ -2819,8 +2833,8 @@ fn licenses_include_the_full_gpui_and_native_notices_and_remain_copyable(cx: &mu
         "copy includes the end of the complete license bundle"
     );
     for marker in [
-        "gpui-kit@0.7.1",
-        "gpui-pre@0.3.8",
+        "gpui-kit@0.12.0",
+        "gpui-pre@0.3.15",
         "LICENSE-LUCIDE",
         "libavif/LICENSE",
         "vendor/third_party/libyuv/LICENSE",
@@ -4650,9 +4664,9 @@ fn announcements(
     window: &mut gpui_kit::Window,
     cx: &mut gpui_kit::App,
 ) -> (
-    Option<(String, gpui_kit::Live)>,
+    Option<(String, gpui_kit::accesskit::Live)>,
     Option<String>,
-    Option<gpui_kit::Live>,
+    Option<gpui_kit::accesskit::Live>,
 ) {
     window.render_frame(cx);
     let announcement = window
@@ -4742,7 +4756,7 @@ fn status_line_orders_batch_progress_notices_and_summaries(cx: &mut TestAppConte
 /// itself always reads what it shows.
 #[gpui_kit::test]
 fn batch_milestones_are_announced_once(cx: &mut TestAppContext) {
-    use gpui_kit::Live;
+    use gpui_kit::accesskit::Live;
     use imgconvert_backend::convert::BatchSummary;
     use imgconvert_backend::progress::BatchId;
 
@@ -4912,7 +4926,7 @@ fn batch_milestones_are_announced_once(cx: &mut TestAppContext) {
 /// standing does not silence a batch failing after it.
 #[gpui_kit::test]
 fn settings_and_batch_failures_are_both_announced(cx: &mut TestAppContext) {
-    use gpui_kit::Live;
+    use gpui_kit::accesskit::Live;
     use imgconvert_backend::progress::BatchId;
 
     let _locale = locale_guard();

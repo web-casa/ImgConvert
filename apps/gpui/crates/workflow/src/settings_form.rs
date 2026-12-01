@@ -50,7 +50,6 @@ use imgconvert_backend::settings::{
 use imgconvert_backend::workflow_presets::{
     self, CUSTOM_PRESET_ID_PREFIX, builtin_workflow_presets,
 };
-use imgconvert_gpui_shared::a11y::{DisabledForAll as _, dialog_title};
 use imgconvert_gpui_shared::choice::{Choice, ChoiceItem};
 use imgconvert_gpui_shared::i18n::{Locale, tr, tr_with};
 use imgconvert_gpui_shared::theme::{ActiveGlass as _, GlassStyled as _};
@@ -894,10 +893,7 @@ impl SettingsForm {
             let id = id.clone();
             dialog
                 .glass_dialog(cx)
-                .title(dialog_title(tr_with(
-                    "workflow.delete_preset_title",
-                    &[("name", &name)],
-                )))
+                .title(tr_with("workflow.delete_preset_title", &[("name", &name)]))
                 .description(tr("workflow.delete_preset_description"))
                 .ok_text(tr("workflow.delete"))
                 .ok_variant(ButtonVariant::Danger)
@@ -1487,7 +1483,7 @@ impl SettingsForm {
                     .role(Role::RadioButton)
                     .tab_stop(false)
                     .toggled(selected)
-                    .disabled_for_all(busy)
+                    .disabled(busy)
                     .accessibility_label(name.clone())
                     .tooltip(hint.clone())
                     .w_full()
@@ -1884,7 +1880,7 @@ impl SettingsForm {
                         } else {
                             tr("settings.clear_result_cache")
                         })
-                        .disabled_for_all(busy || clearing)
+                        .disabled(busy || clearing)
                         .loading(clearing)
                         .on_click(cx.listener(|this, _, _, cx| this.clear_result_cache(cx))),
                 ),
@@ -2086,7 +2082,7 @@ impl SettingsForm {
                                     .small()
                                     .self_end()
                                     .label(tr("workflow.save_preset"))
-                                    .disabled_for_all(busy || !can_save || !name_valid)
+                                    .disabled(busy || !can_save || !name_valid)
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         let name = this.preset_name.read(cx).value().to_string();
                                         if this.save_preset(&name, cx).is_some() {
@@ -2141,7 +2137,7 @@ impl SettingsForm {
                                     .small()
                                     .label(tr("workflow.delete"))
                                     .tooltip(delete_label)
-                                    .disabled_for_all(busy)
+                                    .disabled(busy)
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.confirm_delete_preset(
                                             id.clone(),

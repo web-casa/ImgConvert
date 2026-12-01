@@ -14,7 +14,7 @@ members = [
 ]
 
 # Third-party source patches are dependencies, never application workspace members.
-exclude = ["vendor/gpui-pre", "vendor/gpui-pre-macos", "vendor/gpui-base"]
+exclude = ["vendor/gpui-pre", "vendor/gpui-pre-macos"]
 
 [workspace.package]
 version = "0.4.0-alpha.1"
@@ -25,7 +25,7 @@ rust-version = "1.96"
 
 [workspace.dependencies]
 # The only UI dependency (plan §2.1): GPUI is `use gpui_kit::*`.
-gpui-kit = "=0.7.1"
+gpui-kit = "=0.12.0"
 imgconvert-core = { path = "../../crates/imgconvert-core" }
 imgconvert-backend = { path = "../../crates/imgconvert-backend" }
 imgconvert-platform = { path = "../../crates/imgconvert-platform" }
@@ -90,5 +90,3 @@ arboard = { path = "../../vendor/arboard" }
 # macOS IME client/session lifecycle; provenance and removal: docs/GPUI_PATCHES.md.
 gpui-pre = { path = "vendor/gpui-pre" }
 gpui-pre-macos = { path = "vendor/gpui-pre-macos" }
-# Focus-trap containers keep their element's accessibility role; see docs/GPUI_PATCHES.md.
-gpui-base = { path = "vendor/gpui-base" }
