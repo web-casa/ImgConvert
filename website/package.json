@@ -13,14 +13,14 @@
     "build:site": "node scripts/generate-environment-pages.mjs && vite build && node ./scripts/generate-resource-pages.mjs"
   },
   "dependencies": {
-    "@lucide/svelte": "^1.85.0",
+    "@lucide/svelte": "^1.84.0",
     "svelte": "^5.59.2",
     "@imgconvert/environmental-impact": "workspace:*"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tsconfig/svelte": "^5.0.9",
-    "svelte-check": "^4.7.9",
+    "svelte-check": "^4.7.8",
     "typescript": "^6.0.3",
     "vite": "^8.4.0"
   }

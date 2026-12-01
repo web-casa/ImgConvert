@@ -45,7 +45,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: "1"
-  NODE_VERSION: "24"
+  NODE_VERSION: "26"
   # LSMinimumSystemVersion is 12.0; native dependencies must target it too.
   MACOSX_DEPLOYMENT_TARGET: "12.0"
 

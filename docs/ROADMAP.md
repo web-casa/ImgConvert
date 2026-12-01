@@ -261,7 +261,7 @@ Release。已确认的 `v0.2.0` 交付目标是：
 | 图像引擎 | **进程内 Rust crate**(混合架构) | `mozjpeg`/`oxipng`/`webp`/**`libavif-sys`(rav1e 有损 + aom 无损)**/`image`;HEIC 主包不内置,系统/插件能力另行探测;**取代 libvips**;详见 ENGINE.md |
 | C 构建工具链 | **NASM**(macOS 钉 2.15.05;装后做版本检测)+ cmake + meson/ninja | rav1e/mozjpeg/libavif/libwebp 静态链接需要;Linux 上 webkit2gtk 仍为动态系统库 |
 | 许可证 | **Apache-2.0** ✅ | 为上架从 AGPL 转;含专利授权;禁 GPL/AGPL/LGPL 依赖(deny.toml) |
-| 包管理/运行时 | **pnpm 10 + Node LTS** ✅ | `package.json#packageManager` + `pnpm-lock.yaml`;Rust 后端不受影响 |
+| 包管理/运行时 | **pnpm 12 + Node 26 LTS** ✅ | `package.json#packageManager` + `pnpm-lock.yaml`;Rust 后端不受影响 |
 | 前端框架 | **Svelte 5(runes)** ✅ | `@sveltejs/vite-plugin-svelte` 7.x |
 | UI 组件库 | **shadcn-svelte 1.3 + Tailwind v4** ✅ | `components.json` 已配;`pnpm dlx shadcn-svelte add <c>` 加组件 |
 | 图标 | **@solar-icons/svelte 2.1(line-duotone)** ✅ | 逐组件显式传 `size`,默认 20 |
