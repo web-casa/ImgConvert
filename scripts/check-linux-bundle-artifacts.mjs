@@ -19,9 +19,11 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import {
+  APPIMAGE_BUNDLED_XKB_LIBRARIES,
   expectedDebVersion,
   expectedRpmVersion,
   isForbiddenAppImageLibrary,
+  parseLddOutput,
 } from "./linux-packaging-tools.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -407,7 +409,11 @@ function inspectAppImageContents(artifact) {
 }
 
 function inspectExtractedAppImage(root) {
-  const failures = inspectExtractedLinuxBundle(root, "AppImage");
+  const bundledLibDir = path.join(root, "usr", "lib");
+  const failures = inspectExtractedLinuxBundle(root, "AppImage", {
+    extraLdLibraryPath: bundledLibDir,
+    requireBundledSonames: APPIMAGE_BUNDLED_XKB_LIBRARIES,
+  });
   for (const relative of ["AppRun", path.join("usr", "bin", "imgconvert")]) {
     const launcher = path.join(root, relative);
     if (!existsSync(launcher)) {
@@ -416,6 +422,25 @@ function inspectExtractedAppImage(root) {
     }
     if ((statSync(launcher).mode & 0o005) !== 0o005) {
       failures.push(`AppImage launcher ${relative} must be world-readable and executable`);
+    }
+  }
+  const appRunPath = path.join(root, "AppRun");
+  if (existsSync(appRunPath)) {
+    const appRunText = readFileSync(appRunPath, "utf8");
+    if (
+      !appRunText.includes('LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"')
+    ) {
+      failures.push(
+        "AppImage AppRun must prepend $HERE/usr/lib to LD_LIBRARY_PATH without empty trailing entries",
+      );
+    }
+  }
+  for (const soname of APPIMAGE_BUNDLED_XKB_LIBRARIES) {
+    const bundledPath = path.join(bundledLibDir, soname);
+    if (!existsSync(bundledPath) || statSync(bundledPath).size <= 0) {
+      failures.push(`AppImage missing required bundled XKB runtime library usr/lib/${soname}`);
+    } else if (!isElf(bundledPath)) {
+      failures.push(`AppImage bundled XKB library usr/lib/${soname} is not a valid ELF file`);
     }
   }
   for (const libSubdir of [path.join("usr", "lib"), path.join("usr", "lib64")]) {
@@ -463,15 +488,15 @@ function inspectExtractedAppImage(root) {
   return failures;
 }
 
-function inspectExtractedLinuxBundle(root, source) {
+function inspectExtractedLinuxBundle(root, source, inspectOptions = {}) {
   const failures = [];
   const binary = path.join(root, "usr", "bin", "imgconvert");
   if (!existsSync(binary)) {
     failures.push(`${source} missing usr/bin/imgconvert`);
   } else {
-    failures.push(...inspectLinuxExecutable(binary, source));
+    failures.push(...inspectLinuxExecutable(binary, source, inspectOptions));
   }
-  failures.push(...inspectGlibcTree(root, source));
+  failures.push(...inspectGlibcTree(root, source, inspectOptions));
 
   const desktopPath = path.join(root, "usr", "share", "applications", "ImgConvert.desktop");
   if (!existsSync(desktopPath)) {
@@ -501,7 +526,7 @@ function inspectExtractedLinuxBundle(root, source) {
   return failures;
 }
 
-function inspectLinuxExecutable(binary, source) {
+function inspectLinuxExecutable(binary, source, inspectOptions = {}) {
   if (!commandExists("file")) {
     return ["file is required to inspect Linux executable architecture"];
   }
@@ -523,7 +548,15 @@ function inspectLinuxExecutable(binary, source) {
   if (!commandExists("ldd")) {
     return ["ldd is required to inspect Linux runtime dependencies"];
   }
-  const dependencies = commandOutput("ldd", [binary]);
+  const lddEnv = inspectOptions.extraLdLibraryPath
+    ? {
+        ...process.env,
+        LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH
+          ? `${inspectOptions.extraLdLibraryPath}:${process.env.LD_LIBRARY_PATH}`
+          : inspectOptions.extraLdLibraryPath,
+      }
+    : process.env;
+  const dependencies = commandOutput("ldd", [binary], { env: lddEnv });
   const output = `${dependencies.stdout}\n${dependencies.stderr}`.trim();
   const staticBinary = /not a dynamic executable|statically linked/i.test(output);
   if (!dependencies.ok && !staticBinary) {
@@ -538,6 +571,26 @@ function inspectLinuxExecutable(binary, source) {
     .map((line) => line.trim());
   if (missing.length > 0) {
     return [`${source} binary has unresolved runtime dependencies: ${missing.join("; ")}`];
+  }
+  if (
+    path.basename(binary) === "imgconvert" &&
+    inspectOptions.extraLdLibraryPath &&
+    Array.isArray(inspectOptions.requireBundledSonames)
+  ) {
+    const resolvedMap = parseLddOutput(dependencies.stdout);
+    const expectedPrefix = `${path.resolve(inspectOptions.extraLdLibraryPath)}${path.sep}`;
+    const misresolved = [];
+    for (const soname of inspectOptions.requireBundledSonames) {
+      const resolvedPath = resolvedMap.get(soname);
+      if (!resolvedPath || !path.resolve(resolvedPath).startsWith(expectedPrefix)) {
+        misresolved.push(`${soname} => ${resolvedPath ?? "<missing>"}`);
+      }
+    }
+    if (misresolved.length > 0) {
+      return [
+        `${source} binary did not resolve bundled XKB libraries from ${inspectOptions.extraLdLibraryPath}: ${misresolved.join("; ")}`,
+      ];
+    }
   }
   if (path.basename(binary) === "imgconvert" && commandExists("readelf")) {
     const dynamic = commandOutput("readelf", ["-d", binary]);
@@ -567,7 +620,7 @@ function expectedLinuxArchitecture() {
   fail(`unsupported host architecture for Linux bundle inspection: ${process.arch}`);
 }
 
-function inspectGlibcTree(root, source) {
+function inspectGlibcTree(root, source, inspectOptions = {}) {
   if (!commandExists("readelf")) {
     return ["readelf is required to inspect Linux binary GLIBC baseline"];
   }
@@ -579,7 +632,11 @@ function inspectGlibcTree(root, source) {
     if (!isElf(file)) {
       continue;
     }
-    failures.push(...inspectLinuxExecutable(file, `${source} bundled ELF`));
+    failures.push(
+      ...inspectLinuxExecutable(file, `${source} bundled ELF`, {
+        extraLdLibraryPath: inspectOptions.extraLdLibraryPath,
+      }),
+    );
     const result = commandOutput("readelf", ["--version-info", file]);
     if (!result.ok) {
       continue;
@@ -674,9 +731,10 @@ function commandExists(command) {
   return result.status === 0;
 }
 
-function commandOutput(command, args) {
+function commandOutput(command, args, execOptions = {}) {
   const result = spawnSync(command, args, {
     encoding: "utf8",
+    env: execOptions.env ?? process.env,
     stdio: ["ignore", "pipe", "pipe"],
   });
   return {

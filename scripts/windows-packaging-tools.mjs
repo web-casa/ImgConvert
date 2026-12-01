@@ -89,6 +89,241 @@ export const WINDOWS_WIX_LOCALE_META = Object.freeze({
   "zh-CN": Object.freeze({ lcid: "2052", codepage: "936", culture: "zh-cn;en-us" }),
 });
 
+/**
+ * Dynamic MSVC / debug CRT runtime DLLs that are NOT guaranteed to exist on a
+ * clean Windows 10/11 installation (unlike OS-provided UCRT `api-ms-win-crt-*`
+ * / `ucrtbase.dll`). Release and Store binaries must link the MSVC CRT
+ * statically (`+crt-static` + Meson `/MT`) and import none of these DLLs.
+ */
+export const FORBIDDEN_WINDOWS_RUNTIME_DLL_PATTERNS = Object.freeze([
+  /^(?:vcruntime|msvcp|concrt|vcomp|mfc|atl)140(?:_\d+)?d?\.dll$/iu,
+  /^msvcr\d+d?\.dll$/iu,
+  /^msvcp\d+d?\.dll$/iu,
+  /^ucrtbased\.dll$/iu,
+]);
+
+export function findForbiddenWindowsRuntimeDlls(imports) {
+  const seen = new Set();
+  for (const dll of imports ?? []) {
+    const name = String(dll ?? "").trim();
+    if (!name) continue;
+    if (FORBIDDEN_WINDOWS_RUNTIME_DLL_PATTERNS.some((pattern) => pattern.test(name))) {
+      seen.add(name);
+    }
+  }
+  return [...seen].sort((a, b) => a.localeCompare(b, "en"));
+}
+
+/**
+ * Parses a Windows PE32 or PE32+ binary (Buffer or file path) with strict
+ * bounds checking and returns architecture plus both regular (DataDirectory[1])
+ * and delay-load (DataDirectory[13]) imported DLL names.
+ */
+export function inspectPeBinary(binaryOrPath, label = "PE binary") {
+  const binary = Buffer.isBuffer(binaryOrPath) ? binaryOrPath : readFileSync(binaryOrPath);
+  const displayLabel = Buffer.isBuffer(binaryOrPath) ? label : String(binaryOrPath);
+
+  if (binary.length < 0x40 || binary.readUInt16LE(0) !== 0x5a4d) {
+    throw new Error(`${displayLabel} is not a valid PE executable (missing MZ header)`);
+  }
+  const peOffset = binary.readUInt32LE(0x3c);
+  if (peOffset + 24 > binary.length || binary.readUInt32LE(peOffset) !== 0x00004550) {
+    throw new Error(`${displayLabel} is not a valid PE executable (missing PE header)`);
+  }
+
+  const machine = binary.readUInt16LE(peOffset + 4);
+  const arch =
+    machine === 0x8664
+      ? "x64"
+      : machine === 0xaa64
+        ? "arm64"
+        : machine === 0x014c
+          ? "x86"
+          : `unknown(0x${machine.toString(16).padStart(4, "0")})`;
+  const numberOfSections = binary.readUInt16LE(peOffset + 6);
+  const sizeOfOptionalHeader = binary.readUInt16LE(peOffset + 20);
+  const optOffset = peOffset + 24;
+  if (sizeOfOptionalHeader < 2 || optOffset + sizeOfOptionalHeader > binary.length) {
+    throw new Error(`${displayLabel} has a truncated PE optional header`);
+  }
+
+  const magic = binary.readUInt16LE(optOffset);
+  let format;
+  let dataDirCountOffset;
+  let dataDirOffset;
+  let imageBase;
+  let sizeOfHeaders;
+  if (magic === 0x010b) {
+    format = "PE32";
+    dataDirCountOffset = optOffset + 92;
+    dataDirOffset = optOffset + 96;
+    if (sizeOfOptionalHeader < 96) {
+      throw new Error(`${displayLabel} has a truncated PE32 optional header`);
+    }
+    imageBase = BigInt(binary.readUInt32LE(optOffset + 28));
+    sizeOfHeaders = binary.readUInt32LE(optOffset + 60);
+  } else if (magic === 0x020b) {
+    format = "PE32+";
+    dataDirCountOffset = optOffset + 108;
+    dataDirOffset = optOffset + 112;
+    if (sizeOfOptionalHeader < 112) {
+      throw new Error(`${displayLabel} has a truncated PE32+ optional header`);
+    }
+    imageBase = binary.readBigUInt64LE(optOffset + 24);
+    sizeOfHeaders = binary.readUInt32LE(optOffset + 60);
+  } else {
+    throw new Error(
+      `${displayLabel} has unsupported PE optional header magic 0x${magic.toString(16).padStart(4, "0")}`,
+    );
+  }
+
+  const maxDataDirs = Math.floor((optOffset + sizeOfOptionalHeader - dataDirOffset) / 8);
+  const numberOfRvaAndSizes = Math.min(binary.readUInt32LE(dataDirCountOffset), maxDataDirs);
+  const sectionTableOffset = optOffset + sizeOfOptionalHeader;
+  if (sectionTableOffset + numberOfSections * 40 > binary.length) {
+    throw new Error(`${displayLabel} has a truncated PE section table`);
+  }
+
+  const sections = [];
+  for (let i = 0; i < numberOfSections; i += 1) {
+    const s = sectionTableOffset + i * 40;
+    sections.push({
+      virtualSize: binary.readUInt32LE(s + 8),
+      virtualAddress: binary.readUInt32LE(s + 12),
+      sizeOfRawData: binary.readUInt32LE(s + 16),
+      pointerToRawData: binary.readUInt32LE(s + 20),
+    });
+  }
+
+  const rvaToOffset = (rva) => {
+    if (!Number.isSafeInteger(rva) || rva <= 0) {
+      return null;
+    }
+    for (const sec of sections) {
+      const virtualSpan = Math.max(sec.virtualSize, sec.sizeOfRawData);
+      if (rva >= sec.virtualAddress && rva < sec.virtualAddress + virtualSpan) {
+        const delta = rva - sec.virtualAddress;
+        if (delta >= sec.sizeOfRawData) {
+          return null;
+        }
+        const fileOffset = sec.pointerToRawData + delta;
+        return fileOffset < binary.length ? fileOffset : null;
+      }
+    }
+    if (rva < sizeOfHeaders && rva < binary.length) {
+      return rva;
+    }
+    return null;
+  };
+
+  const readCStringAtRva = (rva, context) => {
+    const start = rvaToOffset(rva);
+    if (start === null) {
+      throw new Error(`${displayLabel} has unmapped ${context} RVA 0x${rva.toString(16)}`);
+    }
+    const limit = Math.min(binary.length, start + 512);
+    let end = start;
+    while (end < limit && binary[end] !== 0) {
+      end += 1;
+    }
+    if (end >= limit) {
+      throw new Error(
+        `${displayLabel} has unterminated ${context} DLL name at RVA 0x${rva.toString(16)}`,
+      );
+    }
+    return binary.toString("ascii", start, end);
+  };
+
+  const readDataDirectory = (index) => {
+    if (index >= numberOfRvaAndSizes) {
+      return { rva: 0, size: 0 };
+    }
+    const base = dataDirOffset + index * 8;
+    return {
+      rva: binary.readUInt32LE(base),
+      size: binary.readUInt32LE(base + 4),
+    };
+  };
+
+  const imports = [];
+  const importDir = readDataDirectory(1);
+  if (importDir.rva !== 0 && importDir.size !== 0) {
+    const tableOffset = rvaToOffset(importDir.rva);
+    if (tableOffset === null) {
+      throw new Error(
+        `${displayLabel} has unmapped import directory RVA 0x${importDir.rva.toString(16)}`,
+      );
+    }
+    for (let index = 0; index < 4096; index += 1) {
+      const desc = tableOffset + index * 20;
+      if (desc + 20 > binary.length) {
+        throw new Error(`${displayLabel} has truncated import descriptor table`);
+      }
+      const origFirstThunk = binary.readUInt32LE(desc);
+      const timeDateStamp = binary.readUInt32LE(desc + 4);
+      const forwarderChain = binary.readUInt32LE(desc + 8);
+      const nameRva = binary.readUInt32LE(desc + 12);
+      const firstThunk = binary.readUInt32LE(desc + 16);
+      if (
+        origFirstThunk === 0 &&
+        timeDateStamp === 0 &&
+        forwarderChain === 0 &&
+        nameRva === 0 &&
+        firstThunk === 0
+      ) {
+        break;
+      }
+      if (nameRva !== 0) {
+        imports.push(readCStringAtRva(nameRva, "import"));
+      }
+    }
+  }
+
+  const delayImports = [];
+  const delayDir = readDataDirectory(13);
+  if (delayDir.rva !== 0 && delayDir.size !== 0) {
+    const tableOffset = rvaToOffset(delayDir.rva);
+    if (tableOffset === null) {
+      throw new Error(
+        `${displayLabel} has unmapped delay-import directory RVA 0x${delayDir.rva.toString(16)}`,
+      );
+    }
+    for (let index = 0; index < 4096; index += 1) {
+      const desc = tableOffset + index * 32;
+      if (desc + 32 > binary.length) {
+        throw new Error(`${displayLabel} has truncated delay-import descriptor table`);
+      }
+      const attrs = binary.readUInt32LE(desc);
+      const dllNameRaw = binary.readUInt32LE(desc + 4);
+      const rvaIAT = binary.readUInt32LE(desc + 12);
+      const rvaINT = binary.readUInt32LE(desc + 16);
+      if (attrs === 0 && dllNameRaw === 0 && rvaIAT === 0 && rvaINT === 0) {
+        break;
+      }
+      if (dllNameRaw !== 0) {
+        const usesRva = (attrs & 1) !== 0;
+        const nameRva = usesRva
+          ? dllNameRaw
+          : format === "PE32"
+            ? Number(BigInt(dllNameRaw) - imageBase)
+            : dllNameRaw;
+        delayImports.push(readCStringAtRva(nameRva, "delay-import"));
+      }
+    }
+  }
+
+  const allImports = [...new Set([...imports, ...delayImports])];
+  return {
+    arch,
+    machine,
+    format,
+    imports,
+    delayImports,
+    allImports,
+    forbiddenRuntimeDlls: findForbiddenWindowsRuntimeDlls(allImports),
+  };
+}
+
 const WINDOWS_WIX_VERSION_RANK_PLACEHOLDER = "@@IMGCONVERT_VERSION_RANK@@";
 
 function parseSemverForMsi(semver) {
@@ -345,6 +580,7 @@ export function buildCargoPackagerConfig({
     };
   } else {
     config.nsis = {
+      template: path.join(repoRoot, "packaging", "windows", "nsis", "installer.nsi"),
       installMode: "currentUser",
       languages: [...WINDOWS_NSIS_LANGUAGES],
       displayLanguageSelector: false,

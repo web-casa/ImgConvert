@@ -10,6 +10,7 @@ const toolsModule = await import("../scripts/linux-packaging-tools.mjs");
 const {
   APPIMAGETOOL_ARTIFACTS,
   APPIMAGETOOL_VERSION,
+  APPIMAGE_BUNDLED_XKB_LIBRARIES,
   APPIMAGE_RUNTIME_ARTIFACTS,
   APPIMAGE_RUNTIME_VERSION,
   CARGO_DEB_VERSION,
@@ -24,8 +25,13 @@ const {
   isForbiddenAppImageLibrary,
   linuxArchDescriptor,
   linuxBundleArtifactNames,
+  parseLddOutput,
   verifyFileSha256,
 } = toolsModule;
+
+// @ts-expect-error -- Production AppImage packager helpers are plain ESM.
+const packagerModule = await import("../scripts/package-linux-gpui.mjs");
+const { APP_RUN_SCRIPT, resolveBundledAppImageLibraries } = packagerModule;
 
 // @ts-expect-error -- Production AppImage scrub helper is plain ESM.
 const scrubModule = await import("../scripts/scrub-linux-appimage.mjs");
@@ -33,7 +39,8 @@ const { scrubAppDirLibraries } = scrubModule;
 
 // @ts-expect-error -- Production Linux install smoke helpers are plain ESM.
 const smokeModule = await import("../scripts/smoke-linux-package-install.mjs");
-const { conversionSmokeCommand, launchCommand } = smokeModule;
+const { appImageBundledXkbSmokeCommand, conversionSmokeCommand, dockerSmokeScript, launchCommand } =
+  smokeModule;
 
 // @ts-expect-error -- Production updater script is plain ESM.
 const updaterModule = await import("../scripts/release-linux-updater.mjs");
@@ -129,6 +136,7 @@ describe("Linux GPUI packaging contract and tool pinning", () => {
       "libc.so.6",
       "libgcrypt.so.20",
       "libdrm.so.2",
+      ...APPIMAGE_BUNDLED_XKB_LIBRARIES,
       "libsafe-bundled-codec.so.1",
     ]) {
       writeFileSync(path.join(libDir, file), "stub");
@@ -136,6 +144,9 @@ describe("Linux GPUI packaging contract and tool pinning", () => {
 
     expect(isForbiddenAppImageLibrary("libvulkan.so.1")).toBe(true);
     expect(isForbiddenAppImageLibrary("libsafe-bundled-codec.so.1")).toBe(false);
+    for (const xkbLib of APPIMAGE_BUNDLED_XKB_LIBRARIES) {
+      expect(isForbiddenAppImageLibrary(xkbLib)).toBe(false);
+    }
 
     const removed = scrubAppDirLibraries(appDir);
     expect(removed).toEqual([
@@ -148,6 +159,70 @@ describe("Linux GPUI packaging contract and tool pinning", () => {
       "usr/lib/libwayland-client.so.0",
     ]);
     expect(existsSync(path.join(libDir, "libsafe-bundled-codec.so.1"))).toBe(true);
+    for (const xkbLib of APPIMAGE_BUNDLED_XKB_LIBRARIES) {
+      expect(existsSync(path.join(libDir, xkbLib))).toBe(true);
+    }
+  });
+
+  it("bundles closed XKB runtime libs in AppImage AppRun and verifies clean-host AppImage Docker smoke", () => {
+    expect(APP_RUN_SCRIPT).toContain(
+      'export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"',
+    );
+    expect(APP_RUN_SCRIPT).not.toContain('LD_LIBRARY_PATH="$HERE/usr/lib:$LD_LIBRARY_PATH"');
+
+    const parsed = parseLddOutput(
+      [
+        "\tlinux-vdso.so.1 (0x00007fff)",
+        "\tlibxkbcommon-x11.so.0 => /lib/x86_64-linux-gnu/libxkbcommon-x11.so.0 (0x00007f01)",
+        "\tlibmissing.so.1 => not found",
+      ].join("\n"),
+    );
+    expect(parsed.get("libxkbcommon-x11.so.0")).toBe("/lib/x86_64-linux-gnu/libxkbcommon-x11.so.0");
+    expect(parsed.has("libmissing.so.1")).toBe(false);
+
+    const mockLdd: Record<string, string> = {
+      "/fake/imgconvert":
+        "\tlibxkbcommon-x11.so.0 => /lib/libxkbcommon-x11.so.0 (0x1)\n\tlibxkbcommon.so.0 => /lib/libxkbcommon.so.0 (0x2)\n",
+      "/real/libxkbcommon-x11.so.0.0.0": "\tlibxcb-xkb.so.1 => /lib/libxcb-xkb.so.1 (0x3)\n",
+      "/real/libxkbcommon.so.0.0.0": "\tlibc.so.6 => /lib/libc.so.6 (0x4)\n",
+      "/real/libxcb-xkb.so.1.0.0": "\tlibxcb.so.1 => /lib/libxcb.so.1 (0x5)\n",
+    };
+    const resolved = resolveBundledAppImageLibraries(
+      "/fake/imgconvert",
+      APPIMAGE_BUNDLED_XKB_LIBRARIES,
+      {
+        runLdd: (target: string) => mockLdd[target] ?? "",
+        resolveRealPath: (p: string) => p.replace("/lib/", "/real/") + ".0.0",
+      },
+    );
+    expect(resolved).toEqual([
+      { soname: "libxkbcommon-x11.so.0", sourcePath: "/real/libxkbcommon-x11.so.0.0.0" },
+      { soname: "libxcb-xkb.so.1", sourcePath: "/real/libxcb-xkb.so.1.0.0" },
+      { soname: "libxkbcommon.so.0", sourcePath: "/real/libxkbcommon.so.0.0.0" },
+    ]);
+
+    expect(() =>
+      resolveBundledAppImageLibraries("/fake/imgconvert", ["libvulkan.so.1"], {
+        runLdd: () => "",
+      }),
+    ).toThrow(/forbidden host library/);
+    expect(() =>
+      resolveBundledAppImageLibraries("/fake/imgconvert", APPIMAGE_BUNDLED_XKB_LIBRARIES, {
+        runLdd: () => "\tlibc.so.6 => /lib/libc.so.6 (0x1)\n",
+      }),
+    ).toThrow(/could not resolve required AppImage XKB runtime/);
+
+    const dockerScript = dockerSmokeScript("/tmp/imgconvert-package.AppImage", {
+      bundle: "appimage",
+      timeoutSeconds: 15,
+      convertSmoke: true,
+    });
+    expect(dockerScript).not.toMatch(/apt-get[^;]*libxkbcommon-x11-0/);
+    expect(dockerScript).not.toMatch(/apt-get[^;]*libxkbcommon0/);
+    expect(dockerScript).toContain("dpkg -s libxkbcommon-x11-0");
+    expect(dockerScript).toContain("LD_DEBUG=libs");
+    const xkbCmd = appImageBundledXkbSmokeCommand("/tmp/imgconvert-package-run.AppImage");
+    expect(xkbCmd).toContain("calling init: /tmp/[^[:space:]]+/usr/lib/${lib}");
   });
 
   it("enforces fail-closed SHA-256 verification and updater signing metadata helpers", () => {

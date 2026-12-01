@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# Statically link the MSVC C Runtime (libcmt / libvcruntime) on Windows so
+# GitHub direct MSI/NSIS installers and Microsoft Store MSIX packages start on
+# clean Windows 10/11 machines without requiring VC++ Redistributable.
+#
+# Placed at the repository root because packaging scripts and CI invoke
+# `cargo ... --manifest-path apps/gpui/Cargo.toml` with cwd at the repo root,
+# and Cargo discovers `.cargo/config.toml` by walking up from cwd.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

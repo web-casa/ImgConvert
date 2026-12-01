@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -16,10 +17,13 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import {
+  APPIMAGE_BUNDLED_XKB_LIBRARIES,
   expectedDebVersion,
   expectedRpmVersion,
+  isForbiddenAppImageLibrary,
   linuxArchDescriptor,
   linuxBundleArtifactNames,
+  parseLddOutput,
 } from "./linux-packaging-tools.mjs";
 import { packAppImage } from "./scrub-linux-appimage.mjs";
 
@@ -27,10 +31,11 @@ const scriptPath = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const gpuiRoot = path.join(repoRoot, "apps", "gpui");
 
-const APP_RUN_SCRIPT = `#!/bin/sh
+export const APP_RUN_SCRIPT = `#!/bin/sh
 set -eu
 HERE="$(dirname "$(readlink -f "$0")")"
 export APPDIR="\${APPDIR:-$HERE}"
+export LD_LIBRARY_PATH="$HERE/usr/lib\${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export XDG_DATA_DIRS="$HERE/usr/share:\${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 exec "$HERE/usr/bin/imgconvert" "$@"
 `;
@@ -264,6 +269,8 @@ async function buildAppImage(options, arch, names) {
     chmodSync(dest, mode);
   }
 
+  stageBundledAppImageLibraries(binaryPath(options), appDir);
+
   const appRun = path.join(appDir, "AppRun");
   writeFileSync(appRun, APP_RUN_SCRIPT, { mode: 0o755 });
   chmodSync(appRun, 0o755);
@@ -281,6 +288,74 @@ async function buildAppImage(options, arch, names) {
     archOrTarget: options.target || arch.appImageToolArch,
   });
   return outputPath;
+}
+
+function defaultRunLdd(binary) {
+  const result = spawnSync("ldd", [binary], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (result.error) {
+    throw new Error(`ldd failed to start for ${binary}: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    throw new Error(`ldd failed for ${binary}: ${(result.stderr || result.stdout).trim()}`);
+  }
+  return result.stdout;
+}
+
+export function resolveBundledAppImageLibraries(
+  binary,
+  requiredSonames = APPIMAGE_BUNDLED_XKB_LIBRARIES,
+  { runLdd = defaultRunLdd, resolveRealPath = realpathSync } = {},
+) {
+  const required = new Set(requiredSonames);
+  for (const soname of required) {
+    if (isForbiddenAppImageLibrary(soname)) {
+      throw new Error(`refusing to bundle forbidden host library inside AppImage: ${soname}`);
+    }
+  }
+  const found = new Map();
+  const visited = new Set();
+  const queue = [binary];
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current || visited.has(current)) continue;
+    visited.add(current);
+    const deps = parseLddOutput(runLdd(current));
+    for (const [soname, depPath] of deps.entries()) {
+      if (!required.has(soname) || found.has(soname)) continue;
+      const real = resolveRealPath(depPath);
+      found.set(soname, real);
+      queue.push(real);
+    }
+  }
+
+  const missing = [...required].filter((soname) => !found.has(soname));
+  if (missing.length > 0) {
+    throw new Error(
+      `could not resolve required AppImage XKB runtime library/libraries via ldd for ${binary}: ${missing.join(", ")}`,
+    );
+  }
+  return [...required].map((soname) => ({
+    soname,
+    sourcePath: found.get(soname),
+  }));
+}
+
+function stageBundledAppImageLibraries(binary, appDir) {
+  const libDir = path.join(appDir, "usr", "lib");
+  mkdirSync(libDir, { recursive: true });
+  const bundled = resolveBundledAppImageLibraries(binary);
+  for (const { soname, sourcePath } of bundled) {
+    const dest = path.join(libDir, soname);
+    copyFileSync(sourcePath, dest);
+    chmodSync(dest, 0o755);
+  }
+  console.log(
+    `AppImage staged XKB runtime libraries: ${bundled.map((item) => item.soname).join(", ")}`,
+  );
 }
 
 async function main() {

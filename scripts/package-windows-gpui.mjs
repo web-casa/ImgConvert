@@ -27,6 +27,7 @@ import {
   deterministicGuidV5,
   ensurePinnedNsisToolset,
   ensurePinnedWixToolset,
+  inspectPeBinary,
   renderNativeWixTemplate,
   semverToCargoPackagerWixVersion,
   semverToMsiProductVersion,
@@ -96,23 +97,6 @@ function cargoTargetRoot() {
     : path.join(repoRoot, "apps", "gpui", "target");
 }
 
-function peProcessorArchitecture(file) {
-  const binary = readFileSync(file);
-  if (binary.length < 0x40 || binary.readUInt16LE(0) !== 0x5a4d) {
-    throw new Error(`${path.relative(repoRoot, file)} is not a valid PE executable`);
-  }
-  const peOffset = binary.readUInt32LE(0x3c);
-  if (peOffset > binary.length - 6 || binary.readUInt32LE(peOffset) !== 0x00004550) {
-    throw new Error(`${path.relative(repoRoot, file)} is missing a valid PE header`);
-  }
-  const machine = binary.readUInt16LE(peOffset + 4);
-  if (machine === 0x8664) return "x64";
-  if (machine === 0xaa64) return "arm64";
-  throw new Error(
-    `${path.relative(repoRoot, file)} uses unsupported PE machine type 0x${machine.toString(16).padStart(4, "0")}`,
-  );
-}
-
 function runCommand(command, args, label, extra = {}) {
   console.log(`\n> ${label}`);
   const result = spawnSync(command, args, {
@@ -147,7 +131,19 @@ function verifyCargoPackagerVersion() {
   };
 }
 
-function buildGpuiBinary(profile) {
+function findExecutableOnPath(name) {
+  const pathValue = String(process.env.Path ?? process.env.PATH ?? "");
+  for (const dir of pathValue.split(path.delimiter)) {
+    if (!dir) continue;
+    const candidate = path.join(dir, name);
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function buildGpuiBinary(profile, arch) {
   const args = [
     "+1.100.1",
     "build",
@@ -160,7 +156,82 @@ function buildGpuiBinary(profile) {
   if (profile === "release") {
     args.push("--release");
   }
-  runCommand("cargo", args, `build GPUI Windows binary (${profile})`);
+  const env = {};
+  const targetEnvSuffix = arch.rustTarget.replaceAll("-", "_");
+  const toolchainEnvKey = `CMAKE_TOOLCHAIN_FILE_${targetEnvSuffix}`;
+  let tempDir = null;
+  const ensureTempDir = () => {
+    if (!tempDir) {
+      tempDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-win-static-crt-"));
+    }
+    return tempDir;
+  };
+  if (!process.env[toolchainEnvKey] && !process.env.CMAKE_TOOLCHAIN_FILE) {
+    const toolchainPath = path.join(ensureTempDir(), "static-crt.cmake");
+    const targetCc = process.env[`CC_${targetEnvSuffix}`]?.trim();
+    const targetCxx = process.env[`CXX_${targetEnvSuffix}`]?.trim();
+    const lines = [];
+    if (targetCc) {
+      lines.push(`set(CMAKE_C_COMPILER "${targetCc.replaceAll("\\", "/")}")`);
+    }
+    if (targetCxx) {
+      lines.push(`set(CMAKE_CXX_COMPILER "${targetCxx.replaceAll("\\", "/")}")`);
+    }
+    lines.push(
+      "set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)",
+      'set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "" FORCE)',
+      "",
+    );
+    writeFileSync(toolchainPath, lines.join("\n"), "utf8");
+    env[toolchainEnvKey] = toolchainPath.replaceAll("\\", "/");
+  }
+  if (!process.env.IMGCONVERT_REAL_MESON) {
+    const realMeson = findExecutableOnPath("meson.exe");
+    if (realMeson) {
+      const shimDir = path.join(ensureTempDir(), "meson-shim");
+      mkdirSync(shimDir, { recursive: true });
+      const shimSrc = path.join(shimDir, "meson.rs");
+      const shimExe = path.join(shimDir, "meson.exe");
+      const escapedMeson = realMeson.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+      writeFileSync(
+        shimSrc,
+        [
+          "use std::env;",
+          "use std::ffi::OsString;",
+          "use std::process::{Command, exit};",
+          "fn main() {",
+          `    let real = env::var_os("IMGCONVERT_REAL_MESON").unwrap_or_else(|| OsString::from("${escapedMeson}"));`,
+          "    let mut args: Vec<OsString> = env::args_os().skip(1).collect();",
+          '    let is_setup = args.first().and_then(|s| s.to_str()) == Some("setup");',
+          '    let has_vscrt = args.iter().any(|a| a.to_string_lossy().contains("b_vscrt"));',
+          "    if is_setup && !has_vscrt {",
+          '        args.insert(1, OsString::from("-Db_vscrt=mt"));',
+          "    }",
+          '    let status = Command::new(&real).args(&args).status().expect("spawn real meson");',
+          "    exit(status.code().unwrap_or(1));",
+          "}",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      runCommand(
+        "rustc",
+        ["+1.100.1", "-O", shimSrc, "-o", shimExe],
+        "compile Meson -Db_vscrt=mt shim",
+      );
+      env.IMGCONVERT_REAL_MESON = realMeson;
+      const pathKey =
+        Object.keys(process.env).find((key) => key.toLowerCase() === "path") ?? "PATH";
+      env[pathKey] = `${shimDir}${path.delimiter}${process.env[pathKey] ?? ""}`;
+    }
+  }
+  try {
+    runCommand("cargo", args, `build GPUI Windows binary (${profile})`, { env });
+  } finally {
+    if (tempDir) {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  }
 }
 
 function cleanBundleOutput(bundleRoot, bundles) {
@@ -363,7 +434,7 @@ async function main() {
   }
 
   if (!options.skipBuild) {
-    buildGpuiBinary(options.profile);
+    buildGpuiBinary(options.profile, arch);
   }
 
   const targetRoot = cargoTargetRoot();
@@ -372,10 +443,15 @@ async function main() {
   if (!existsSync(builtBinary) || statSync(builtBinary).size <= 0) {
     throw new Error(`GPUI Windows binary not found: ${path.relative(repoRoot, builtBinary)}`);
   }
-  const actualArch = peProcessorArchitecture(builtBinary);
-  if (actualArch !== arch.arch) {
+  const peInfo = inspectPeBinary(builtBinary, path.relative(repoRoot, builtBinary));
+  if (peInfo.arch !== arch.arch) {
     throw new Error(
-      `PE architecture mismatch: expected ${arch.arch}, built binary is ${actualArch}`,
+      `PE architecture mismatch: expected ${arch.arch}, built binary is ${peInfo.arch}`,
+    );
+  }
+  if (peInfo.forbiddenRuntimeDlls.length > 0) {
+    throw new Error(
+      `PE runtime dependency violation in ${path.relative(repoRoot, builtBinary)}: forbidden dynamic CRT import(s) [${peInfo.forbiddenRuntimeDlls.join(", ")}] (must link MSVC CRT statically via +crt-static and Meson /MT)`,
     );
   }
 

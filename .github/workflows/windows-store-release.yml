@@ -318,6 +318,8 @@ jobs:
               ('set(CMAKE_CXX_COMPILER "{0}")' -f $clangClPath)
               ('set(CMAKE_ASM_COMPILER "{0}")' -f $clangClPath)
               ('set(CMAKE_USER_MAKE_RULES_OVERRIDE "{0}")' -f $rulesOverridePath)
+              'set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)'
+              'set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "" FORCE)'
             ) | Set-Content -Path $toolchainPath -Encoding ascii
             # mozjpeg-sys enables the MSVC bit-scan intrinsic without defining the
             # corresponding header probe that upstream CMake normally supplies. Use
@@ -329,8 +331,17 @@ jobs:
             if ($nativeTarget -notmatch "^x86_64-.*-windows-msvc$") {
               throw "Expected native Windows x64 clang-cl, got target $nativeTarget"
             }
+            $clPath = (Get-Command cl -ErrorAction Stop).Source.Replace("\", "/")
+            $x64ToolchainPath = (Join-Path $env:RUNNER_TEMP "cmake-x64-static-crt.cmake").Replace("\", "/")
+            @(
+              ('set(CMAKE_C_COMPILER "{0}")' -f $clPath)
+              ('set(CMAKE_CXX_COMPILER "{0}")' -f $clPath)
+              'set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)'
+              'set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "" FORCE)'
+            ) | Set-Content -Path $x64ToolchainPath -Encoding ascii
             Add-Content -Path $env:GITHUB_ENV -Value "CC_x86_64_pc_windows_msvc=cl"
             Add-Content -Path $env:GITHUB_ENV -Value "CXX_x86_64_pc_windows_msvc=cl"
+            Add-Content -Path $env:GITHUB_ENV -Value "CMAKE_TOOLCHAIN_FILE_x86_64_pc_windows_msvc=$x64ToolchainPath"
           }
           Add-Content -Path $env:GITHUB_ENV -Value "CC=$cc"
           Add-Content -Path $env:GITHUB_ENV -Value "CXX=$cxx"
@@ -338,6 +349,35 @@ jobs:
           Set-Item -Path Env:CC -Value $cc
           Set-Item -Path Env:CXX -Value $cxx
           Set-Item -Path Env:CMAKE_GENERATOR -Value "Ninja"
+          $realMeson = (Get-Command meson.exe -ErrorAction Stop).Source
+          $mesonShimDir = Join-Path $env:RUNNER_TEMP "imgconvert-meson-mt-shim"
+          New-Item -ItemType Directory -Force -Path $mesonShimDir | Out-Null
+          $mesonShimRs = Join-Path $mesonShimDir "meson.rs"
+          $mesonShimExe = Join-Path $mesonShimDir "meson.exe"
+          $escapedMeson = $realMeson.Replace("\", "\\").Replace('"', '\"')
+          @(
+            'use std::env;'
+            'use std::ffi::OsString;'
+            'use std::process::{Command, exit};'
+            'fn main() {'
+            ('    let real = env::var_os("IMGCONVERT_REAL_MESON").unwrap_or_else(|| OsString::from("{0}"));' -f $escapedMeson)
+            '    let mut args: Vec<OsString> = env::args_os().skip(1).collect();'
+            '    let is_setup = args.first().and_then(|s| s.to_str()) == Some("setup");'
+            '    let has_vscrt = args.iter().any(|a| a.to_string_lossy().contains("b_vscrt"));'
+            '    if is_setup && !has_vscrt {'
+            '        args.insert(1, OsString::from("-Db_vscrt=mt"));'
+            '    }'
+            '    let status = Command::new(&real).args(&args).status().expect("spawn real meson");'
+            '    exit(status.code().unwrap_or(1));'
+            '}'
+          ) | Set-Content -Path $mesonShimRs -Encoding ascii
+          rustc +1.100.1 -O $mesonShimRs -o $mesonShimExe
+          if ($LASTEXITCODE -ne 0) { throw "Failed to compile meson static-CRT shim" }
+          $env:Path = "$mesonShimDir;$env:Path"
+          Add-Content -Path $env:GITHUB_ENV -Value "IMGCONVERT_REAL_MESON=$realMeson"
+          Add-Content -Path $env:GITHUB_ENV -Value "Path=$env:Path"
+          Add-Content -Path $env:GITHUB_PATH -Value $mesonShimDir
+          Write-Host "Meson static-CRT shim: $( (Get-Command meson.exe).Source ) -> $realMeson (v$(meson --version))"
           Write-Host "Native codec compiler: CC=$cc CXX=$cxx CMAKE_GENERATOR=Ninja"
 
       - run: pnpm install --frozen-lockfile
