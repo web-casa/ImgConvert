@@ -461,6 +461,11 @@ function checkLinux() {
   if (!linuxCheckScript.includes("isForbiddenAppImageLibrary")) {
     failures.push("check-linux-bundle-artifacts.mjs must verify AppImage host-library scrubbing");
   }
+  if (!linuxCheckScript.includes("APPIMAGE_BUNDLED_XKB_LIBRARIES")) {
+    failures.push(
+      "check-linux-bundle-artifacts.mjs must verify bundled XKB runtime libraries inside AppImage",
+    );
+  }
 }
 
 function checkMacos() {
@@ -629,8 +634,10 @@ function checkWindowsDirectDocs() {
     }
   }
   for (const requiredFile of [
+    ".cargo/config.toml",
     "packaging/windows/wix/en-US.wxl",
     "packaging/windows/wix/zh-CN.wxl",
+    "packaging/windows/nsis/installer.nsi",
     "scripts/windows-packaging-tools.mjs",
     "scripts/package-windows-gpui.mjs",
     "scripts/check-windows-msi-properties.mjs",
@@ -639,6 +646,40 @@ function checkWindowsDirectDocs() {
     if (!existsSync(path.join(repoRoot, requiredFile))) {
       failures.push(`Windows direct packaging file is missing: ${requiredFile}`);
     }
+  }
+  const cargoConfig = readText(path.join(repoRoot, ".cargo", "config.toml"));
+  for (const expected of [
+    "[target.x86_64-pc-windows-msvc]",
+    "[target.aarch64-pc-windows-msvc]",
+    "target-feature=+crt-static",
+  ]) {
+    if (!cargoConfig.includes(expected)) {
+      failures.push(`.cargo/config.toml missing Windows static CRT marker: ${expected}`);
+    }
+  }
+  const nsisTemplate = readText(
+    path.join(repoRoot, "packaging", "windows", "nsis", "installer.nsi"),
+  );
+  for (const expected of [
+    "cargo-packager@cargo-packager-v0.11.8",
+    'DeleteRegValue SHCTX "${MANUPRODUCTKEY}" ""',
+    'DeleteRegKey /ifempty SHCTX "${MANUPRODUCTKEY}"',
+  ]) {
+    if (!nsisTemplate.includes(expected)) {
+      failures.push(`packaging/windows/nsis/installer.nsi missing required marker: ${expected}`);
+    }
+  }
+  const winTools = readText(path.join(repoRoot, "scripts", "windows-packaging-tools.mjs"));
+  for (const expected of ['"nsis", "installer.nsi"', "inspectPeBinary"]) {
+    if (!winTools.includes(expected)) {
+      failures.push(`scripts/windows-packaging-tools.mjs missing required marker: ${expected}`);
+    }
+  }
+  const winCheck = readText(path.join(repoRoot, "scripts", "check-windows-bundle-artifacts.mjs"));
+  if (!winCheck.includes("forbiddenRuntimeDlls")) {
+    failures.push(
+      "scripts/check-windows-bundle-artifacts.mjs must enforce PE forbiddenRuntimeDlls gate",
+    );
   }
 }
 
@@ -676,6 +717,7 @@ function checkWindowsStoreDocs() {
     '["unpack", "/p", output, "/d", inspectionDir]',
     "packed MSIX Identity",
     "packed MSIX ImgConvert.exe architecture",
+    "assertCleanPeRuntimeImports",
     '"assets", "brand", "icons"',
   ]) {
     if (!msixPack.includes(expected)) {

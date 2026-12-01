@@ -28,6 +28,8 @@ const {
   cargoPackagerToolsDir,
   deterministicGuidV5,
   fetchBufferWithRetry,
+  findForbiddenWindowsRuntimeDlls,
+  inspectPeBinary,
   renderNativeWixTemplate,
   semverToCargoPackagerWixVersion,
   semverToMsiProductVersion,
@@ -46,6 +48,7 @@ const { inferMsiExpectationsFromFilename, validateMsiInspectionRecord } = msiPro
 const installerSmokeModule = await import("../scripts/smoke-windows-installers.mjs");
 const {
   buildAddRemoveEntryCountScript,
+  buildNsisRegistryCleanupCheckScript,
   decodeMsiLogBuffer,
   summarizeMsiFailureLog,
   verifyMsiDowngradeBlocked,
@@ -219,11 +222,20 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       });
       expect(nsisCfg.version).toBe("0.4.0-alpha.1");
       expect(nsisCfg.windows.allowDowngrades).toBe(false);
+      expect(nsisCfg.nsis.template).toMatch(/packaging[\\/]windows[\\/]nsis[\\/]installer\.nsi$/u);
       expect(nsisCfg.nsis.installMode).toBe("currentUser");
       expect(nsisCfg.nsis.languages).toEqual(WINDOWS_NSIS_LANGUAGES);
       expect(nsisCfg.nsis.displayLanguageSelector).toBe(false);
       expect(nsisCfg.nsis.compression).toBe("lzma");
     }
+
+    const nsisTemplate = readFileSync("packaging/windows/nsis/installer.nsi", "utf8");
+    expect(nsisTemplate).toContain("cargo-packager@cargo-packager-v0.11.8");
+    expect(nsisTemplate).toContain('DeleteRegValue SHCTX "${MANUPRODUCTKEY}" ""');
+    expect(nsisTemplate).toContain('DeleteRegKey /ifempty SHCTX "${MANUPRODUCTKEY}"');
+    const cleanupScript = buildNsisRegistryCleanupCheckScript();
+    expect(cleanupScript).toContain("CLEAN_AND_PRESERVED");
+    expect(cleanupScript).toContain("ImgConvertSmokeSentinel");
   });
 
   it("validates MSI Property, Upgrade, SummaryInformation, VersionRank, and unsigned Authenticode records fail-closed", () => {
@@ -500,5 +512,140 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
         },
       }),
     ).rejects.toThrow(/ECONNRESET/);
+  });
+
+  it("parses PE32 and PE32+ regular and delay-load import tables and flags dynamic MSVC/debug CRT DLLs", () => {
+    const buildSyntheticPe = ({
+      pe64 = true,
+      machine = 0x8664,
+      imports = [] as string[],
+      delayImports = [] as string[],
+    }) => {
+      const peOffset = 0x80;
+      const optSize = pe64 ? 240 : 224;
+      const sectionTableOffset = peOffset + 24 + optSize;
+      const rawDataOffset = 0x400;
+      const virtualAddress = 0x1000;
+
+      const sectionPayload = Buffer.alloc(0x800, 0);
+      let cursor = 0;
+
+      const writeCString = (text: string) => {
+        const rva = virtualAddress + cursor;
+        cursor += sectionPayload.write(text, cursor, "ascii");
+        sectionPayload[cursor] = 0;
+        cursor += 1;
+        return rva;
+      };
+
+      const importNameRvas = imports.map(writeCString);
+      const delayNameRvas = delayImports.map(writeCString);
+
+      cursor = (cursor + 15) & ~15;
+      const importTableRva = imports.length > 0 ? virtualAddress + cursor : 0;
+      for (const nameRva of importNameRvas) {
+        sectionPayload.writeUInt32LE(nameRva, cursor + 12);
+        cursor += 20;
+      }
+      if (imports.length > 0) {
+        cursor += 20; // null terminator descriptor
+      }
+
+      cursor = (cursor + 15) & ~15;
+      const delayTableRva = delayImports.length > 0 ? virtualAddress + cursor : 0;
+      for (const nameRva of delayNameRvas) {
+        sectionPayload.writeUInt32LE(1, cursor); // grAttrs bit 0 = RVA
+        sectionPayload.writeUInt32LE(nameRva, cursor + 4);
+        cursor += 32;
+      }
+      if (delayImports.length > 0) {
+        cursor += 32; // null terminator descriptor
+      }
+
+      const buf = Buffer.alloc(rawDataOffset + sectionPayload.length, 0);
+      buf.writeUInt16LE(0x5a4d, 0); // MZ
+      buf.writeUInt32LE(peOffset, 0x3c);
+      buf.writeUInt32LE(0x00004550, peOffset); // PE\0\0
+      buf.writeUInt16LE(machine, peOffset + 4);
+      buf.writeUInt16LE(1, peOffset + 6); // NumberOfSections
+      buf.writeUInt16LE(optSize, peOffset + 20);
+
+      const optOffset = peOffset + 24;
+      buf.writeUInt16LE(pe64 ? 0x020b : 0x010b, optOffset);
+      buf.writeUInt32LE(rawDataOffset, optOffset + 60); // SizeOfHeaders
+      const dataDirCountOffset = optOffset + (pe64 ? 108 : 92);
+      const dataDirOffset = optOffset + (pe64 ? 112 : 96);
+      buf.writeUInt32LE(16, dataDirCountOffset);
+      if (importTableRva) {
+        buf.writeUInt32LE(importTableRva, dataDirOffset + 1 * 8);
+        buf.writeUInt32LE((imports.length + 1) * 20, dataDirOffset + 1 * 8 + 4);
+      }
+      if (delayTableRva) {
+        buf.writeUInt32LE(delayTableRva, dataDirOffset + 13 * 8);
+        buf.writeUInt32LE((delayImports.length + 1) * 32, dataDirOffset + 13 * 8 + 4);
+      }
+
+      buf.write(".rdata", sectionTableOffset, "ascii");
+      buf.writeUInt32LE(sectionPayload.length, sectionTableOffset + 8); // VirtualSize
+      buf.writeUInt32LE(virtualAddress, sectionTableOffset + 12); // VirtualAddress
+      buf.writeUInt32LE(sectionPayload.length, sectionTableOffset + 16); // SizeOfRawData
+      buf.writeUInt32LE(rawDataOffset, sectionTableOffset + 20); // PointerToRawData
+      sectionPayload.copy(buf, rawDataOffset);
+      return buf;
+    };
+
+    const cleanX64 = inspectPeBinary(
+      buildSyntheticPe({
+        pe64: true,
+        machine: 0x8664,
+        imports: ["KERNEL32.dll", "api-ms-win-crt-runtime-l1-1-0.dll", "d3d11.dll"],
+        delayImports: ["dxgi.dll"],
+      }),
+      "clean-x64.exe",
+    );
+    expect(cleanX64.arch).toBe("x64");
+    expect(cleanX64.format).toBe("PE32+");
+    expect(cleanX64.imports).toEqual([
+      "KERNEL32.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "d3d11.dll",
+    ]);
+    expect(cleanX64.delayImports).toEqual(["dxgi.dll"]);
+    expect(cleanX64.forbiddenRuntimeDlls).toEqual([]);
+
+    const dirtyArm64 = inspectPeBinary(
+      buildSyntheticPe({
+        pe64: true,
+        machine: 0xaa64,
+        imports: ["KERNEL32.dll", "VCRUNTIME140.dll"],
+        delayImports: ["VCRUNTIME140_1.dll", "ucrtbased.dll"],
+      }),
+      "dirty-arm64.exe",
+    );
+    expect(dirtyArm64.arch).toBe("arm64");
+    expect(dirtyArm64.forbiddenRuntimeDlls).toEqual([
+      "ucrtbased.dll",
+      "VCRUNTIME140_1.dll",
+      "VCRUNTIME140.dll",
+    ]);
+
+    const cleanPe32 = inspectPeBinary(
+      buildSyntheticPe({
+        pe64: false,
+        machine: 0x014c,
+        imports: ["KERNEL32.dll", "USER32.dll"],
+      }),
+      "nsis-stub.exe",
+    );
+    expect(cleanPe32.arch).toBe("x86");
+    expect(cleanPe32.format).toBe("PE32");
+    expect(cleanPe32.forbiddenRuntimeDlls).toEqual([]);
+
+    expect(
+      findForbiddenWindowsRuntimeDlls(["MSVCP140.dll", "api-ms-win-crt-heap-l1-1-0.dll"]),
+    ).toEqual(["MSVCP140.dll"]);
+    expect(() => inspectPeBinary(Buffer.from("MZshort"), "truncated.exe")).toThrow(
+      /not a valid PE executable/,
+    );
   });
 });

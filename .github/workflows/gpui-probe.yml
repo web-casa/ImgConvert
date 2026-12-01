@@ -292,9 +292,11 @@ jobs:
           }
           Add-Content -Path $env:GITHUB_ENV -Value "CC=$cc"
           Add-Content -Path $env:GITHUB_ENV -Value "CXX=$cxx"
+          Add-Content -Path $env:GITHUB_ENV -Value "CFLAGS=/MT"
           Add-Content -Path $env:GITHUB_ENV -Value "CMAKE_GENERATOR=Ninja"
           Set-Item -Path Env:CC -Value $cc
           Set-Item -Path Env:CXX -Value $cxx
+          Set-Item -Path Env:CFLAGS -Value "/MT"
           Set-Item -Path Env:CMAKE_GENERATOR -Value "Ninja"
           Write-Host "Native codec compiler: CC=$cc CXX=$cxx CMAKE_GENERATOR=Ninja"
 

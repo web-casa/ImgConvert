@@ -156,9 +156,10 @@ export function dockerSmokeScript(artifact, smokeOptions = options) {
     "set -e",
     aptMirror,
     `${aptGet} update`,
-    `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends xvfb libvulkan1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libwayland-client0 mesa-vulkan-drivers`,
+    `DEBIAN_FRONTEND=noninteractive ${aptGet} install -y --no-install-recommends xvfb libvulkan1 libfontconfig1 libwayland-client0 mesa-vulkan-drivers`,
     `cp ${quoteShell(artifact)} ${quoteShell(appimageRuntimeArtifact)}`,
     `chmod +x ${quoteShell(appimageRuntimeArtifact)}`,
+    appImageBundledXkbSmokeCommand(appimageRuntimeArtifact),
     vulkanProbeSmokeCommand(appimageRuntimeArtifact, smokeOptions),
     launch,
     convertSmoke,
@@ -227,6 +228,27 @@ function runConversionSmoke(command) {
     process.stderr.write(result.stderr);
     fail(`conversion smoke failed with exit code ${result.status}`);
   }
+}
+
+export function appImageBundledXkbSmokeCommand(command) {
+  const quoted = command.includes("/") ? quoteShell(command) : command;
+  return [
+    "(",
+    "set -eu",
+    'if command -v dpkg >/dev/null 2>&1 && dpkg -s libxkbcommon-x11-0 >/dev/null 2>&1; then echo "AppImage smoke container unexpectedly has host libxkbcommon-x11-0 installed" >&2; exit 1; fi',
+    'ld_trace_file="$(mktemp /tmp/imgconvert-ld-debug-XXXXXX.log)"',
+    "trap 'rm -f \"$ld_trace_file\"' EXIT",
+    `env APPIMAGE_EXTRACT_AND_RUN=1 IMGCONVERT_VULKAN_PROBE_ONLY=1 LD_DEBUG=libs ${quoted} >"$ld_trace_file" 2>&1`,
+    "for lib in libxkbcommon-x11.so.0 libxcb-xkb.so.1 libxkbcommon.so.0; do",
+    '  if ! grep -Eq "calling init: /tmp/[^[:space:]]+/usr/lib/${lib}\\$" "$ld_trace_file"; then',
+    '    echo "AppImage did not load bundled $lib from extracted AppDir usr/lib:" >&2',
+    '    grep -E "libxkbcommon|libxcb-xkb" "$ld_trace_file" >&2 || true',
+    "    exit 1",
+    "  fi",
+    "done",
+    'echo "verified AppImage loads bundled XKB libraries (libxkbcommon-x11.so.0, libxcb-xkb.so.1, libxkbcommon.so.0) from extracted AppDir."',
+    ")",
+  ].join("\n");
 }
 
 export function vulkanProbeSmokeCommand(command, smokeOptions = options) {

@@ -10,7 +10,7 @@ import {
   inspectMsiOnWindows,
   validateMsiInspectionRecord,
 } from "./check-windows-msi-properties.mjs";
-import { windowsPowerShellEnv } from "./windows-packaging-tools.mjs";
+import { inspectPeBinary, windowsPowerShellEnv } from "./windows-packaging-tools.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -141,14 +141,23 @@ function verifyMainExecutableArchitecture() {
     return;
   }
   const expected = expectedWindowsArchitecture();
-  const actual = peProcessorArchitecture(executable);
+  const peInfo = inspectPeBinary(executable, path.relative(repoRoot, executable));
+  const actual = peInfo.arch;
   if (actual !== expected) {
     failures.push(
       `${path.basename(executable)} architecture mismatch: expected ${expected} native build, got ${actual}`,
     );
     return;
   }
-  console.log(`ok ${path.relative(repoRoot, executable)} (${actual})`);
+  if (peInfo.forbiddenRuntimeDlls.length > 0) {
+    failures.push(
+      `${path.basename(executable)} imports forbidden dynamic MSVC/debug CRT DLL(s): ${peInfo.forbiddenRuntimeDlls.join(", ")} (expected static CRT via +crt-static and Meson /MT)`,
+    );
+    return;
+  }
+  console.log(
+    `ok ${path.relative(repoRoot, executable)} (${actual}, ${peInfo.format}, ${peInfo.imports.length} regular + ${peInfo.delayImports.length} delay imports, zero forbidden CRT DLLs)`,
+  );
 }
 
 function authenticodeStatusOnWindows(filePath) {
@@ -168,23 +177,6 @@ function authenticodeStatusOnWindows(filePath) {
     return "<error>";
   }
   return result.stdout.trim().split(/\r?\n/u).pop()?.trim() ?? "<missing>";
-}
-
-function peProcessorArchitecture(file) {
-  const binary = readFileSync(file);
-  if (binary.length < 0x40 || binary.readUInt16LE(0) !== 0x5a4d) {
-    fail(`${path.relative(repoRoot, file)} is not a valid PE executable (missing MZ header)`);
-  }
-  const peOffset = binary.readUInt32LE(0x3c);
-  if (peOffset > binary.length - 6 || binary.readUInt32LE(peOffset) !== 0x00004550) {
-    fail(`${path.relative(repoRoot, file)} is not a valid PE executable (missing PE header)`);
-  }
-  const machine = binary.readUInt16LE(peOffset + 4);
-  if (machine === 0x8664) return "x64";
-  if (machine === 0xaa64) return "arm64";
-  fail(
-    `${path.relative(repoRoot, file)} uses unsupported PE machine type 0x${machine.toString(16).padStart(4, "0")}`,
-  );
 }
 
 function expectedWindowsArchitecture() {

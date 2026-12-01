@@ -81,6 +81,30 @@ export function isForbiddenAppImageLibrary(fileName) {
   return FORBIDDEN_APPIMAGE_LIB_PATTERNS.some((pattern) => pattern.test(fileName));
 }
 
+// Small MIT/X11-licensed pure-userland XKB keyboard libraries required by
+// GPUI's X11/Wayland backend that are NOT preinstalled on clean desktops
+// (e.g. Ubuntu Xfce4, Fedora Cloud). Bundling this closed 3-library set keeps
+// host graphics/Wayland/libc libraries untouched while making the AppImage
+// self-contained on clean hosts.
+export const APPIMAGE_BUNDLED_XKB_LIBRARIES = Object.freeze([
+  "libxkbcommon-x11.so.0",
+  "libxcb-xkb.so.1",
+  "libxkbcommon.so.0",
+]);
+
+export function parseLddOutput(stdout) {
+  const resolved = new Map();
+  for (const rawLine of String(stdout ?? "").split(/\r?\n/u)) {
+    const match = /^\s*([^\s=>]+)\s*=>\s*(\S+)\s+\(0x[0-9a-f]+\)\s*$/iu.exec(rawLine);
+    if (!match) continue;
+    const [, soname, resolvedPath] = match;
+    if (resolvedPath !== "not") {
+      resolved.set(soname, resolvedPath);
+    }
+  }
+  return resolved;
+}
+
 export function expectedDebVersion(semver) {
   if (typeof semver !== "string" || !semver.trim()) {
     throw new Error("release version is required");

@@ -16,7 +16,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { windowsPowerShellEnv } from "./windows-packaging-tools.mjs";
+import {
+  inspectPeBinary,
+  sha256FileSync,
+  windowsPowerShellEnv,
+} from "./windows-packaging-tools.mjs";
 
 const scriptPath = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(scriptPath), "..");
@@ -330,8 +334,10 @@ async function smokeNsisInstaller(installer) {
     if (!uninstaller) {
       fail(`NSIS uninstaller was not found under ${installDir}`);
     }
+    seedNsisSiblingRegistrySentinel();
     run(uninstaller, ["/S"], "uninstall NSIS smoke package");
     await waitForNoInstalledExecutable([installDir], "NSIS uninstall");
+    await waitForNsisClearedInstallLocation();
   }
 }
 
@@ -598,11 +604,36 @@ function installedExecutables(roots) {
 
 function verifyInstalledExecutableArchitecture(executable, label) {
   const expected = expectedWindowsArchitecture();
-  const actual = peProcessorArchitecture(executable);
-  if (actual !== expected) {
-    fail(`${label} installed ImgConvert.exe has architecture ${actual}, expected ${expected}`);
+  const peInfo = inspectPeBinary(executable, `${label} ${path.basename(executable)}`);
+  if (peInfo.arch !== expected) {
+    fail(`${label} installed ImgConvert.exe has architecture ${peInfo.arch}, expected ${expected}`);
   }
-  console.log(`verified ${label} installed ImgConvert.exe architecture: ${actual}`);
+  const installDir = path.dirname(executable);
+  const deployedPeFiles = collectFiles(installDir).filter((file) => /\.(?:exe|dll)$/iu.test(file));
+  for (const peFile of deployedPeFiles) {
+    const info = inspectPeBinary(peFile, `${label} deployed ${path.basename(peFile)}`);
+    if (info.forbiddenRuntimeDlls.length > 0) {
+      fail(
+        `${label} deployed ${path.relative(installDir, peFile)} imports forbidden dynamic MSVC/debug CRT DLL(s): ${info.forbiddenRuntimeDlls.join(", ")}`,
+      );
+    }
+  }
+  const builtCandidate = [
+    path.join(cargoTargetRoot(), options.profile, "ImgConvert.exe"),
+    path.join(cargoTargetRoot(), options.profile, "imgconvert-gpui.exe"),
+  ].find((candidate) => existsSync(candidate));
+  if (builtCandidate) {
+    const builtSha = sha256FileSync(builtCandidate);
+    const installedSha = sha256FileSync(executable);
+    if (installedSha !== builtSha) {
+      fail(
+        `${label} installed ImgConvert.exe SHA-256 (${installedSha}) does not match built executable (${builtSha})`,
+      );
+    }
+  }
+  console.log(
+    `verified ${label} installed ImgConvert.exe architecture (${peInfo.arch}), SHA-256 integrity, and ${deployedPeFiles.length} deployed PE file(s) with zero forbidden CRT DLLs.`,
+  );
 }
 
 function verifyNsisRecordedInstallLocation(installDir) {
@@ -639,26 +670,96 @@ function verifyNsisRecordedInstallLocation(installDir) {
   console.log("verified NSIS current-user install location registry entry.");
 }
 
+export function buildNsisRegistryCleanupCheckScript() {
+  const registryKey = "Registry::HKEY_CURRENT_USER\\Software\\ImgConvert contributors\\ImgConvert";
+  return [
+    "$ErrorActionPreference = 'Stop'",
+    `$key = Get-Item -LiteralPath '${registryKey}' -ErrorAction SilentlyContinue`,
+    "if ($null -eq $key) { 'MISSING_KEY'; exit 0 }",
+    "$defaultVal = $key.GetValue('')",
+    "$sentinelVal = $key.GetValue('ImgConvertSmokeSentinel')",
+    "if (-not [string]::IsNullOrWhiteSpace([string]$defaultVal)) { Write-Output ('STALE_DEFAULT:' + $defaultVal); exit 0 }",
+    "if ([string]$sentinelVal -ne 'keep') { Write-Output ('MISSING_SENTINEL:' + $sentinelVal); exit 0 }",
+    "Write-Output 'CLEAN_AND_PRESERVED'",
+  ].join("\n");
+}
+
+function seedNsisSiblingRegistrySentinel() {
+  const registryKey = "Registry::HKEY_CURRENT_USER\\Software\\ImgConvert contributors\\ImgConvert";
+  const command = [
+    "$ErrorActionPreference = 'Stop'",
+    `New-ItemProperty -LiteralPath '${registryKey}' -Name 'ImgConvertSmokeSentinel' -Value 'keep' -PropertyType String -Force | Out-Null`,
+  ].join("; ");
+  const result = spawnSync(
+    "pwsh.exe",
+    ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
+    { cwd: repoRoot, encoding: "utf8", windowsHide: true },
+  );
+  if (result.error || result.status !== 0) {
+    fail("failed to seed NSIS sibling registry sentinel before uninstall smoke");
+  }
+}
+
+function cleanupNsisSiblingRegistrySentinel() {
+  const registryKey = "Registry::HKEY_CURRENT_USER\\Software\\ImgConvert contributors\\ImgConvert";
+  const command = [
+    "$ErrorActionPreference = 'Stop'",
+    `if (Test-Path -LiteralPath '${registryKey}') {`,
+    `  Remove-ItemProperty -LiteralPath '${registryKey}' -Name 'ImgConvertSmokeSentinel' -ErrorAction SilentlyContinue`,
+    `  $k = Get-Item -LiteralPath '${registryKey}'`,
+    "  if ($k.ValueCount -eq 0 -and $k.SubKeyCount -eq 0) {",
+    `    Remove-Item -LiteralPath '${registryKey}' -ErrorAction SilentlyContinue`,
+    "  }",
+    "}",
+  ].join("\n");
+  spawnSync("pwsh.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+}
+
+async function waitForNsisClearedInstallLocation() {
+  const script = buildNsisRegistryCleanupCheckScript();
+  const timeoutMs = 10_000;
+  const deadline = Date.now() + timeoutMs;
+  let lastState = "<none>";
+  try {
+    while (Date.now() < deadline) {
+      const result = spawnSync(
+        "pwsh.exe",
+        ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script],
+        { cwd: repoRoot, encoding: "utf8", windowsHide: true },
+      );
+      if (!result.error && result.status === 0) {
+        lastState = String(result.stdout ?? "").trim();
+        if (lastState === "CLEAN_AND_PRESERVED") {
+          console.log(
+            "verified NSIS uninstall cleared HKCU default install location while preserving sibling registry values (/ifempty).",
+          );
+          return;
+        }
+        if (lastState === "MISSING_KEY" || lastState.startsWith("MISSING_SENTINEL:")) {
+          fail(
+            `NSIS uninstall unexpectedly deleted sibling registry values instead of using /ifempty (${lastState})`,
+          );
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    fail(
+      `NSIS uninstall did not clear HKCU\\Software\\ImgConvert contributors\\ImgConvert default install location (last state: ${lastState})`,
+    );
+  } finally {
+    cleanupNsisSiblingRegistrySentinel();
+  }
+}
+
 function normalizeWindowsPath(value) {
   return path.win32
     .normalize(String(value))
     .replace(/[\\/]+$/, "")
     .toLowerCase();
-}
-
-function peProcessorArchitecture(file) {
-  const binary = readFileSync(file);
-  if (binary.length < 0x40 || binary.readUInt16LE(0) !== 0x5a4d) {
-    fail(`${file} is not a valid PE executable (missing MZ header)`);
-  }
-  const peOffset = binary.readUInt32LE(0x3c);
-  if (peOffset > binary.length - 6 || binary.readUInt32LE(peOffset) !== 0x00004550) {
-    fail(`${file} is not a valid PE executable (missing PE header)`);
-  }
-  const machine = binary.readUInt16LE(peOffset + 4);
-  if (machine === 0x8664) return "x64";
-  if (machine === 0xaa64) return "arm64";
-  fail(`${file} uses unsupported PE machine type 0x${machine.toString(16).padStart(4, "0")}`);
 }
 
 function expectedWindowsArchitecture() {

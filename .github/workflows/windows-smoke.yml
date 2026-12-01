@@ -53,6 +53,9 @@ env:
   CARGO_TARGET_DIR: C:\imgconvert-target
   CC: clang-cl
   CXX: clang-cl
+  # Match Rust's `+crt-static` inside Meson (`libdav1d-sys`), which otherwise
+  # defaults `b_vscrt=from_buildtype` to `/MD` and injects VCRUNTIME140.dll.
+  CFLAGS: /MT
   CMAKE_GENERATOR: Ninja
 
 jobs:

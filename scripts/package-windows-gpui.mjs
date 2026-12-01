@@ -27,6 +27,7 @@ import {
   deterministicGuidV5,
   ensurePinnedNsisToolset,
   ensurePinnedWixToolset,
+  inspectPeBinary,
   renderNativeWixTemplate,
   semverToCargoPackagerWixVersion,
   semverToMsiProductVersion,
@@ -96,23 +97,6 @@ function cargoTargetRoot() {
     : path.join(repoRoot, "apps", "gpui", "target");
 }
 
-function peProcessorArchitecture(file) {
-  const binary = readFileSync(file);
-  if (binary.length < 0x40 || binary.readUInt16LE(0) !== 0x5a4d) {
-    throw new Error(`${path.relative(repoRoot, file)} is not a valid PE executable`);
-  }
-  const peOffset = binary.readUInt32LE(0x3c);
-  if (peOffset > binary.length - 6 || binary.readUInt32LE(peOffset) !== 0x00004550) {
-    throw new Error(`${path.relative(repoRoot, file)} is missing a valid PE header`);
-  }
-  const machine = binary.readUInt16LE(peOffset + 4);
-  if (machine === 0x8664) return "x64";
-  if (machine === 0xaa64) return "arm64";
-  throw new Error(
-    `${path.relative(repoRoot, file)} uses unsupported PE machine type 0x${machine.toString(16).padStart(4, "0")}`,
-  );
-}
-
 function runCommand(command, args, label, extra = {}) {
   console.log(`\n> ${label}`);
   const result = spawnSync(command, args, {
@@ -160,7 +144,15 @@ function buildGpuiBinary(profile) {
   if (profile === "release") {
     args.push("--release");
   }
-  runCommand("cargo", args, `build GPUI Windows binary (${profile})`);
+  const existingCflags = String(process.env.CFLAGS ?? "").trim();
+  const cflags = /(?:^|\s)[/-]MT\b/u.test(existingCflags)
+    ? existingCflags
+    : existingCflags
+      ? `${existingCflags} /MT`
+      : "/MT";
+  runCommand("cargo", args, `build GPUI Windows binary (${profile})`, {
+    env: { CFLAGS: cflags },
+  });
 }
 
 function cleanBundleOutput(bundleRoot, bundles) {
@@ -372,10 +364,15 @@ async function main() {
   if (!existsSync(builtBinary) || statSync(builtBinary).size <= 0) {
     throw new Error(`GPUI Windows binary not found: ${path.relative(repoRoot, builtBinary)}`);
   }
-  const actualArch = peProcessorArchitecture(builtBinary);
-  if (actualArch !== arch.arch) {
+  const peInfo = inspectPeBinary(builtBinary, path.relative(repoRoot, builtBinary));
+  if (peInfo.arch !== arch.arch) {
     throw new Error(
-      `PE architecture mismatch: expected ${arch.arch}, built binary is ${actualArch}`,
+      `PE architecture mismatch: expected ${arch.arch}, built binary is ${peInfo.arch}`,
+    );
+  }
+  if (peInfo.forbiddenRuntimeDlls.length > 0) {
+    throw new Error(
+      `PE runtime dependency violation in ${path.relative(repoRoot, builtBinary)}: forbidden dynamic CRT import(s) [${peInfo.forbiddenRuntimeDlls.join(", ")}] (must link MSVC CRT statically via +crt-static and Meson /MT)`,
     );
   }
 

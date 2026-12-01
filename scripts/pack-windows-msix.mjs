@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import {
   WINDOWS_MSIX_MIN_VERSION,
   WINDOWS_MSIX_RESOURCE_LANGUAGES,
+  inspectPeBinary,
 } from "./windows-packaging-tools.mjs";
 
 const scriptPath = fileURLToPath(import.meta.url);
@@ -164,6 +165,7 @@ function stageLayout() {
         `MSIX architecture mismatch: manifest is ${manifestArchitecture}, but ImgConvert.exe is ${executableArchitecture}`,
       );
     }
+    assertCleanPeRuntimeImports(executable, path.relative(repoRoot, executable));
   }
 
   rmSync(layoutDir, { recursive: true, force: true });
@@ -438,6 +440,9 @@ function inspectPackedMsix(makeappx, makepri, output, expectedManifest, expected
         `packed MSIX ImgConvert.exe architecture does not match the manifest: expected ${expectedArchitecture}, got ${executableArchitecture}`,
       );
     }
+    for (const peFile of collectPeFiles(inspectionDir)) {
+      assertCleanPeRuntimeImports(peFile, `packed MSIX ${path.relative(inspectionDir, peFile)}`);
+    }
 
     for (const asset of STORE_ASSETS) {
       const packagedAsset = path.join(inspectionDir, "Assets", asset.file);
@@ -465,20 +470,35 @@ function manifestIdentityValue(manifest, attribute) {
 }
 
 function peProcessorArchitecture(file) {
-  const binary = readFileSync(file);
-  if (binary.length < 0x40 || binary.readUInt16LE(0) !== 0x5a4d) {
-    fail(`${path.relative(repoRoot, file)} is not a valid PE executable (missing MZ header)`);
+  const info = inspectPeBinary(file, path.relative(repoRoot, file));
+  if (info.arch === "x64" || info.arch === "arm64") {
+    return info.arch;
   }
-  const peOffset = binary.readUInt32LE(0x3c);
-  if (peOffset > binary.length - 6 || binary.readUInt32LE(peOffset) !== 0x00004550) {
-    fail(`${path.relative(repoRoot, file)} is not a valid PE executable (missing PE header)`);
-  }
-  const machine = binary.readUInt16LE(peOffset + 4);
-  if (machine === 0x8664) return "x64";
-  if (machine === 0xaa64) return "arm64";
   fail(
-    `${path.relative(repoRoot, file)} uses unsupported PE machine type 0x${machine.toString(16).padStart(4, "0")}`,
+    `${path.relative(repoRoot, file)} uses unsupported PE machine type 0x${info.machine.toString(16).padStart(4, "0")}`,
   );
+}
+
+function assertCleanPeRuntimeImports(file, label) {
+  const info = inspectPeBinary(file, label);
+  if (info.forbiddenRuntimeDlls.length > 0) {
+    fail(
+      `${label} imports forbidden dynamic MSVC/debug CRT DLL(s): ${info.forbiddenRuntimeDlls.join(", ")} (expected static CRT via +crt-static and Meson /MT)`,
+    );
+  }
+}
+
+function collectPeFiles(dir) {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...collectPeFiles(entryPath));
+    } else if (entry.isFile() && /\.(?:exe|dll)$/iu.test(entry.name)) {
+      files.push(entryPath);
+    }
+  }
+  return files.sort();
 }
 
 function findWindowsSdkTool(tool) {
