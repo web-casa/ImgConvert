@@ -255,7 +255,7 @@ export async function convertPdfRequest(
     return failure(error instanceof PdfAdapterError ? error.code : "decode-failed");
   }
 
-  let outcome: PdfConversionOutcome = failure("worker-failed");
+  let outcome: PdfConversionOutcome;
   try {
     if (
       !Number.isSafeInteger(document.pageCount) ||

@@ -144,15 +144,15 @@
     "quality:security": "pnpm run docs:check && pnpm run architecture:check && pnpm run ci:cost:check && pnpm run release:linux:markets:check && pnpm run release:flatpak:verify && pnpm run license:check && cargo deny check bans sources && cargo deny --manifest-path apps/gpui/Cargo.toml --config apps/gpui/deny.toml check bans sources"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.4",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
-    "eslint": "^9.39.4",
+    "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "knip": "^6.49.0",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   }
 }

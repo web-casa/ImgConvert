@@ -22150,6 +22150,8 @@ still covered by `pnpm run license:npm` policy checks.
 - @babel/parser@7.29.15 — MIT — https://babel.dev/docs/en/next/babel-parser
 - @babel/types@7.29.15 — MIT — https://babel.dev/docs/en/next/babel-types
 - @bramus/specificity@2.4.2 — MIT — https://github.com/bramus/specificity#readme
+- @cacheable/memory@2.2.0 — MIT — https://github.com/jaredwray/cacheable#readme
+- @cacheable/utils@2.5.0 — MIT — https://github.com/jaredwray/cacheable#readme
 - @csstools/color-helpers@6.1.0 — MIT-0 — https://github.com/csstools/postcss-plugins/tree/main/packages/color-helpers#readme
 - @csstools/css-calc@3.2.1 — MIT — https://github.com/csstools/postcss-plugins/tree/main/packages/css-calc#readme
 - @csstools/css-color-parser@4.1.9 — MIT — https://github.com/csstools/postcss-plugins/tree/main/packages/css-color-parser#readme
@@ -22158,13 +22160,12 @@ still covered by `pnpm run license:npm` policy checks.
 - @csstools/css-tokenizer@4.0.0 — MIT — https://github.com/csstools/postcss-plugins/tree/main/packages/css-tokenizer#readme
 - @eslint-community/eslint-utils@4.9.1 — MIT — https://github.com/eslint-community/eslint-utils#readme
 - @eslint-community/regexpp@4.12.2 — MIT — https://github.com/eslint-community/regexpp#readme
-- @eslint/config-array@0.21.2 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/config-array#readme
-- @eslint/config-helpers@0.4.2 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/config-helpers#readme
-- @eslint/core@0.17.0 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/core#readme
-- @eslint/eslintrc@3.3.5 — MIT — https://github.com/eslint/eslintrc#readme
-- @eslint/js@9.39.4 — MIT — https://eslint.org
-- @eslint/object-schema@2.1.7 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/object-schema#readme
-- @eslint/plugin-kit@0.4.1 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/plugin-kit#readme
+- @eslint/config-array@0.23.7 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/config-array#readme
+- @eslint/config-helpers@0.7.0 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/config-helpers#readme
+- @eslint/core@1.2.1 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/core#readme
+- @eslint/js@10.0.1 — MIT — https://eslint.org
+- @eslint/object-schema@3.0.5 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/object-schema#readme
+- @eslint/plugin-kit@0.7.3 — Apache-2.0 — https://github.com/eslint/rewrite/tree/main/packages/plugin-kit#readme
 - @exodus/bytes@1.15.1 — MIT — https://github.com/ExodusOSS/bytes
 - @floating-ui/core@1.8.0 — MIT — https://floating-ui.com
 - @floating-ui/dom@1.8.0 — MIT — https://floating-ui.com
@@ -22189,6 +22190,8 @@ still covered by `pnpm run license:npm` policy checks.
 - @jsquash/jpeg@1.6.0 — Apache-2.0 — https://github.com/jamsinclair/jSquash#readme
 - @jsquash/png@3.1.1 — Apache-2.0 — https://github.com/jamsinclair/jSquash#readme
 - @jsquash/webp@1.5.0 — Apache-2.0 — https://github.com/jamsinclair/jSquash#readme
+- @keyv/bigmap@1.3.1 — MIT — https://github.com/jaredwray/keyv
+- @keyv/serialize@1.1.1 — MIT — https://github.com/jaredwray/keyv
 - @lucide/svelte@1.85.0 — ISC — https://lucide.dev
 - @mdx-js/mdx@3.1.1 — MIT — https://mdxjs.com
 - @napi-rs/canvas@1.2.1 — MIT — https://github.com/Brooooooklyn/canvas#readme
@@ -22254,6 +22257,7 @@ still covered by `pnpm run license:npm` policy checks.
 - @types/chai@5.2.3 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/chai
 - @types/debug@4.1.13 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/debug
 - @types/deep-eql@4.0.2 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/deep-eql
+- @types/esrecurse@4.3.1 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/esrecurse
 - @types/estree-jsx@1.0.5 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree-jsx
 - @types/estree@1.0.9 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree
 - @types/har-format@1.2.16 — MIT — https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/har-format
@@ -22278,13 +22282,8 @@ still covered by `pnpm run license:npm` policy checks.
 - @typescript-eslint/utils@8.74.0 — MIT — https://typescript-eslint.io/packages/utils
 - @typescript-eslint/visitor-keys@8.74.0 — MIT — https://typescript-eslint.io
 - @ungap/structured-clone@1.3.3 — ISC — https://github.com/ungap/structured-clone#readme
-- @vitest/expect@4.1.12 — MIT — https://vitest.dev/api/expect
-- @vitest/mocker@4.1.12 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/mocker
-- @vitest/pretty-format@4.1.12 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/pretty-format
-- @vitest/runner@4.1.12 — MIT — https://vitest.dev/api/advanced/runner
-- @vitest/snapshot@4.1.12 — MIT — https://vitest.dev/guide/snapshot
-- @vitest/spy@4.1.12 — MIT — https://vitest.dev/api/mock
-- @vitest/utils@4.1.12 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/utils
+- @vitest/mocker@5.1.2 — MIT — https://github.com/vitest-dev/vitest/tree/main/packages/mocker
+- @vitest/spy@5.1.2 — MIT — https://vitest.dev/api/mock
 - @webext-core/fake-browser@2.0.2 — MIT — https://github.com/aklinker1/webext-core/tree/main/packages/fake-browser
 - @webext-core/isolated-element@3.0.1 — MIT — https://github.com/aklinker1/webext-core/tree/main/packages/isolated-element
 - @webext-core/match-patterns@2.0.1 — MIT — https://github.com/aklinker1/webext-core/tree/main/packages/match-patterns
@@ -22299,7 +22298,6 @@ still covered by `pnpm run license:npm` policy checks.
 - ajv@6.15.0 — MIT — https://github.com/ajv-validator/ajv
 - ansi-regex@5.0.1 — MIT — https://github.com/chalk/ansi-regex#readme
 - ansi-styles@4.3.0 — MIT — https://github.com/chalk/ansi-styles#readme
-- argparse@2.0.1 — Python-2.0 — https://github.com/nodeca/argparse#readme
 - aria-hidden@1.2.6 — MIT — https://github.com/theKashey/aria-hidden#readme
 - aria-query@5.3.1 — Apache-2.0 — https://github.com/A11yance/aria-query#readme
 - assertion-error@2.0.1 — MIT — https://github.com/chaijs/assertion-error#readme
@@ -22307,20 +22305,17 @@ still covered by `pnpm run license:npm` policy checks.
 - axe-core@4.14.1 — MPL-2.0 — https://www.deque.com/axe/
 - axobject-query@4.1.0 — Apache-2.0 — https://github.com/A11yance/axobject-query#readme
 - bail@2.0.2 — MIT — https://github.com/wooorm/bail#readme
-- balanced-match@1.0.2 — MIT — https://github.com/juliangruber/balanced-match
 - balanced-match@4.0.4 — MIT — https://github.com/juliangruber/balanced-match#readme
 - baseline-browser-mapping@2.11.15 — Apache-2.0 — https://github.com/web-platform-dx/baseline-browser-mapping#readme
 - bidi-js@1.0.3 — MIT — https://github.com/lojjic/bidi-js#readme
 - boolbase@2.0.0 — ISC — https://github.com/fb55/boolbase
-- brace-expansion@1.1.22 — MIT — https://github.com/juliangruber/brace-expansion
 - brace-expansion@5.1.2 — MIT — https://github.com/juliangruber/brace-expansion#readme
 - c12@3.3.4 — MIT — https://github.com/unjs/c12#readme
 - cac@7.1.1 — MIT — https://github.com/cacjs/cac#readme
-- callsites@3.1.0 — MIT — https://github.com/sindresorhus/callsites#readme
+- cacheable@2.5.0 — MIT — https://github.com/jaredwray/cacheable#readme
 - caniuse-lite@1.0.30001809 — CC-BY-4.0 — https://github.com/browserslist/caniuse-lite#readme
 - ccount@2.0.1 — MIT — https://github.com/wooorm/ccount#readme
-- chai@6.2.2 — MIT — http://chaijs.com
-- chalk@4.1.2 — MIT — https://github.com/chalk/chalk#readme
+- chai@6.3.0 — MIT — http://chaijs.com
 - character-entities-html4@2.1.0 — MIT — https://github.com/wooorm/character-entities-html4#readme
 - character-entities-legacy@3.0.0 — MIT — https://github.com/wooorm/character-entities-legacy#readme
 - character-entities@2.0.2 — MIT — https://github.com/wooorm/character-entities#readme
@@ -22339,12 +22334,10 @@ still covered by `pnpm run license:npm` policy checks.
 - color-name@1.1.4 — MIT — https://github.com/colorjs/color-name
 - comma-separated-tokens@2.0.3 — MIT — https://github.com/wooorm/comma-separated-tokens#readme
 - compute-scroll-into-view@3.1.1 — MIT — https://scroll-into-view.dev
-- concat-map@0.0.1 — MIT — https://github.com/substack/node-concat-map#readme
 - confbox@0.1.8 — MIT — https://github.com/unjs/confbox#readme
 - confbox@0.2.4 — MIT — https://github.com/unjs/confbox#readme
 - confbox@0.3.2 — MIT — https://github.com/unjs/confbox#readme
 - consola@3.4.2 — MIT — https://github.com/unjs/consola#readme
-- convert-source-map@2.0.0 — MIT — https://github.com/thlorenz/convert-source-map
 - cross-spawn@7.1.2 — MIT — https://github.com/moxystudio/node-cross-spawn
 - css-select@7.0.0 — BSD-2-Clause — https://github.com/fb55/css-select#readme
 - css-tree@3.2.1 — MIT — https://github.com/csstree/csstree#readme
@@ -22379,20 +22372,19 @@ still covered by `pnpm run license:npm` policy checks.
 - entities@4.5.0 — BSD-2-Clause — https://github.com/fb55/entities#readme
 - entities@7.0.1 — BSD-2-Clause — https://github.com/fb55/entities#readme
 - entities@8.0.0 — BSD-2-Clause — https://github.com/fb55/entities#readme
-- es-module-lexer@2.2.0 — MIT — https://github.com/guybedford/es-module-lexer#readme
+- es-module-lexer@2.3.2 — MIT — https://github.com/guybedford/es-module-lexer#readme
 - esast-util-from-estree@2.0.0 — MIT — https://github.com/syntax-tree/esast-util-from-estree#readme
 - esast-util-from-js@2.0.1 — MIT — https://github.com/syntax-tree/esast-util-from-js#readme
 - esbuild@0.28.2 — MIT — https://github.com/evanw/esbuild#readme
 - escalade@3.2.0 — MIT — https://github.com/lukeed/escalade#readme
 - escape-string-regexp@4.0.0 — MIT — https://github.com/sindresorhus/escape-string-regexp#readme
 - escape-string-regexp@5.0.0 — MIT — https://github.com/sindresorhus/escape-string-regexp#readme
-- eslint-scope@8.4.0 — BSD-2-Clause — https://github.com/eslint/js/blob/main/packages/eslint-scope/README.md
+- eslint-scope@9.1.2 — BSD-2-Clause — https://github.com/eslint/js/blob/main/packages/eslint-scope/README.md
 - eslint-visitor-keys@3.4.3 — Apache-2.0 — https://github.com/eslint/eslint-visitor-keys#readme
-- eslint-visitor-keys@4.2.1 — Apache-2.0 — https://github.com/eslint/js/blob/main/packages/eslint-visitor-keys/README.md
 - eslint-visitor-keys@5.0.1 — Apache-2.0 — https://github.com/eslint/js/blob/main/packages/eslint-visitor-keys/README.md
-- eslint@9.39.4 — MIT — https://eslint.org
+- eslint@10.16.0 — MIT — https://eslint.org
 - esm-env@1.2.2 — MIT — https://github.com/benmccann/esm-env
-- espree@10.4.0 — BSD-2-Clause — https://github.com/eslint/js/blob/main/packages/espree/README.md
+- espree@11.2.0 — BSD-2-Clause — https://github.com/eslint/js/blob/main/packages/espree/README.md
 - esquery@1.7.0 — BSD-3-Clause — https://github.com/estools/esquery/
 - esrap@2.4.2 — MIT — https://github.com/sveltejs/esrap#readme
 - esrecurse@4.3.0 — BSD-2-Clause — https://github.com/estools/esrecurse
@@ -22414,10 +22406,10 @@ still covered by `pnpm run license:npm` policy checks.
 - fast-levenshtein@2.0.6 — MIT — https://github.com/hiddentao/fast-levenshtein#readme
 - fd-package-json@2.0.0 — MIT — https://github.com/es-tooling/fd-package-json#readme
 - fdir@6.5.0 — MIT — https://github.com/thecodrr/fdir#readme
-- file-entry-cache@8.0.0 — MIT — https://github.com/jaredwray/file-entry-cache#readme
+- file-entry-cache@11.1.5 — MIT — https://github.com/jaredwray/cacheable#readme
 - filesize@11.0.35 — BSD-3-Clause — https://filesizejs.com
 - find-up@5.0.0 — MIT — https://github.com/sindresorhus/find-up#readme
-- flat-cache@4.0.1 — MIT — https://github.com/jaredwray/flat-cache#readme
+- flat-cache@6.1.23 — MIT — https://github.com/jaredwray/cacheable#readme
 - flatted@3.4.2 — ISC — https://github.com/WebReflection/flatted#readme
 - formatly@0.12.3 — MIT — https://github.com/JoshuaKGoldberg/formatly#readme
 - framer-motion@14.14.0 — MIT — https://github.com/motiondivision/motion#readme
@@ -22431,10 +22423,9 @@ still covered by `pnpm run license:npm` policy checks.
 - giget@3.3.1 — MIT — https://github.com/unjs/giget#readme
 - github-slugger@2.0.0 — ISC — https://github.com/Flet/github-slugger
 - glob-parent@6.0.2 — ISC — https://github.com/gulpjs/glob-parent#readme
-- globals@14.0.0 — MIT — https://github.com/sindresorhus/globals#readme
 - globals@17.14.0 — MIT — https://github.com/sindresorhus/globals#readme
 - graceful-fs@4.2.11 — ISC — https://github.com/isaacs/node-graceful-fs#readme
-- has-flag@4.0.0 — MIT — https://github.com/sindresorhus/has-flag#readme
+- hashery@1.5.1 — MIT — https://github.com/jaredwray/hashery#readme
 - hast-util-from-dom@5.0.1 — ISC — https://github.com/syntax-tree/hast-util-from-dom#readme
 - hast-util-parse-selector@4.0.0 — MIT — https://github.com/syntax-tree/hast-util-parse-selector#readme
 - hast-util-to-estree@3.1.3 — MIT — https://github.com/syntax-tree/hast-util-to-estree#readme
@@ -22443,13 +22434,14 @@ still covered by `pnpm run license:npm` policy checks.
 - hast-util-whitespace@3.0.0 — MIT — https://github.com/syntax-tree/hast-util-whitespace#readme
 - hastscript@9.0.1 — MIT — https://github.com/syntax-tree/hastscript#readme
 - hookable@6.1.2 — MIT — https://github.com/unjs/hookable#readme
+- hookified@1.15.1 — MIT — https://github.com/jaredwray/hookified#readme
+- hookified@2.2.0 — MIT — https://github.com/jaredwray/hookified#readme
 - html-encoding-sniffer@6.0.0 — MIT — https://github.com/jsdom/html-encoding-sniffer#readme
 - html-escaper@3.0.3 — MIT — https://github.com/WebReflection/html-escaper
 - html-void-elements@3.0.0 — MIT — https://github.com/wooorm/html-void-elements#readme
 - htmlparser2@10.1.0 — MIT — https://github.com/fb55/htmlparser2#readme
 - ignore@5.3.2 — MIT — https://github.com/kaelzhang/node-ignore#readme
 - ignore@7.0.5 — MIT — https://github.com/kaelzhang/node-ignore#readme
-- import-fresh@3.3.1 — MIT — https://github.com/sindresorhus/import-fresh#readme
 - imurmurhash@0.1.4 — MIT — https://github.com/jensyt/imurmurhash-js
 - inline-style-parser@0.2.7 — MIT — https://github.com/remarkablemark/inline-style-parser#readme
 - is-alphabetical@2.0.1 — MIT — https://github.com/wooorm/is-alphabetical#readme
@@ -22468,13 +22460,11 @@ still covered by `pnpm run license:npm` policy checks.
 - jiti@2.7.0 — MIT — https://github.com/unjs/jiti#readme
 - js-binary-schema-parser@2.0.3 — MIT — https://github.com/matt-way/jsBinarySchemaParser
 - js-tokens@10.0.2 — MIT — https://github.com/lydell/js-tokens#readme
-- js-yaml@4.3.2 — MIT — https://github.com/nodeca/js-yaml#readme
 - jsdom@29.1.1 — MIT — https://github.com/jsdom/jsdom#readme
-- json-buffer@3.0.1 — MIT — https://github.com/dominictarr/json-buffer
 - json-schema-traverse@0.4.1 — MIT — https://github.com/epoberezkin/json-schema-traverse#readme
 - json-stable-stringify-without-jsonify@1.0.1 — MIT — https://github.com/samn/json-stable-stringify
 - json5@2.2.3 — MIT — http://json5.org/
-- keyv@4.5.4 — MIT — https://github.com/jaredwray/keyv
+- keyv@5.6.0 — MIT — https://github.com/jaredwray/keyv
 - knip@6.49.0 — ISC — https://knip.dev
 - levn@0.4.1 — MIT — https://github.com/gkz/levn
 - lightningcss@1.33.0 — MPL-2.0 — https://github.com/parcel-bundler/lightningcss#readme
@@ -22548,7 +22538,6 @@ still covered by `pnpm run license:npm` policy checks.
 - micromark@4.0.2 — MIT — https://github.com/micromark/micromark/tree/main#readme
 - micromark@4.0.3 — MIT — https://github.com/micromark/micromark/tree/main#readme
 - minimatch@11.0.10 — BlueOak-1.0.0 — https://github.com/isaacs/minimatch#readme
-- minimatch@3.1.5 — ISC — https://github.com/isaacs/minimatch#readme
 - mlly@1.8.2 — MIT — https://github.com/unjs/mlly#readme
 - motion-dom@14.14.0 — MIT — https://github.com/motiondivision/motion#readme
 - motion-utils@14.7.0 — MIT — https://github.com/motiondivision/motion#readme
@@ -22574,7 +22563,6 @@ still covered by `pnpm run license:npm` policy checks.
 - p-limit@3.1.0 — MIT — https://github.com/sindresorhus/p-limit#readme
 - p-locate@5.0.0 — MIT — https://github.com/sindresorhus/p-locate#readme
 - package-manager-detector@1.10.0 — MIT — https://github.com/made-in-common/package-manager-detector#readme
-- parent-module@1.0.1 — MIT — https://github.com/sindresorhus/parent-module#readme
 - parse-entities@4.0.2 — MIT — https://github.com/wooorm/parse-entities#readme
 - parse-standard-args@0.3.0 — MIT — https://github.com/JoshuaKGoldberg/parse-standard-args#readme
 - parse5@8.0.1 — MIT — https://parse5.js.org
@@ -22597,6 +22585,7 @@ still covered by `pnpm run license:npm` policy checks.
 - property-information@7.2.0 — MIT — https://github.com/wooorm/property-information#readme
 - publish-browser-extension@6.2.0 — MIT — https://github.com/aklinker1/publish-browser-extension#readme
 - punycode@2.3.1 — MIT — https://mths.be/punycode
+- qified@0.10.1 — MIT — https://github.com/jaredwray/qified#readme
 - quansync@0.2.11 — MIT — https://github.com/quansync-dev/quansync#readme
 - rc9@3.1.0 — MIT — https://github.com/unjs/rc9#readme
 - react-dom@19.3.1 — MIT — https://react.dev/
@@ -22622,7 +22611,6 @@ still covered by `pnpm run license:npm` policy checks.
 - remark@15.0.1 — MIT — https://remark.js.org
 - require-directory@2.1.1 — MIT — https://github.com/troygoode/node-require-directory/
 - require-from-string@2.0.2 — MIT — https://github.com/floatdrop/require-from-string#readme
-- resolve-from@4.0.0 — MIT — https://github.com/sindresorhus/resolve-from#readme
 - resolve-pkg-maps@1.0.0 — MIT — https://github.com/privatenumber/resolve-pkg-maps#readme
 - rolldown@1.3.4 — MIT — https://rolldown.rs/
 - sade@1.8.1 — MIT — https://github.com/lukeed/sade#readme
@@ -22634,24 +22622,20 @@ still covered by `pnpm run license:npm` policy checks.
 - shebang-command@2.0.0 — MIT — https://github.com/kevva/shebang-command#readme
 - shebang-regex@3.0.0 — MIT — https://github.com/sindresorhus/shebang-regex#readme
 - shiki@4.6.0 — MIT — https://github.com/shikijs/shiki#readme
-- siginfo@2.0.0 — ISC — https://github.com/emilbayes/siginfo#readme
 - smol-toml@1.9.1 — BSD-3-Clause — https://github.com/squirrelchat/smol-toml#readme
 - source-map-js@1.2.2 — BSD-3-Clause — https://github.com/7rulnik/source-map-js
 - source-map@0.7.6 — BSD-3-Clause — https://github.com/mozilla/source-map
 - space-separated-tokens@2.0.2 — MIT — https://github.com/wooorm/space-separated-tokens#readme
-- stackback@0.0.2 — MIT — https://github.com/shtylman/node-stackback#readme
-- std-env@4.1.0 — MIT — https://github.com/unjs/std-env#readme
+- std-env@4.3.0 — MIT — https://github.com/unjs/std-env#readme
 - string-width@4.2.3 — MIT — https://github.com/sindresorhus/string-width#readme
 - stringify-entities@4.0.4 — MIT — https://github.com/wooorm/stringify-entities#readme
 - strip-ansi@6.0.1 — MIT — https://github.com/chalk/strip-ansi#readme
-- strip-json-comments@3.1.1 — MIT — https://github.com/sindresorhus/strip-json-comments#readme
 - strip-json-comments@5.0.3 — MIT — https://github.com/sindresorhus/strip-json-comments#readme
 - strip-literal@4.0.0 — MIT — https://github.com/antfu/strip-literal#readme
 - style-to-js@1.1.21 — MIT — https://github.com/remarkablemark/style-to-js#readme
 - style-to-object@1.0.14 — MIT — https://github.com/remarkablemark/style-to-object#readme
 - styled-jsx@5.1.6 — MIT — https://github.com/vercel/styled-jsx#readme
 - superlock@1.4.14 — MIT — https://superlock.js.org/
-- supports-color@7.2.0 — MIT — https://github.com/chalk/supports-color#readme
 - svelte-check@4.7.9 — MIT — https://github.com/sveltejs/language-tools#readme
 - svelte@5.59.2 — MIT — https://svelte.dev
 - symbol-tree@3.2.4 — MIT — https://github.com/jsdom/js-symbol-tree#symbol-tree
@@ -22659,10 +22643,9 @@ still covered by `pnpm run license:npm` policy checks.
 - tapable@2.3.3 — MIT — https://github.com/webpack/tapable
 - tasuku@2.3.0 — MIT — https://github.com/privatenumber/tasuku#readme
 - tiny-open@1.3.0 — MIT — https://github.com/fabiospampinato/tiny-open#readme
-- tinybench@2.9.0 — MIT — https://github.com/tinylibs/tinybench#readme
+- tinybench@6.2.5 — MIT — https://github.com/tinylibs/tinybench#readme
 - tinyexec@1.4.0 — MIT — https://github.com/tinylibs/tinyexec#readme
 - tinyglobby@0.2.17 — MIT — https://superchupu.dev/tinyglobby
-- tinyrainbow@3.1.0 — MIT — https://github.com/tinylibs/tinyrainbow#readme
 - tldts-core@7.4.5 — MIT — https://github.com/remusao/tldts#readme
 - tldts@7.4.5 — MIT — https://github.com/remusao/tldts#readme
 - tough-cookie@6.0.1 — BSD-3-Clause — https://github.com/salesforce/tough-cookie
@@ -22697,7 +22680,7 @@ still covered by `pnpm run license:npm` policy checks.
 - vfile@6.0.3 — MIT — https://github.com/vfile/vfile#readme
 - vite@8.4.0 — MIT — https://vite.dev
 - vitefu@1.1.3 — MIT — https://github.com/svitejs/vitefu#readme
-- vitest@4.1.12 — MIT — https://vitest.dev
+- vitest@5.1.2 — MIT — https://vitest.dev
 - w3c-xmlserializer@5.0.0 — MIT — https://github.com/jsdom/w3c-xmlserializer#readme
 - walk-up-path@4.0.0 — ISC — https://github.com/isaacs/walk-up-path#readme
 - wasm-feature-detect@1.10.1 — Apache-2.0 — https://github.com/GoogleChromeLabs/wasm-feature-detect#readme
@@ -22707,7 +22690,7 @@ still covered by `pnpm run license:npm` policy checks.
 - whatwg-mimetype@5.0.0 — MIT — https://github.com/jsdom/whatwg-mimetype#readme
 - whatwg-url@16.0.1 — MIT — https://github.com/jsdom/whatwg-url#readme
 - which@2.0.2 — ISC — https://github.com/isaacs/node-which#readme
-- why-is-node-running@2.3.0 — MIT — https://github.com/mafintosh/why-is-node-running
+- why-is-node-running@3.2.1 — MIT — https://github.com/mafintosh/why-is-node-running
 - word-wrap@1.2.5 — MIT — https://github.com/jonschlinkert/word-wrap
 - wrap-ansi@7.0.0 — MIT — https://github.com/chalk/wrap-ansi#readme
 - wxt@0.21.5 — MIT — https://wxt.dev
@@ -23493,6 +23476,66 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
+### @cacheable/memory@2.2.0
+
+- License: MIT
+- Package path: `node_modules/.pnpm/@cacheable+memory@2.2.0/node_modules/@cacheable/memory`
+- Homepage: https://github.com/jaredwray/cacheable#readme
+
+#### LICENSE
+
+```text
+MIT License & © Jared Wray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+### @cacheable/utils@2.5.0
+
+- License: MIT
+- Package path: `node_modules/.pnpm/@cacheable+utils@2.5.0/node_modules/@cacheable/utils`
+- Homepage: https://github.com/jaredwray/cacheable#readme
+
+#### LICENSE
+
+```text
+MIT License & © Jared Wray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
 ### @csstools/color-helpers@6.1.0
 
 - License: MIT-0
@@ -23678,7 +23721,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ### @eslint-community/eslint-utils@4.9.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@eslint-community+eslint-utils@4.9.1_eslint@9.39.4_jiti@2.7.0_/node_modules/@eslint-community/eslint-utils`
+- Package path: `node_modules/.pnpm/@eslint-community+eslint-utils@4.9.1_eslint@10.16.0_jiti@2.7.0_/node_modules/@eslint-community/eslint-utils`
 - Homepage: https://github.com/eslint-community/eslint-utils#readme
 
 #### LICENSE
@@ -23739,10 +23782,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @eslint/config-array@0.21.2
+### @eslint/config-array@0.23.7
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/@eslint+config-array@0.21.2/node_modules/@eslint/config-array`
+- Package path: `node_modules/.pnpm/@eslint+config-array@0.23.7/node_modules/@eslint/config-array`
 - Homepage: https://github.com/eslint/rewrite/tree/main/packages/config-array#readme
 
 #### LICENSE
@@ -23951,10 +23994,10 @@ Apache License
    limitations under the License.
 ```
 
-### @eslint/config-helpers@0.4.2
+### @eslint/config-helpers@0.7.0
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/@eslint+config-helpers@0.4.2/node_modules/@eslint/config-helpers`
+- Package path: `node_modules/.pnpm/@eslint+config-helpers@0.7.0/node_modules/@eslint/config-helpers`
 - Homepage: https://github.com/eslint/rewrite/tree/main/packages/config-helpers#readme
 
 #### LICENSE
@@ -24163,10 +24206,10 @@ Apache License
    limitations under the License.
 ```
 
-### @eslint/core@0.17.0
+### @eslint/core@1.2.1
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/@eslint+core@0.17.0/node_modules/@eslint/core`
+- Package path: `node_modules/.pnpm/@eslint+core@1.2.1/node_modules/@eslint/core`
 - Homepage: https://github.com/eslint/rewrite/tree/main/packages/core#readme
 
 #### LICENSE
@@ -24375,40 +24418,10 @@ Apache License
    limitations under the License.
 ```
 
-### @eslint/eslintrc@3.3.5
+### @eslint/js@10.0.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@eslint+eslintrc@3.3.5/node_modules/@eslint/eslintrc`
-- Homepage: https://github.com/eslint/eslintrc#readme
-
-#### LICENSE
-
-```text
-Copyright OpenJS Foundation and other contributors, <www.openjsf.org>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
-
-### @eslint/js@9.39.4
-
-- License: MIT
-- Package path: `node_modules/.pnpm/@eslint+js@9.39.4/node_modules/@eslint/js`
+- Package path: `node_modules/.pnpm/@eslint+js@10.0.1_eslint@10.16.0_jiti@2.7.0_/node_modules/@eslint/js`
 - Homepage: https://eslint.org
 
 #### LICENSE
@@ -24435,10 +24448,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### @eslint/object-schema@2.1.7
+### @eslint/object-schema@3.0.5
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/@eslint+object-schema@2.1.7/node_modules/@eslint/object-schema`
+- Package path: `node_modules/.pnpm/@eslint+object-schema@3.0.5/node_modules/@eslint/object-schema`
 - Homepage: https://github.com/eslint/rewrite/tree/main/packages/object-schema#readme
 
 #### LICENSE
@@ -24647,10 +24660,10 @@ Apache License
    limitations under the License.
 ```
 
-### @eslint/plugin-kit@0.4.1
+### @eslint/plugin-kit@0.7.3
 
 - License: Apache-2.0
-- Package path: `node_modules/.pnpm/@eslint+plugin-kit@0.4.1/node_modules/@eslint/plugin-kit`
+- Package path: `node_modules/.pnpm/@eslint+plugin-kit@0.7.3/node_modules/@eslint/plugin-kit`
 - Homepage: https://github.com/eslint/rewrite/tree/main/packages/plugin-kit#readme
 
 #### LICENSE
@@ -27063,6 +27076,71 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+```
+
+### @keyv/bigmap@1.3.1
+
+- License: MIT
+- Package path: `node_modules/.pnpm/@keyv+bigmap@1.3.1_keyv@5.6.0/node_modules/@keyv/bigmap`
+- Homepage: https://github.com/jaredwray/keyv
+
+#### LICENSE
+
+```text
+MIT License
+
+Copyright (c) Jared Wray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### @keyv/serialize@1.1.1
+
+- License: MIT
+- Package path: `node_modules/.pnpm/@keyv+serialize@1.1.1/node_modules/@keyv/serialize`
+- Homepage: https://github.com/jaredwray/keyv
+
+#### LICENSE
+
+```text
+MIT License
+
+Copyright (c) 2017-2021 Luke Childs
+Copyright (c) 2021-2022 Jared Wray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### @lucide/svelte@1.85.0
@@ -29487,6 +29565,38 @@ MIT License
     SOFTWARE
 ```
 
+### @types/esrecurse@4.3.1
+
+- License: MIT
+- Package path: `node_modules/.pnpm/@types+esrecurse@4.3.1/node_modules/@types/esrecurse`
+- Homepage: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/esrecurse
+
+#### LICENSE
+
+```text
+MIT License
+
+    Copyright (c) Microsoft Corporation.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
+```
+
 ### @types/estree-jsx@1.0.5
 
 - License: MIT
@@ -29906,7 +30016,7 @@ MIT License
 ### @typescript-eslint/eslint-plugin@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+eslint-plugin@8.74.0_@typescript-eslint+parser@8.74.0_eslint@9.39.4__df79d5bd2b9e3415b054acb53ba1a359/node_modules/@typescript-eslint/eslint-plugin`
+- Package path: `node_modules/.pnpm/@typescript-eslint+eslint-plugin@8.74.0_@typescript-eslint+parser@8.74.0_eslint@10.16.0_3d7c955029c94219acaa1f3d291c3e84/node_modules/@typescript-eslint/eslint-plugin`
 - Homepage: https://typescript-eslint.io/packages/eslint-plugin
 
 #### LICENSE
@@ -29938,7 +30048,7 @@ SOFTWARE.
 ### @typescript-eslint/parser@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+parser@8.74.0_eslint@9.39.4_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/parser`
+- Package path: `node_modules/.pnpm/@typescript-eslint+parser@8.74.0_eslint@10.16.0_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/parser`
 - Homepage: https://typescript-eslint.io/packages/parser
 
 #### LICENSE
@@ -30066,7 +30176,7 @@ SOFTWARE.
 ### @typescript-eslint/type-utils@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+type-utils@8.74.0_eslint@9.39.4_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/type-utils`
+- Package path: `node_modules/.pnpm/@typescript-eslint+type-utils@8.74.0_eslint@10.16.0_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/type-utils`
 - Homepage: https://typescript-eslint.io
 
 #### LICENSE
@@ -30162,7 +30272,7 @@ SOFTWARE.
 ### @typescript-eslint/utils@8.74.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@typescript-eslint+utils@8.74.0_eslint@9.39.4_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/utils`
+- Package path: `node_modules/.pnpm/@typescript-eslint+utils@8.74.0_eslint@10.16.0_jiti@2.7.0__typescript@6.0.3/node_modules/@typescript-eslint/utils`
 - Homepage: https://typescript-eslint.io/packages/utils
 
 #### LICENSE
@@ -30249,42 +30359,10 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### @vitest/expect@4.1.12
+### @vitest/mocker@5.1.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@vitest+expect@4.1.12/node_modules/@vitest/expect`
-- Homepage: https://vitest.dev/api/expect
-
-#### LICENSE
-
-```text
-MIT License
-
-Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### @vitest/mocker@4.1.12
-
-- License: MIT
-- Package path: `node_modules/.pnpm/@vitest+mocker@4.1.12_vite@8.4.0_@types+node@26.6.11_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.13_yaml@2.9.1_/node_modules/@vitest/mocker`
+- Package path: `node_modules/.pnpm/@vitest+mocker@5.1.2_vite@8.4.0_@types+node@26.6.11_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.13_yaml@2.9.1_/node_modules/@vitest/mocker`
 - Homepage: https://github.com/vitest-dev/vitest/tree/main/packages/mocker
 
 #### LICENSE
@@ -30313,139 +30391,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @vitest/pretty-format@4.1.12
+### @vitest/spy@5.1.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@vitest+pretty-format@4.1.12/node_modules/@vitest/pretty-format`
-- Homepage: https://github.com/vitest-dev/vitest/tree/main/packages/pretty-format
-
-#### LICENSE
-
-```text
-MIT License
-
-Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### @vitest/runner@4.1.12
-
-- License: MIT
-- Package path: `node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner`
-- Homepage: https://vitest.dev/api/advanced/runner
-
-#### LICENSE
-
-```text
-MIT License
-
-Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### @vitest/snapshot@4.1.12
-
-- License: MIT
-- Package path: `node_modules/.pnpm/@vitest+snapshot@4.1.12/node_modules/@vitest/snapshot`
-- Homepage: https://vitest.dev/guide/snapshot
-
-#### LICENSE
-
-```text
-MIT License
-
-Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### @vitest/spy@4.1.12
-
-- License: MIT
-- Package path: `node_modules/.pnpm/@vitest+spy@4.1.12/node_modules/@vitest/spy`
+- Package path: `node_modules/.pnpm/@vitest+spy@5.1.2/node_modules/@vitest/spy`
 - Homepage: https://vitest.dev/api/mock
-
-#### LICENSE
-
-```text
-MIT License
-
-Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### @vitest/utils@4.1.12
-
-- License: MIT
-- Package path: `node_modules/.pnpm/@vitest+utils@4.1.12/node_modules/@vitest/utils`
-- Homepage: https://github.com/vitest-dev/vitest/tree/main/packages/utils
 
 #### LICENSE
 
@@ -30604,7 +30554,7 @@ SOFTWARE.
 ### @wxt-dev/module-svelte@2.0.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/@wxt-dev+module-svelte@2.0.5_svelte@5.59.2_@typescript-eslint+types@8.74.0__vite@8.4.0__00a7f432344302ba7b401872256539ba/node_modules/@wxt-dev/module-svelte`
+- Package path: `node_modules/.pnpm/@wxt-dev+module-svelte@2.0.5_svelte@5.59.2_@typescript-eslint+types@8.74.0__vite@8.4.0__4b0c9c8c7a0fa204422627ed3aa5dc6f/node_modules/@wxt-dev/module-svelte`
 - Homepage: https://github.com/wxt-dev/wxt/blob/main/packages/module-svelte/README.md
 
 #### LICENSE
@@ -30715,7 +30665,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### acorn-jsx@5.3.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/acorn-jsx@5.3.2_acorn@8.18.0/node_modules/acorn-jsx`
+- Package path: `node_modules/.pnpm/acorn-jsx@5.3.2_acorn@8.19.0/node_modules/acorn-jsx`
 - Homepage: https://github.com/acornjs/acorn-jsx
 
 #### LICENSE
@@ -30876,271 +30826,6 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### argparse@2.0.1
-
-- License: Python-2.0
-- Package path: `node_modules/.pnpm/argparse@2.0.1/node_modules/argparse`
-- Homepage: https://github.com/nodeca/argparse#readme
-
-#### LICENSE
-
-```text
-A. HISTORY OF THE SOFTWARE
-==========================
-
-Python was created in the early 1990s by Guido van Rossum at Stichting
-Mathematisch Centrum (CWI, see http://www.cwi.nl) in the Netherlands
-as a successor of a language called ABC.  Guido remains Python's
-principal author, although it includes many contributions from others.
-
-In 1995, Guido continued his work on Python at the Corporation for
-National Research Initiatives (CNRI, see http://www.cnri.reston.va.us)
-in Reston, Virginia where he released several versions of the
-software.
-
-In May 2000, Guido and the Python core development team moved to
-BeOpen.com to form the BeOpen PythonLabs team.  In October of the same
-year, the PythonLabs team moved to Digital Creations, which became
-Zope Corporation.  In 2001, the Python Software Foundation (PSF, see
-https://www.python.org/psf/) was formed, a non-profit organization
-created specifically to own Python-related Intellectual Property.
-Zope Corporation was a sponsoring member of the PSF.
-
-All Python releases are Open Source (see http://www.opensource.org for
-the Open Source Definition).  Historically, most, but not all, Python
-releases have also been GPL-compatible; the table below summarizes
-the various releases.
-
-    Release         Derived     Year        Owner       GPL-
-                    from                                compatible? (1)
-
-    0.9.0 thru 1.2              1991-1995   CWI         yes
-    1.3 thru 1.5.2  1.2         1995-1999   CNRI        yes
-    1.6             1.5.2       2000        CNRI        no
-    2.0             1.6         2000        BeOpen.com  no
-    1.6.1           1.6         2001        CNRI        yes (2)
-    2.1             2.0+1.6.1   2001        PSF         no
-    2.0.1           2.0+1.6.1   2001        PSF         yes
-    2.1.1           2.1+2.0.1   2001        PSF         yes
-    2.1.2           2.1.1       2002        PSF         yes
-    2.1.3           2.1.2       2002        PSF         yes
-    2.2 and above   2.1.1       2001-now    PSF         yes
-
-Footnotes:
-
-(1) GPL-compatible doesn't mean that we're distributing Python under
-    the GPL.  All Python licenses, unlike the GPL, let you distribute
-    a modified version without making your changes open source.  The
-    GPL-compatible licenses make it possible to combine Python with
-    other software that is released under the GPL; the others don't.
-
-(2) According to Richard Stallman, 1.6.1 is not GPL-compatible,
-    because its license has a choice of law clause.  According to
-    CNRI, however, Stallman's lawyer has told CNRI's lawyer that 1.6.1
-    is "not incompatible" with the GPL.
-
-Thanks to the many outside volunteers who have worked under Guido's
-direction to make these releases possible.
-
-
-B. TERMS AND CONDITIONS FOR ACCESSING OR OTHERWISE USING PYTHON
-===============================================================
-
-PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2
---------------------------------------------
-
-1. This LICENSE AGREEMENT is between the Python Software Foundation
-("PSF"), and the Individual or Organization ("Licensee") accessing and
-otherwise using this software ("Python") in source or binary form and
-its associated documentation.
-
-2. Subject to the terms and conditions of this License Agreement, PSF hereby
-grants Licensee a nonexclusive, royalty-free, world-wide license to reproduce,
-analyze, test, perform and/or display publicly, prepare derivative works,
-distribute, and otherwise use Python alone or in any derivative version,
-provided, however, that PSF's License Agreement and PSF's notice of copyright,
-i.e., "Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010,
-2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020 Python Software Foundation;
-All Rights Reserved" are retained in Python alone or in any derivative version
-prepared by Licensee.
-
-3. In the event Licensee prepares a derivative work that is based on
-or incorporates Python or any part thereof, and wants to make
-the derivative work available to others as provided herein, then
-Licensee hereby agrees to include in any such work a brief summary of
-the changes made to Python.
-
-4. PSF is making Python available to Licensee on an "AS IS"
-basis.  PSF MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
-IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PSF MAKES NO AND
-DISCLAIMS ANY REPRESENTATION OR WARRANTY OF MERCHANTABILITY OR FITNESS
-FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF PYTHON WILL NOT
-INFRINGE ANY THIRD PARTY RIGHTS.
-
-5. PSF SHALL NOT BE LIABLE TO LICENSEE OR ANY OTHER USERS OF PYTHON
-FOR ANY INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES OR LOSS AS
-A RESULT OF MODIFYING, DISTRIBUTING, OR OTHERWISE USING PYTHON,
-OR ANY DERIVATIVE THEREOF, EVEN IF ADVISED OF THE POSSIBILITY THEREOF.
-
-6. This License Agreement will automatically terminate upon a material
-breach of its terms and conditions.
-
-7. Nothing in this License Agreement shall be deemed to create any
-relationship of agency, partnership, or joint venture between PSF and
-Licensee.  This License Agreement does not grant permission to use PSF
-trademarks or trade name in a trademark sense to endorse or promote
-products or services of Licensee, or any third party.
-
-8. By copying, installing or otherwise using Python, Licensee
-agrees to be bound by the terms and conditions of this License
-Agreement.
-
-
-BEOPEN.COM LICENSE AGREEMENT FOR PYTHON 2.0
--------------------------------------------
-
-BEOPEN PYTHON OPEN SOURCE LICENSE AGREEMENT VERSION 1
-
-1. This LICENSE AGREEMENT is between BeOpen.com ("BeOpen"), having an
-office at 160 Saratoga Avenue, Santa Clara, CA 95051, and the
-Individual or Organization ("Licensee") accessing and otherwise using
-this software in source or binary form and its associated
-documentation ("the Software").
-
-2. Subject to the terms and conditions of this BeOpen Python License
-Agreement, BeOpen hereby grants Licensee a non-exclusive,
-royalty-free, world-wide license to reproduce, analyze, test, perform
-and/or display publicly, prepare derivative works, distribute, and
-otherwise use the Software alone or in any derivative version,
-provided, however, that the BeOpen Python License is retained in the
-Software, alone or in any derivative version prepared by Licensee.
-
-3. BeOpen is making the Software available to Licensee on an "AS IS"
-basis.  BEOPEN MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
-IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, BEOPEN MAKES NO AND
-DISCLAIMS ANY REPRESENTATION OR WARRANTY OF MERCHANTABILITY OR FITNESS
-FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF THE SOFTWARE WILL NOT
-INFRINGE ANY THIRD PARTY RIGHTS.
-
-4. BEOPEN SHALL NOT BE LIABLE TO LICENSEE OR ANY OTHER USERS OF THE
-SOFTWARE FOR ANY INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES OR LOSS
-AS A RESULT OF USING, MODIFYING OR DISTRIBUTING THE SOFTWARE, OR ANY
-DERIVATIVE THEREOF, EVEN IF ADVISED OF THE POSSIBILITY THEREOF.
-
-5. This License Agreement will automatically terminate upon a material
-breach of its terms and conditions.
-
-6. This License Agreement shall be governed by and interpreted in all
-respects by the law of the State of California, excluding conflict of
-law provisions.  Nothing in this License Agreement shall be deemed to
-create any relationship of agency, partnership, or joint venture
-between BeOpen and Licensee.  This License Agreement does not grant
-permission to use BeOpen trademarks or trade names in a trademark
-sense to endorse or promote products or services of Licensee, or any
-third party.  As an exception, the "BeOpen Python" logos available at
-http://www.pythonlabs.com/logos.html may be used according to the
-permissions granted on that web page.
-
-7. By copying, installing or otherwise using the software, Licensee
-agrees to be bound by the terms and conditions of this License
-Agreement.
-
-
-CNRI LICENSE AGREEMENT FOR PYTHON 1.6.1
----------------------------------------
-
-1. This LICENSE AGREEMENT is between the Corporation for National
-Research Initiatives, having an office at 1895 Preston White Drive,
-Reston, VA 20191 ("CNRI"), and the Individual or Organization
-("Licensee") accessing and otherwise using Python 1.6.1 software in
-source or binary form and its associated documentation.
-
-2. Subject to the terms and conditions of this License Agreement, CNRI
-hereby grants Licensee a nonexclusive, royalty-free, world-wide
-license to reproduce, analyze, test, perform and/or display publicly,
-prepare derivative works, distribute, and otherwise use Python 1.6.1
-alone or in any derivative version, provided, however, that CNRI's
-License Agreement and CNRI's notice of copyright, i.e., "Copyright (c)
-1995-2001 Corporation for National Research Initiatives; All Rights
-Reserved" are retained in Python 1.6.1 alone or in any derivative
-version prepared by Licensee.  Alternately, in lieu of CNRI's License
-Agreement, Licensee may substitute the following text (omitting the
-quotes): "Python 1.6.1 is made available subject to the terms and
-conditions in CNRI's License Agreement.  This Agreement together with
-Python 1.6.1 may be located on the Internet using the following
-unique, persistent identifier (known as a handle): 1895.22/1013.  This
-Agreement may also be obtained from a proxy server on the Internet
-using the following URL: http://hdl.handle.net/1895.22/1013".
-
-3. In the event Licensee prepares a derivative work that is based on
-or incorporates Python 1.6.1 or any part thereof, and wants to make
-the derivative work available to others as provided herein, then
-Licensee hereby agrees to include in any such work a brief summary of
-the changes made to Python 1.6.1.
-
-4. CNRI is making Python 1.6.1 available to Licensee on an "AS IS"
-basis.  CNRI MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
-IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, CNRI MAKES NO AND
-DISCLAIMS ANY REPRESENTATION OR WARRANTY OF MERCHANTABILITY OR FITNESS
-FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF PYTHON 1.6.1 WILL NOT
-INFRINGE ANY THIRD PARTY RIGHTS.
-
-5. CNRI SHALL NOT BE LIABLE TO LICENSEE OR ANY OTHER USERS OF PYTHON
-1.6.1 FOR ANY INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES OR LOSS AS
-A RESULT OF MODIFYING, DISTRIBUTING, OR OTHERWISE USING PYTHON 1.6.1,
-OR ANY DERIVATIVE THEREOF, EVEN IF ADVISED OF THE POSSIBILITY THEREOF.
-
-6. This License Agreement will automatically terminate upon a material
-breach of its terms and conditions.
-
-7. This License Agreement shall be governed by the federal
-intellectual property law of the United States, including without
-limitation the federal copyright law, and, to the extent such
-U.S. federal law does not apply, by the law of the Commonwealth of
-Virginia, excluding Virginia's conflict of law provisions.
-Notwithstanding the foregoing, with regard to derivative works based
-on Python 1.6.1 that incorporate non-separable material that was
-previously distributed under the GNU General Public License (GPL), the
-law of the Commonwealth of Virginia shall govern this License
-Agreement only as to issues arising under or with respect to
-Paragraphs 4, 5, and 7 of this License Agreement.  Nothing in this
-License Agreement shall be deemed to create any relationship of
-agency, partnership, or joint venture between CNRI and Licensee.  This
-License Agreement does not grant permission to use CNRI trademarks or
-trade name in a trademark sense to endorse or promote products or
-services of Licensee, or any third party.
-
-8. By clicking on the "ACCEPT" button where indicated, or by copying,
-installing or otherwise using Python 1.6.1, Licensee agrees to be
-bound by the terms and conditions of this License Agreement.
-
-        ACCEPT
-
-
-CWI LICENSE AGREEMENT FOR PYTHON 0.9.0 THROUGH 1.2
---------------------------------------------------
-
-Copyright (c) 1991 - 1995, Stichting Mathematisch Centrum Amsterdam,
-The Netherlands.  All rights reserved.
-
-Permission to use, copy, modify, and distribute this software and its
-documentation for any purpose and without fee is hereby granted,
-provided that the above copyright notice appear in all copies and that
-both that copyright notice and this permission notice appear in
-supporting documentation, and that the name of Stichting Mathematisch
-Centrum or CWI not be used in advertising or publicity pertaining to
-distribution of the software without specific, written prior
-permission.
-
-STICHTING MATHEMATISCH CENTRUM DISCLAIMS ALL WARRANTIES WITH REGARD TO
-THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS, IN NO EVENT SHALL STICHTING MATHEMATISCH CENTRUM BE LIABLE
-FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
-OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
 ### aria-hidden@1.2.6
@@ -32138,38 +31823,6 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### balanced-match@1.0.2
-
-- License: MIT
-- Package path: `node_modules/.pnpm/balanced-match@1.0.2/node_modules/balanced-match`
-- Homepage: https://github.com/juliangruber/balanced-match
-
-#### LICENSE.md
-
-```text
-(MIT)
-
-Copyright (c) 2013 Julian Gruber &lt;julian@juliangruber.com&gt;
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
 ### balanced-match@4.0.4
 
 - License: MIT
@@ -32473,38 +32126,6 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### brace-expansion@1.1.22
-
-- License: MIT
-- Package path: `node_modules/.pnpm/brace-expansion@1.1.22/node_modules/brace-expansion`
-- Homepage: https://github.com/juliangruber/brace-expansion
-
-#### LICENSE
-
-```text
-MIT License
-
-Copyright (c) 2013 Julian Gruber <julian@juliangruber.com>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
 ### brace-expansion@5.1.2
 
 - License: MIT
@@ -32630,24 +32251,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### callsites@3.1.0
+### cacheable@2.5.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/callsites@3.1.0/node_modules/callsites`
-- Homepage: https://github.com/sindresorhus/callsites#readme
+- Package path: `node_modules/.pnpm/cacheable@2.5.0/node_modules/cacheable`
+- Homepage: https://github.com/jaredwray/cacheable#readme
 
-#### license
+#### LICENSE
 
 ```text
-MIT License
+MIT License & © Jared Wray
 
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ```
 
 ### caniuse-lite@1.0.30001809
@@ -33089,10 +32720,10 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### chai@6.2.2
+### chai@6.3.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/chai@6.2.2/node_modules/chai`
+- Package path: `node_modules/.pnpm/chai@6.3.0/node_modules/chai`
 - Homepage: http://chaijs.com
 
 #### LICENSE
@@ -33119,26 +32750,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-```
-
-### chalk@4.1.2
-
-- License: MIT
-- Package path: `node_modules/.pnpm/chalk@4.1.2/node_modules/chalk`
-- Homepage: https://github.com/chalk/chalk#readme
-
-#### license
-
-```text
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### character-entities-html4@2.1.0
@@ -33835,35 +33446,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### concat-map@0.0.1
-
-- License: MIT
-- Package path: `node_modules/.pnpm/concat-map@0.0.1/node_modules/concat-map`
-- Homepage: https://github.com/substack/node-concat-map#readme
-
-#### LICENSE
-
-```text
-This software is released under the MIT license:
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
 ### confbox@0.1.8
 
 - License: MIT
@@ -34125,40 +33707,6 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### convert-source-map@2.0.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/convert-source-map@2.0.0/node_modules/convert-source-map`
-- Homepage: https://github.com/thlorenz/convert-source-map
-
-#### LICENSE
-
-```text
-Copyright 2013 Thorsten Lorenz.
-All rights reserved.
-
-Permission is hereby granted, free of charge, to any person
-obtaining a copy of this software and associated documentation
-files (the "Software"), to deal in the Software without
-restriction, including without limitation the rights to use,
-copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the
-Software is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
-HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### cross-spawn@7.1.2
@@ -35433,10 +34981,10 @@ THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRE
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### es-module-lexer@2.2.0
+### es-module-lexer@2.3.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/es-module-lexer@2.2.0/node_modules/es-module-lexer`
+- Package path: `node_modules/.pnpm/es-module-lexer@2.3.2/node_modules/es-module-lexer`
 - Homepage: https://github.com/guybedford/es-module-lexer#readme
 
 #### LICENSE
@@ -35612,10 +35160,10 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### eslint-scope@8.4.0
+### eslint-scope@9.1.2
 
 - License: BSD-2-Clause
-- Package path: `node_modules/.pnpm/eslint-scope@8.4.0/node_modules/eslint-scope`
+- Package path: `node_modules/.pnpm/eslint-scope@9.1.2/node_modules/eslint-scope`
 - Homepage: https://github.com/eslint/js/blob/main/packages/eslint-scope/README.md
 
 #### LICENSE
@@ -35650,218 +35198,6 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - License: Apache-2.0
 - Package path: `node_modules/.pnpm/eslint-visitor-keys@3.4.3/node_modules/eslint-visitor-keys`
 - Homepage: https://github.com/eslint/eslint-visitor-keys#readme
-
-#### LICENSE
-
-```text
-Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "{}"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright contributors
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
-```
-
-### eslint-visitor-keys@4.2.1
-
-- License: Apache-2.0
-- Package path: `node_modules/.pnpm/eslint-visitor-keys@4.2.1/node_modules/eslint-visitor-keys`
-- Homepage: https://github.com/eslint/js/blob/main/packages/eslint-visitor-keys/README.md
 
 #### LICENSE
 
@@ -36281,10 +35617,10 @@ Apache License
    limitations under the License.
 ```
 
-### eslint@9.39.4
+### eslint@10.16.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/eslint@9.39.4_jiti@2.7.0/node_modules/eslint`
+- Package path: `node_modules/.pnpm/eslint@10.16.0_jiti@2.7.0/node_modules/eslint`
 - Homepage: https://eslint.org
 
 #### LICENSE
@@ -36329,10 +35665,10 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### espree@10.4.0
+### espree@11.2.0
 
 - License: BSD-2-Clause
-- Package path: `node_modules/.pnpm/espree@10.4.0/node_modules/espree`
+- Package path: `node_modules/.pnpm/espree@11.2.0/node_modules/espree`
 - Homepage: https://github.com/eslint/js/blob/main/packages/espree/README.md
 
 #### LICENSE
@@ -37237,36 +36573,34 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### file-entry-cache@8.0.0
+### file-entry-cache@11.1.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/file-entry-cache@8.0.0/node_modules/file-entry-cache`
-- Homepage: https://github.com/jaredwray/file-entry-cache#readme
+- Package path: `node_modules/.pnpm/file-entry-cache@11.1.5/node_modules/file-entry-cache`
+- Homepage: https://github.com/jaredwray/cacheable#readme
 
 #### LICENSE
 
 ```text
-The MIT License (MIT)
-
-Copyright (c) Roy Riojas & Jared Wray
+MIT License & © Jared Wray
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ```
 
 ### filesize@11.0.35
@@ -37327,36 +36661,34 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### flat-cache@4.0.1
+### flat-cache@6.1.23
 
 - License: MIT
-- Package path: `node_modules/.pnpm/flat-cache@4.0.1/node_modules/flat-cache`
-- Homepage: https://github.com/jaredwray/flat-cache#readme
+- Package path: `node_modules/.pnpm/flat-cache@6.1.23/node_modules/flat-cache`
+- Homepage: https://github.com/jaredwray/cacheable#readme
 
 #### LICENSE
 
 ```text
-The MIT License (MIT)
-
-Copyright (c) Roy Riojas and Jared Wray
+MIT License & © Jared Wray
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ```
 
 ### flatted@3.4.2
@@ -37894,26 +37226,6 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### globals@14.0.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/globals@14.0.0/node_modules/globals`
-- Homepage: https://github.com/sindresorhus/globals#readme
-
-#### license
-
-```text
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
 ### globals@17.14.0
 
 - License: MIT
@@ -37960,24 +37272,36 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### has-flag@4.0.0
+### hashery@1.5.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/has-flag@4.0.0/node_modules/has-flag`
-- Homepage: https://github.com/sindresorhus/has-flag#readme
+- Package path: `node_modules/.pnpm/hashery@1.5.1/node_modules/hashery`
+- Homepage: https://github.com/jaredwray/hashery#readme
 
-#### license
+#### LICENSE
 
 ```text
 MIT License
 
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
+Copyright (c) 2025 Jared Wray
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### hast-util-from-dom@5.0.1
@@ -38236,6 +37560,66 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+### hookified@1.15.1
+
+- License: MIT
+- Package path: `node_modules/.pnpm/hookified@1.15.1/node_modules/hookified`
+- Homepage: https://github.com/jaredwray/hookified#readme
+
+#### LICENSE
+
+```text
+MIT License & © Jared Wray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### hookified@2.2.0
+
+- License: MIT
+- Package path: `node_modules/.pnpm/hookified@2.2.0/node_modules/hookified`
+- Homepage: https://github.com/jaredwray/hookified#readme
+
+#### LICENSE
+
+```text
+MIT License & © Jared Wray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### html-encoding-sniffer@6.0.0
 
 - License: MIT
@@ -38408,26 +37792,6 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### import-fresh@3.3.1
-
-- License: MIT
-- Package path: `node_modules/.pnpm/import-fresh@3.3.1/node_modules/import-fresh`
-- Homepage: https://github.com/sindresorhus/import-fresh#readme
-
-#### license
-
-```text
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### imurmurhash@0.1.4
@@ -38895,38 +38259,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### js-yaml@4.3.2
-
-- License: MIT
-- Package path: `node_modules/.pnpm/js-yaml@4.3.2/node_modules/js-yaml`
-- Homepage: https://github.com/nodeca/js-yaml#readme
-
-#### LICENSE
-
-```text
-(The MIT License)
-
-Copyright (C) 2011-2015 by Vitaly Puzrin
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-```
-
 ### jsdom@29.1.1
 
 - License: MIT
@@ -38958,39 +38290,6 @@ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### json-buffer@3.0.1
-
-- License: MIT
-- Package path: `node_modules/.pnpm/json-buffer@3.0.1/node_modules/json-buffer`
-- Homepage: https://github.com/dominictarr/json-buffer
-
-#### LICENSE
-
-```text
-Copyright (c) 2013 Dominic Tarr
-
-Permission is hereby granted, free of charge,
-to any person obtaining a copy of this software and
-associated documentation files (the "Software"), to
-deal in the Software without restriction, including
-without limitation the rights to use, copy, modify,
-merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom
-the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
-ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### json-schema-traverse@0.4.1
@@ -39088,13 +38387,38 @@ SOFTWARE.
 [others]: https://github.com/json5/json5/contributors
 ```
 
-### keyv@4.5.4
+### keyv@5.6.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/keyv@4.5.4/node_modules/keyv`
+- Package path: `node_modules/.pnpm/keyv@5.6.0/node_modules/keyv`
 - Homepage: https://github.com/jaredwray/keyv
 
-_No LICENSE/NOTICE file found in the installed package; see package metadata above._
+#### LICENSE
+
+```text
+MIT License
+
+Copyright (c) 2017-2021 Luke Childs
+Copyright (c) 2021-2022 Jared Wray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ### knip@6.49.0
 
@@ -41953,32 +41277,6 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim._**
 ```
 
-### minimatch@3.1.5
-
-- License: ISC
-- Package path: `node_modules/.pnpm/minimatch@3.1.5/node_modules/minimatch`
-- Homepage: https://github.com/isaacs/minimatch#readme
-
-#### LICENSE
-
-```text
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter and Contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-```
-
 ### mlly@1.8.2
 
 - License: MIT
@@ -42699,26 +41997,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-```
-
-### parent-module@1.0.1
-
-- License: MIT
-- Package path: `node_modules/.pnpm/parent-module@1.0.1/node_modules/parent-module`
-- Homepage: https://github.com/sindresorhus/parent-module#readme
-
-#### license
-
-```text
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### parse-entities@4.0.2
@@ -44010,6 +43288,36 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+### qified@0.10.1
+
+- License: MIT
+- Package path: `node_modules/.pnpm/qified@0.10.1/node_modules/qified`
+- Homepage: https://github.com/jaredwray/qified#readme
+
+#### LICENSE
+
+```text
+MIT License & © Jared Wray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### quansync@0.2.11
 
 - License: MIT
@@ -44807,26 +44115,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### resolve-from@4.0.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/resolve-from@4.0.0/node_modules/resolve-from`
-- Homepage: https://github.com/sindresorhus/resolve-from#readme
-
-#### license
-
-```text
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
 ### resolve-pkg-maps@1.0.0
 
 - License: MIT
@@ -45130,30 +44418,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### siginfo@2.0.0
-
-- License: ISC
-- Package path: `node_modules/.pnpm/siginfo@2.0.0/node_modules/siginfo`
-- Homepage: https://github.com/emilbayes/siginfo#readme
-
-#### LICENSE
-
-```text
-Copyright (c) 2017, Emil Bay <github@tixz.dk>
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-```
-
 ### smol-toml@1.9.1
 
 - License: BSD-3-Clause
@@ -45298,18 +44562,10 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### stackback@0.0.2
+### std-env@4.3.0
 
 - License: MIT
-- Package path: `node_modules/.pnpm/stackback@0.0.2/node_modules/stackback`
-- Homepage: https://github.com/shtylman/node-stackback#readme
-
-_No LICENSE/NOTICE file found in the installed package; see package metadata above._
-
-### std-env@4.1.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/std-env@4.1.0/node_modules/std-env`
+- Package path: `node_modules/.pnpm/std-env@4.3.0/node_modules/std-env`
 - Homepage: https://github.com/unjs/std-env#readme
 
 #### LICENCE
@@ -45403,26 +44659,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 MIT License
 
 Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### strip-json-comments@3.1.1
-
-- License: MIT
-- Package path: `node_modules/.pnpm/strip-json-comments@3.1.1/node_modules/strip-json-comments`
-- Homepage: https://github.com/sindresorhus/strip-json-comments#readme
-
-#### license
-
-```text
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -45611,26 +44847,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-```
-
-### supports-color@7.2.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/supports-color@7.2.0/node_modules/supports-color`
-- Homepage: https://github.com/chalk/supports-color#readme
-
-#### license
-
-```text
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ### svelte-check@4.7.9
@@ -45829,10 +45045,10 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### tinybench@2.9.0
+### tinybench@6.2.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/tinybench@2.9.0/node_modules/tinybench`
+- Package path: `node_modules/.pnpm/tinybench@6.2.5/node_modules/tinybench`
 - Homepage: https://github.com/tinylibs/tinybench#readme
 
 #### LICENSE
@@ -45905,38 +45121,6 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2024 Madeline Gurriarán
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### tinyrainbow@3.1.0
-
-- License: MIT
-- Package path: `node_modules/.pnpm/tinyrainbow@3.1.0/node_modules/tinyrainbow`
-- Homepage: https://github.com/tinylibs/tinyrainbow#readme
-
-#### LICENCE
-
-```text
-MIT License
-
-Copyright (c) 2022 Tinylibs
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -49144,10 +48328,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### vitest@4.1.12
+### vitest@5.1.2
 
 - License: MIT
-- Package path: `node_modules/.pnpm/vitest@4.1.12_@types+node@26.6.11_jsdom@29.1.1_vite@8.4.0_@types+node@26.6.11_esbuild@0_6738a79159bfa61a466c812dfd2ea41c/node_modules/vitest`
+- Package path: `node_modules/.pnpm/vitest@5.1.2_@types+node@26.6.11_jsdom@29.1.1_vite@8.4.0_@types+node@26.6.11_esbuild@0._c742f04e4d8c5e9b7ab0f05f2aa2077b/node_modules/vitest`
 - Homepage: https://vitest.dev
 
 #### LICENSE.md
@@ -49186,7 +48370,7 @@ BSD-3-Clause, ISC, MIT
 ## @antfu/install-pkg
 License: MIT
 By: Anthony Fu
-Repository: git+https://github.com/antfu/install-pkg.git
+Repository: git+https://github.com/antfu-collective/install-pkg.git
 
 > MIT License
 >
@@ -49471,20 +48655,62 @@ Repository: egoist/cac
 
 ---------------------------------------
 
-## empathic
+## convert-source-map
 License: MIT
-By: Luke Edwards
-Repository: lukeed/empathic
+By: Thorsten Lorenz
+Repository: git://github.com/thlorenz/convert-source-map.git
+
+> Copyright 2013 Thorsten Lorenz.
+> All rights reserved.
+>
+> Permission is hereby granted, free of charge, to any person
+> obtaining a copy of this software and associated documentation
+> files (the "Software"), to deal in the Software without
+> restriction, including without limitation the rights to use,
+> copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the
+> Software is furnished to do so, subject to the following
+> conditions:
+>
+> The above copyright notice and this permission notice shall be
+> included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+> EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+> OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+> NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+> HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+> WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+> FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+> OTHER DEALINGS IN THE SOFTWARE.
+
+---------------------------------------
+
+## diff-sequences
+License: MIT
+Repository: https://github.com/jestjs/jest.git
 
 > MIT License
 >
-> Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)
+> Copyright (c) Meta Platforms, Inc. and affiliates.
 >
-> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
 >
-> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
 >
-> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
 
 ---------------------------------------
 
@@ -49518,7 +48744,7 @@ Repository: lydell/js-tokens
 
 > The MIT License (MIT)
 >
-> Copyright (c) 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023 Simon Lydell
+> Copyright (c) 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025 Simon Lydell
 >
 > Permission is hereby granted, free of charge, to any person obtaining a copy
 > of this software and associated documentation files (the "Software"), to deal
@@ -49601,7 +48827,7 @@ Repository: git+https://github.com/antfu-collective/local-pkg.git
 ## mime
 License: MIT
 By: Robert Kieffer
-Repository: https://github.com/broofa/mime
+Repository: git+https://github.com/broofa/mime.git
 
 > MIT License
 >
@@ -49655,6 +48881,13 @@ Repository: unjs/mlly
 
 ---------------------------------------
 
+## natural-compare
+License: MIT
+By: Lauri Rooden
+Repository: git://github.com/litejs/natural-compare-lite.git
+
+---------------------------------------
+
 ## package-manager-detector
 License: MIT
 By: Anthony Fu
@@ -49681,6 +48914,83 @@ Repository: git+https://github.com/antfu-collective/package-manager-detector.git
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+---------------------------------------
+
+## pathe
+License: MIT
+Repository: unjs/pathe
+
+> MIT License
+>
+> Copyright (c) Pooya Parsa <pooya@pi0.io> - Daniel Roe <daniel@roe.dev>
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+>
+> ---
+>
+> Copyright Joyent, Inc. and other Node contributors.
+>
+> Permission is hereby granted, free of charge, to any person obtaining a
+> copy of this software and associated documentation files (the
+> "Software"), to deal in the Software without restriction, including
+> without limitation the rights to use, copy, modify, merge, publish,
+> distribute, sublicense, and/or sell copies of the Software, and to permit
+> persons to whom the Software is furnished to do so, subject to the
+> following conditions:
+>
+> The above copyright notice and this permission notice shall be included
+> in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+> OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+> MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+> NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+> DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+> OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+> USE OR OTHER DEALINGS IN THE SOFTWARE.
+>
+> ---
+>
+> Bundled zeptomatch (https://github.com/fabiospampinato/zeptomatch)
+>
+> The MIT License (MIT)
+>
+> Copyright (c) 2023-present Fabio Spampinato
+>
+> Permission is hereby granted, free of charge, to any person obtaining a
+> copy of this software and associated documentation files (the "Software"),
+> to deal in the Software without restriction, including without limitation
+> the rights to use, copy, modify, merge, publish, distribute, sublicense,
+> and/or sell copies of the Software, and to permit persons to whom the
+> Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in
+> all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+> FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+> DEALINGS IN THE SOFTWARE.
 
 ---------------------------------------
 
@@ -49721,6 +49031,34 @@ Repository: git+https://github.com/quansync-dev/quansync.git
 > MIT License
 >
 > Copyright (c) 2025-PRESENT Anthony Fu <https://github.com/antfu> and Kevin Deng <https://github.com/sxzz>
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+---------------------------------------
+
+## react-is
+License: MIT
+Repository: https://github.com/react/react.git
+
+> MIT License
+>
+> Copyright (c) Meta Platforms, Inc. and affiliates.
 >
 > Permission is hereby granted, free of charge, to any person obtaining a copy
 > of this software and associated documentation files (the "Software"), to deal
@@ -49881,6 +49219,34 @@ Repository: git+https://github.com/tinylibs/tinyhighlight.git
 > LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 > OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 > WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+---------------------------------------
+
+## tinyrainbow
+License: MIT
+Repository: git+https://github.com/tinylibs/tinyrainbow.git
+
+> MIT License
+>
+> Copyright (c) 2022 Tinylibs
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
 
 ---------------------------------------
 
@@ -50404,10 +49770,10 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### why-is-node-running@2.3.0
+### why-is-node-running@3.2.1
 
 - License: MIT
-- Package path: `node_modules/.pnpm/why-is-node-running@2.3.0/node_modules/why-is-node-running`
+- Package path: `node_modules/.pnpm/why-is-node-running@3.2.1/node_modules/why-is-node-running`
 - Homepage: https://github.com/mafintosh/why-is-node-running
 
 #### LICENSE
@@ -50491,7 +49857,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ### wxt@0.21.5
 
 - License: MIT
-- Package path: `node_modules/.pnpm/wxt@0.21.5_esbuild@0.28.2_eslint@9.39.4_jiti@2.7.0__oxc-parser@0.160.0_rolldown@1.3.4_t_22b013da5af49f57fad5c640758c1ff8/node_modules/wxt`
+- Package path: `node_modules/.pnpm/wxt@0.21.5_esbuild@0.28.2_eslint@10.16.0_jiti@2.7.0__oxc-parser@0.160.0_rolldown@1.3.4__94ddc6218a0c21d00e2099f2f8386e65/node_modules/wxt`
 - Homepage: https://wxt.dev
 
 _No LICENSE/NOTICE file found in the installed package; see package metadata above._

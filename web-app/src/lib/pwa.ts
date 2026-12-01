@@ -179,7 +179,7 @@ export async function registerImgConvertPwa(
       !checking
     ) {
       preparingOffline = true;
-      let prepared = false;
+      let prepared: boolean;
       try {
         prepared = await prepareOfflineShell(active);
       } finally {

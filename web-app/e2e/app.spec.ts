@@ -62,7 +62,7 @@ function testPdf(
   const pageObjectNumbers = pages.map((_, index) => 3 + index * 2);
   let nextObjectNumber = 3 + pages.length * 2;
   const actionObjectNumber = options.javaScript ? nextObjectNumber++ : undefined;
-  const linkObjectNumber = options.externalLink ? nextObjectNumber++ : undefined;
+  const linkObjectNumber = options.externalLink ? nextObjectNumber : undefined;
   const catalog = options.javaScript
     ? `<< /Type /Catalog /Pages 2 0 R /Names << /JavaScript << /Names [(open) ${actionObjectNumber} 0 R] >> >> >>`
     : "<< /Type /Catalog /Pages 2 0 R >>";
