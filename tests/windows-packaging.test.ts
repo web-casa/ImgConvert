@@ -55,6 +55,10 @@ const {
   verifySettingsPathsSmokeReport,
 } = installerSmokeModule;
 
+// @ts-expect-error -- Production runtime smoke launcher helper is plain ESM.
+const runtimeSmokeModule = await import("../scripts/smoke-windows-runtime.mjs");
+const { resolveCommand: resolveWindowsSmokeCommand } = runtimeSmokeModule;
+
 const tempDirs: string[] = [];
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) {
@@ -647,5 +651,87 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     expect(() => inspectPeBinary(Buffer.from("MZshort"), "truncated.exe")).toThrow(
       /not a valid PE executable/,
     );
+  });
+
+  it("resolves pnpm 12 native executables, JS entrypoints, and Windows shims in runtime smoke", () => {
+    const args = ["run", "release:windows:direct:check"];
+    const nodeExecPath = "C:\\Program Files\\nodejs\\node.exe";
+
+    expect(
+      resolveWindowsSmokeCommand("pnpm", args, {
+        platform: "win32",
+        nodeExecPath,
+        env: { npm_execpath: "C:\\setup-pnpm\\pnpm@12.25.1\\pnpm.exe" },
+        fileExists: () => true,
+      }),
+    ).toEqual({
+      command: "C:\\setup-pnpm\\pnpm@12.25.1\\pnpm.exe",
+      args,
+    });
+
+    expect(
+      resolveWindowsSmokeCommand("pnpm", args, {
+        platform: "linux",
+        nodeExecPath: "/usr/bin/node",
+        env: { npm_execpath: "/opt/pnpm/pnpm" },
+        fileExists: () => true,
+      }),
+    ).toEqual({
+      command: "/opt/pnpm/pnpm",
+      args,
+    });
+
+    expect(
+      resolveWindowsSmokeCommand("pnpm", args, {
+        platform: "win32",
+        nodeExecPath,
+        env: { npm_execpath: "C:\\setup-pnpm\\pnpm@10.34.9\\bin\\pnpm.cjs" },
+        fileExists: () => true,
+      }),
+    ).toEqual({
+      command: nodeExecPath,
+      args: ["C:\\setup-pnpm\\pnpm@10.34.9\\bin\\pnpm.cjs", ...args],
+    });
+
+    expect(
+      resolveWindowsSmokeCommand("pnpm", args, {
+        platform: "win32",
+        nodeExecPath,
+        env: { npm_execpath: "C:\\Program Files\\pnpm\\pnpm.cmd" },
+        fileExists: () => true,
+      }),
+    ).toEqual({
+      command: "cmd.exe",
+      args: [
+        "/d",
+        "/s",
+        "/c",
+        '"C:\\Program Files\\pnpm\\pnpm.cmd" run release:windows:direct:check',
+      ],
+    });
+
+    expect(
+      resolveWindowsSmokeCommand("pnpm", args, {
+        platform: "win32",
+        nodeExecPath,
+        env: { npm_execpath: "C:\\missing\\pnpm.exe" },
+        fileExists: () => false,
+      }),
+    ).toEqual({
+      command: "cmd.exe",
+      args: ["/d", "/s", "/c", "pnpm run release:windows:direct:check"],
+    });
+
+    expect(
+      resolveWindowsSmokeCommand("pnpm", args, {
+        platform: "linux",
+        nodeExecPath: "/usr/bin/node",
+        env: {},
+        fileExists: () => false,
+      }),
+    ).toEqual({
+      command: "pnpm",
+      args,
+    });
   });
 });

@@ -6,92 +6,95 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "imgconvert-windows-smoke-"));
+const scriptPath = fileURLToPath(import.meta.url);
+const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const isWindows = os.platform() === "win32";
 
-const options = {
-  allowNonWindows: false,
-  buildDirect: false,
-  profile: "release",
-  bundles: "msi,nsis",
-  installSmoke: false,
-  skipConvertSmoke: false,
-};
+function main() {
+  const options = {
+    allowNonWindows: false,
+    buildDirect: false,
+    profile: "release",
+    bundles: "msi,nsis",
+    installSmoke: false,
+    skipConvertSmoke: false,
+  };
 
-for (const arg of process.argv.slice(2)) {
-  if (arg === "--") {
-    continue;
-  } else if (arg === "--allow-non-windows") {
-    options.allowNonWindows = true;
-  } else if (arg === "--build-direct") {
-    options.buildDirect = true;
-  } else if (arg.startsWith("--profile=")) {
-    options.profile = arg.slice("--profile=".length);
-  } else if (arg.startsWith("--bundles=")) {
-    options.bundles = arg.slice("--bundles=".length);
-  } else if (arg === "--install-smoke") {
-    options.installSmoke = true;
-  } else if (arg === "--skip-convert-smoke") {
-    options.skipConvertSmoke = true;
-  } else if (arg === "--help" || arg === "-h") {
-    printHelp();
-    process.exit(0);
-  } else {
-    fail(`unknown argument: ${arg}`);
+  for (const arg of process.argv.slice(2)) {
+    if (arg === "--") {
+      continue;
+    } else if (arg === "--allow-non-windows") {
+      options.allowNonWindows = true;
+    } else if (arg === "--build-direct") {
+      options.buildDirect = true;
+    } else if (arg.startsWith("--profile=")) {
+      options.profile = arg.slice("--profile=".length);
+    } else if (arg.startsWith("--bundles=")) {
+      options.bundles = arg.slice("--bundles=".length);
+    } else if (arg === "--install-smoke") {
+      options.installSmoke = true;
+    } else if (arg === "--skip-convert-smoke") {
+      options.skipConvertSmoke = true;
+    } else if (arg === "--help" || arg === "-h") {
+      printHelp();
+      process.exit(0);
+    } else {
+      fail(`unknown argument: ${arg}`);
+    }
   }
-}
 
-if (!isWindows && !options.allowNonWindows) {
-  fail(
-    "Windows runtime smoke must run on Windows. Pass --allow-non-windows only for script preflight.",
-  );
-}
-if (!["debug", "release"].includes(options.profile)) {
-  fail(`unsupported profile: ${options.profile}`);
-}
-if (options.installSmoke && !options.buildDirect) {
-  fail("--install-smoke requires --build-direct");
-}
+  if (!isWindows && !options.allowNonWindows) {
+    fail(
+      "Windows runtime smoke must run on Windows. Pass --allow-non-windows only for script preflight.",
+    );
+  }
+  if (!["debug", "release"].includes(options.profile)) {
+    fail(`unsupported profile: ${options.profile}`);
+  }
+  if (options.installSmoke && !options.buildDirect) {
+    fail("--install-smoke requires --build-direct");
+  }
 
-run("pnpm", ["run", "release:windows:direct:check"], "Windows direct guardrails");
-run("pnpm", ["run", "release:windows:store:check"], "Windows store guardrails", {
-  IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",
-});
+  run("pnpm", ["run", "release:windows:direct:check"], "Windows direct guardrails");
+  run("pnpm", ["run", "release:windows:store:check"], "Windows store guardrails", {
+    IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",
+  });
 
-if (!options.skipConvertSmoke) {
-  runPackageConversionSmoke();
-}
+  if (!options.skipConvertSmoke) {
+    runPackageConversionSmoke();
+  }
 
-if (options.buildDirect) {
-  run(
-    "node",
-    [
-      "scripts/package-windows-gpui.mjs",
-      `--profile=${options.profile}`,
-      `--bundles=${options.bundles}`,
-      ...(options.allowNonWindows ? ["--allow-non-windows"] : []),
-    ],
-    "build unsigned GPUI Windows direct installers",
-  );
-  if (options.installSmoke) {
+  if (options.buildDirect) {
     run(
       "node",
       [
-        "scripts/smoke-windows-installers.mjs",
+        "scripts/package-windows-gpui.mjs",
         `--profile=${options.profile}`,
         `--bundles=${options.bundles}`,
         ...(options.allowNonWindows ? ["--allow-non-windows"] : []),
       ],
-      "Windows installer install smoke",
+      "build unsigned GPUI Windows direct installers",
     );
+    if (options.installSmoke) {
+      run(
+        "node",
+        [
+          "scripts/smoke-windows-installers.mjs",
+          `--profile=${options.profile}`,
+          `--bundles=${options.bundles}`,
+          ...(options.allowNonWindows ? ["--allow-non-windows"] : []),
+        ],
+        "Windows installer install smoke",
+      );
+    }
   }
-}
 
-console.log("Windows runtime smoke completed.");
+  console.log("Windows runtime smoke completed.");
+}
 
 function runPackageConversionSmoke() {
   requireWindows("Windows package conversion smoke");
+  const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "imgconvert-windows-smoke-"));
   const executable = path.join(
     cargoTargetRoot(),
     "debug",
@@ -127,14 +130,31 @@ function run(command, args, label, extraEnv = {}) {
   }
 }
 
-function resolveCommand(command, args) {
+export function resolveCommand(command, args, runtimeOptions = {}) {
+  const {
+    env = process.env,
+    platform = os.platform(),
+    nodeExecPath = process.execPath,
+    fileExists = existsSync,
+  } = runtimeOptions;
+  const targetIsWindows = platform === "win32";
   if (command === "node") {
-    return { command: process.execPath, args };
+    return { command: nodeExecPath, args };
   }
-  if (command === "pnpm" && process.env.npm_execpath) {
-    return { command: process.execPath, args: [process.env.npm_execpath, ...args] };
+  const npmExecPath = env.npm_execpath;
+  if (command === "pnpm" && npmExecPath && fileExists(npmExecPath)) {
+    if (/\.(?:c|m)?js$/i.test(npmExecPath)) {
+      return { command: nodeExecPath, args: [npmExecPath, ...args] };
+    }
+    if (targetIsWindows && /\.(?:cmd|bat)$/i.test(npmExecPath)) {
+      return {
+        command: "cmd.exe",
+        args: ["/d", "/s", "/c", [npmExecPath, ...args].map(cmdQuote).join(" ")],
+      };
+    }
+    return { command: npmExecPath, args };
   }
-  if (isWindows && command === "pnpm") {
+  if (targetIsWindows && command === "pnpm") {
     return {
       command: "cmd.exe",
       args: ["/d", "/s", "/c", ["pnpm", ...args].map(cmdQuote).join(" ")],
@@ -179,4 +199,8 @@ Options:
 function fail(message) {
   console.error(message);
   process.exit(1);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+  main();
 }

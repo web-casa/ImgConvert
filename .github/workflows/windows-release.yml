@@ -21,7 +21,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: "1"
-  NODE_VERSION: "24"
+  NODE_VERSION: "26"
   RUSTUP_HOME: C:\rustup
   CARGO_HOME: C:\cargo
   CARGO_TARGET_DIR: C:\imgconvert-target
