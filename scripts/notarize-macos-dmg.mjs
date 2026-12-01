@@ -377,7 +377,7 @@ function readReceipt(receiptPath) {
   try {
     return JSON.parse(readFileSync(receiptPath, "utf8"));
   } catch (error) {
-    throw new Error(`invalid notarization receipt JSON: ${error.message}`);
+    throw new Error(`invalid notarization receipt JSON: ${error.message}`, { cause: error });
   }
 }
 
@@ -694,7 +694,7 @@ function runJson(command, args, label, allowFailure = false, timeout = 2 * 60_00
   } catch (error) {
     const response = { ok: false, error: `invalid JSON: ${error.message}`, value: null };
     if (allowFailure) return response;
-    throw new Error(`${label} returned invalid JSON`);
+    throw new Error(`${label} returned invalid JSON`, { cause: error });
   }
 }
 

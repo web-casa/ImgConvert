@@ -271,7 +271,6 @@ export async function convertRasterRequest(
       flattenAlphaInto(prepared.data, prepared.data, request.settings.background);
     }
   } catch {
-    prepared = undefined;
     return failure("invalid-settings");
   }
 
@@ -299,6 +298,7 @@ export async function convertRasterRequest(
   } finally {
     // Release the working RGBA frame before validation decodes the encoded output
     // so large 24MP images do not keep source, prepared, and decodedOutput alive simultaneously.
+    // eslint-disable-next-line no-useless-assignment -- intentional GC release before decode validation
     prepared = undefined;
   }
 

@@ -68,13 +68,13 @@
     "@playwright/test": "1.65.1",
     "@types/node": "26.6.11",
     "@wxt-dev/module-svelte": "2.0.5",
-    "eslint": "9.39.4",
+    "eslint": "10.16.0",
     "prettier": "3.10.1",
     "svelte": "5.59.2",
     "svelte-check": "4.7.9",
     "typescript": "6.0.3",
     "vite": "8.4.0",
-    "vitest": "4.1.12",
+    "vitest": "5.1.2",
     "wxt": "0.21.5"
   }
 }
