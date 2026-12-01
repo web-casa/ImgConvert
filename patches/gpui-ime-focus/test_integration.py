@@ -72,7 +72,7 @@ class IntegrationTests(unittest.TestCase):
         packages += [{"id": name, "name": name, "version": version, "source": None,
                       "manifest_path": str(self.vendor / name / "Cargo.toml")}
                      for name, version in verify.VERSIONS.items()]
-        packages += [{"id": name, "name": name, "version": "0.7.1", "source": "registry+test",
+        packages += [{"id": name, "name": name, "version": "0.12.0", "source": "registry+test",
                       "manifest_path": "unused"} for name in verify.KIT - verify.NAMES]
         data = {"packages": packages, "workspace_members": members}
         verify.verify_metadata(data)

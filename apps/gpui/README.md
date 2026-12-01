@@ -3,7 +3,7 @@
 # ImgConvert GPUI Desktop Shell
 
 Primary native desktop shell for ImgConvert (`0.4.x`), built in pure Rust on
-[GPUI Kit](https://gpui-kit.com) (`gpui-kit = "=0.7.1"`) and the shared
+[GPUI Kit](https://gpui-kit.com) (`gpui-kit = "=0.12.0"`) and the shared
 `imgconvert-backend` → `imgconvert-platform` → `imgconvert-core` crates. It is
 maintained as a separate Cargo workspace (`apps/gpui/Cargo.toml`) with its own
 `Cargo.lock` and `deny.toml` so the root library crates (`imgconvert-core`,

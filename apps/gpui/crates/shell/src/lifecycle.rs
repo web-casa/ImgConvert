@@ -21,7 +21,6 @@ use std::time::Duration;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::button::ButtonVariant;
 use gpui_kit::{AnyWindowHandle, App, AsyncApp, Global, TerminateReason, TerminateReply};
-use imgconvert_gpui_shared::a11y::dialog_title;
 use imgconvert_gpui_shared::i18n::tr;
 use imgconvert_gpui_shared::theme::GlassStyled as _;
 use imgconvert_gpui_shared::{Services, lifecycle, progress_bridge, settings_model, tasks};
@@ -253,7 +252,7 @@ fn open_confirmation(cx: &mut App) -> bool {
                 dialog
                     .glass_dialog(cx)
                     .confirm()
-                    .title(dialog_title(tr("app.quit_confirm_title")))
+                    .title(tr("app.quit_confirm_title"))
                     .description(tr("app.quit_confirm_body"))
                     .ok_text(tr("app.quit_confirm_stop"))
                     .ok_variant(ButtonVariant::Danger)

@@ -6,18 +6,21 @@
 //! at the foot of the queue panel; the behaviour stays in [`WorkflowPanel`],
 //! which the bar drives and observes.
 
+use gpui_kit::accesskit::Live;
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants};
+use gpui_kit::component::live_region::LiveRegion;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::tooltip::Tooltip;
-use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, Context, Entity, EventEmitter, FontWeight, InteractiveElement as _, IntoElement, Live,
+    App, Context, Entity, EventEmitter, FontWeight, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
     Subscription, TestSupportExt as _, Window, div,
 };
 use imgconvert_backend::progress::BatchId;
-use imgconvert_gpui_shared::a11y::DisabledForAll as _;
 use imgconvert_gpui_shared::i18n::{tr, tr_count, tr_with};
 use imgconvert_gpui_shared::theme::{ActiveGlass as _, GlassStyled as _};
 use imgconvert_gpui_shared::{
@@ -372,18 +375,15 @@ impl Render for ActionBar {
             // A live region with no size: it is only ever heard. It exists for
             // the one frame an announcement needs (see `track_announcement`).
             .children(announcement.map(|(text, live)| {
-                div()
-                    .id("workflow-announcement")
-                    .test_support()
-                    .role(gpui_kit::Role::Status)
-                    // macOS announces the value; Windows and Linux adapters
-                    // announce a live region by its name.
-                    .aria_label(text.clone())
-                    .aria_value(text)
-                    .aria_live(live)
+                let region = LiveRegion::new("workflow-announcement", text)
                     .absolute()
                     .size_0()
-                    .overflow_hidden()
+                    .overflow_hidden();
+                if live == Live::Assertive {
+                    region.assertive()
+                } else {
+                    region
+                }
             }))
             .w_full()
             .py_2()
@@ -404,7 +404,7 @@ impl Render for ActionBar {
                     .bg(glass.chip())
                     .tooltip(output_path.clone())
                     .accessibility_label(choose_output_name)
-                    .disabled_for_all(active || lifecycle::is_updating(cx))
+                    .disabled(active || lifecycle::is_updating(cx))
                     .child(
                         h_flex()
                             .gap_2p5()
@@ -526,7 +526,7 @@ impl Render for ActionBar {
                     } else {
                         tr("workflow.cancel")
                     })
-                    .disabled_for_all(cancelling)
+                    .disabled(cancelling)
                     .loading(cancelling)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.panel.update(cx, WorkflowPanel::cancel);
@@ -540,7 +540,7 @@ impl Render for ActionBar {
                     .rounded(pill)
                     .px_6()
                     .label(tr("workflow.start"))
-                    .disabled_for_all(!can_start)
+                    .disabled(!can_start)
                     .when(can_start, |this| this.shadow(glass.primary_shadows()))
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.panel.update(cx, |panel, cx| panel.start(window, cx));

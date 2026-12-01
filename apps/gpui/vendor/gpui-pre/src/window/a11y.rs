@@ -1,3 +1,4 @@
+// Modified for gpui-pre (snapshot of zed@a36d485): use AccessKit 0.25's TreeInfo type.
 //! Accessibility support, provided by [AccessKit][accesskit].
 //!
 //! There are user-facing guide-level docs [here](crate::_accessibility).
@@ -95,14 +96,6 @@
 //! - [`StatefulInteractiveElement::on_a11y_action`], which is a public-facing API
 //!
 //! These are cleared at the start of a frame, and re-populated during painting.
-//!
-//! Nodes without a listener for the requested action fall back to built-in
-//! handling. `Click` synthesizes a mouse click, so it first checks that the
-//! node's own hitbox would receive one at the chosen point: a node scrolled
-//! out of its container's viewport, or covered by another element, is
-//! scrolled into view and clicked on a later frame instead of clicking
-//! whatever happens to be drawn at its old position. `ScrollIntoView` moves
-//! the enclosing scroll containers recorded in [`A11y::node_scroll_containers`].
 //!
 //! [`NodeId`]: accesskit::NodeId
 
@@ -680,11 +673,10 @@ impl A11yNodeBuilder {
             _ => self.focus.unwrap_or(ROOT_NODE_ID),
         };
 
-        let mut nodes = std::mem::take(&mut self.all_nodes);
-        name_dialogs_after_headings(&mut nodes);
+        let nodes = std::mem::take(&mut self.all_nodes);
         let update = TreeUpdate {
             nodes,
-            tree: Some(accesskit::Tree::new(ROOT_NODE_ID)),
+            tree: Some(accesskit::TreeInfo::new(ROOT_NODE_ID)),
             tree_id: accesskit::TreeId::ROOT,
             focus,
         };
@@ -736,50 +728,6 @@ impl A11yNodeBuilder {
         }
 
         update
-    }
-}
-
-/// Kit's modal hosts carry the dialog role but no name, so VoiceOver
-/// announced an opened dialog only as "window". Name each unlabeled dialog
-/// after the first heading in its subtree, in document order.
-fn name_dialogs_after_headings(nodes: &mut [(NodeId, accesskit::Node)]) {
-    let index: FxHashMap<NodeId, usize> = nodes
-        .iter()
-        .enumerate()
-        .map(|(ix, (id, _))| (*id, ix))
-        .collect();
-    for dialog in 0..nodes.len() {
-        let node = &nodes[dialog].1;
-        if !matches!(
-            node.role(),
-            accesskit::Role::Dialog | accesskit::Role::AlertDialog
-        ) || node.label().is_some()
-        {
-            continue;
-        }
-        let mut stack: Vec<NodeId> = node.children().iter().rev().copied().collect();
-        let mut visited = FxHashSet::default();
-        let mut label = None;
-        while let Some(id) = stack.pop() {
-            let Some(&ix) = index.get(&id) else { continue };
-            if !visited.insert(id) {
-                continue;
-            }
-            let child = &nodes[ix].1;
-            match child.role() {
-                // A nested dialog's title names that dialog, not this one.
-                accesskit::Role::Dialog | accesskit::Role::AlertDialog => continue,
-                accesskit::Role::Heading if child.label().is_some() => {
-                    label = child.label().map(str::to_owned);
-                    break;
-                }
-                _ => {}
-            }
-            stack.extend(child.children().iter().rev().copied());
-        }
-        if let Some(label) = label {
-            nodes[dialog].1.set_label(label);
-        }
     }
 }
 

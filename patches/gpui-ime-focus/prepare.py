@@ -18,7 +18,7 @@ REPO = HERE.parents[1]
 HARNESS_MANIFEST = (
     '[package]\nname="gpui-ime-focus-regression"\nversion="0.0.0"\n'
     'edition="2024"\nlicense="Apache-2.0"\npublish=false\n[workspace]\n'
-    '[dev-dependencies]\ngpui-kit={version="=0.7.1",features=["test-support"]}\n'
+    '[dev-dependencies]\ngpui-kit={version="=0.12.0",features=["test-support"]}\n'
     '[profile.release]\nlto="thin"\ncodegen-units=1\nstrip="debuginfo"\n'
 )
 HARNESS_ROOT = '#[cfg(test)]\n#[allow(dead_code)]\nmod controls;\n#[cfg(test)]\nmod scheduling;\n'

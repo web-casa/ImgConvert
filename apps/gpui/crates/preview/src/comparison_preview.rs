@@ -10,6 +10,7 @@
 
 use std::sync::Arc;
 
+use gpui_kit::component::Disableable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
@@ -28,7 +29,6 @@ use gpui_kit::{
 use imgconvert_backend::convert::ConvertWarning;
 use imgconvert_backend::preview::{self, PreviewOptions};
 use imgconvert_backend::settings::Settings;
-use imgconvert_gpui_shared::a11y::{DisabledForAll as _, dialog_title};
 use imgconvert_gpui_shared::conversion::{options_for_item, warning_texts};
 use imgconvert_gpui_shared::i18n::{tr, tr_with};
 use imgconvert_gpui_shared::images::{decode_png, format_bytes};
@@ -676,7 +676,7 @@ impl ComparisonPreview {
                         .icon(IconName::ChevronLeft)
                         .accessibility_label(tr("preview.previous_page"))
                         .tooltip(tr("preview.previous_page"))
-                        .disabled_for_all(first || self.loading || self.stale)
+                        .disabled(first || self.loading || self.stale)
                         .on_click(cx.listener(|this, _, _, cx| this.step_pdf_page(-1, cx))),
                 )
                 .child(
@@ -698,7 +698,7 @@ impl ComparisonPreview {
                         .icon(IconName::ChevronRight)
                         .accessibility_label(tr("preview.next_page"))
                         .tooltip(tr("preview.next_page"))
-                        .disabled_for_all(last || self.loading || self.stale)
+                        .disabled(last || self.loading || self.stale)
                         .on_click(cx.listener(|this, _, _, cx| this.step_pdf_page(1, cx))),
                 ),
         )
@@ -903,7 +903,7 @@ pub fn open_comparison_preview(
             // The footer's own close button is the one way out besides
             // Escape: Kit's corner button is named "Close" in every language.
             .close_button(false)
-            .title(dialog_title(tr("preview.title")))
+            .title(tr("preview.title"))
             .w(px(880.))
             .content(move |content, _, _| content.child(content_entity.clone()))
             .footer(
@@ -914,7 +914,7 @@ pub fn open_comparison_preview(
                         Button::new("preview-refresh")
                             .outline()
                             .label(tr("preview.refresh"))
-                            .disabled_for_all(loading)
+                            .disabled(loading)
                             .on_click(move |_, _, cx| {
                                 refresh_entity.update(cx, ComparisonPreview::refresh);
                             }),

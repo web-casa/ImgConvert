@@ -13,7 +13,7 @@ import tempfile
 import prepare
 
 VENDOR = prepare.REPO / "apps/gpui/vendor"
-VERSIONS = {"gpui-pre": "0.3.8", "gpui-pre-macos": "0.3.8", "gpui-base": "0.7.1"}
+VERSIONS = {"gpui-pre": "0.3.15", "gpui-pre-macos": "0.3.15"}
 NAMES = set(VERSIONS)
 KIT = {"gpui-kit", "gpui-base", "gpui-component", "gpui-kit-assets", "gpui-component-macros"}
 
@@ -95,7 +95,7 @@ def verify_metadata(data):
         elif name in NAMES:
             raise ValueError(f"active override not selected: {name}")
     for name in KIT | NAMES:
-        if versions.get(name) != {VERSIONS.get(name, "0.7.1")}:
+        if versions.get(name) != {VERSIONS.get(name, "0.12.0")}:
             raise ValueError(f"wrong framework version matrix: {name}")
 
 

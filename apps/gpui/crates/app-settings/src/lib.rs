@@ -16,6 +16,7 @@ use futures::{
     FutureExt as _,
     future::{Either, select},
 };
+use gpui_kit::component::Disableable as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::spinner::Spinner;
@@ -25,7 +26,6 @@ use gpui_kit::{
     App, AppContext as _, Context, Entity, Global, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, TestSupportExt as _, Window, div, rems,
 };
-use imgconvert_gpui_shared::a11y::{DisabledForAll as _, dialog_title};
 use imgconvert_gpui_shared::i18n::{tr, tr_with};
 use imgconvert_gpui_shared::theme::GlassStyled as _;
 use imgconvert_gpui_shared::{AppModels, Services, lifecycle, progress_bridge, tasks};
@@ -481,7 +481,7 @@ impl Render for UpdatesDialog {
                         Button::new("update-check")
                             .outline()
                             .label(tr("update.check"))
-                            .disabled_for_all(
+                            .disabled(
                                 busy || matches!(
                                     phase,
                                     UpdatePhase::Manual | UpdatePhase::Installed
@@ -532,14 +532,14 @@ pub fn open_updates(window: &mut Window, cx: &mut App) -> Option<Entity<UpdatesD
             // The footer's own close button is the one way out besides
             // Escape: Kit's corner button is named "Close" in every language.
             .close_button(false)
-            .title(dialog_title(tr("update.title")))
+            .title(tr("update.title"))
             .w(window.rem_size() * 32.)
             .content(move |body, _, _| body.child(content.clone()))
             .footer(
                 Button::new("update-close")
                     .outline()
                     .label(tr("update.close"))
-                    .disabled_for_all(installing)
+                    .disabled(installing)
                     .on_click(|_, window, cx| window.close_dialog(cx)),
             )
     });
@@ -705,6 +705,16 @@ mod tests {
         cx.update_window(handle, |_, window, cx| {
             window.close_dialog(cx);
             window.render_frame(cx);
+        })
+        .unwrap();
+        // Let gpui-component's dialog exit transition unmount the closing
+        // dialog instance before reopening it.
+        for _ in 0..40 {
+            cx.executor().advance_clock(Duration::from_millis(50));
+            cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+                .unwrap();
+        }
+        cx.update_window(handle, |_, window, cx| {
             open_updates(window, cx);
             window.render_frame(cx);
             assert!(window.find("update-install").visible());
@@ -721,6 +731,16 @@ mod tests {
             window.click("update-check", cx);
             assert_eq!(model.read(cx).phase(), UpdatePhase::Installed);
             window.press("escape", cx);
+            window.render_frame(cx);
+            assert!(!window.has_active_dialog(cx));
+        })
+        .unwrap();
+        for _ in 0..40 {
+            cx.executor().advance_clock(Duration::from_millis(50));
+            cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+                .unwrap();
+        }
+        cx.update_window(handle, |_, window, cx| {
             window.render_frame(cx);
             assert!(window.try_find("update-close").is_none());
         })

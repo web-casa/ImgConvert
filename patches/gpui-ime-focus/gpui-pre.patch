@@ -1,8 +1,8 @@
 diff --git a/src/input.rs b/src/input.rs
-index 4167aa0..bdccd19 100644
+index 815ea92..8215c8a 100644
 --- a/src/input.rs
 +++ b/src/input.rs
-@@ -143,6 +143,10 @@ impl<V: 'static> ElementInputHandler<V> {
+@@ -167,6 +167,10 @@ impl<V: 'static> ElementInputHandler<V> {
  }
  
  impl<V: EntityInputHandler> InputHandler for ElementInputHandler<V> {
@@ -14,19 +14,19 @@ index 4167aa0..bdccd19 100644
          &mut self,
          ignore_disabled_input: bool,
 diff --git a/src/platform.rs b/src/platform.rs
-index e47fd00..fc99bf9 100644
+index ae10f6d..e05b95a 100644
 --- a/src/platform.rs
 +++ b/src/platform.rs
-@@ -36,7 +36,7 @@ pub(crate) type PlatformScreenCaptureFrame =
+@@ -37,7 +37,7 @@ pub(crate) type PlatformScreenCaptureFrame =
      objc2_core_foundation::CFRetained<objc2_core_video::CVImageBuffer>;
  
  use crate::{
--    Action, AnyWindowHandle, App, AsyncWindowContext, BackgroundExecutor, Bounds,
-+    Action, AnyWindowHandle, App, TerminateReason, TerminateReply, AsyncWindowContext, BackgroundExecutor, Bounds,
+-    Action, AnyWindowHandle, App, AsyncWindowContext, BackgroundExecutor, Bounds, Corners,
++    Action, AnyWindowHandle, App, AsyncWindowContext, TerminateReason, TerminateReply, BackgroundExecutor, Bounds, Corners,
      DEFAULT_WINDOW_SIZE, DevicePixels, DispatchEventResult, Edges, ExternalDragPayload, Font,
      FontId, FontMetrics, FontRun, ForegroundExecutor, GlyphId, GpuSpecs, Hsla, ImageSource, Keymap,
      LineLayout, MissingGlyphSink, Pixels, PlatformGestures, PlatformInput, Point, Priority,
-@@ -414,6 +414,9 @@ pub trait Platform: 'static {
+@@ -496,6 +496,9 @@ pub trait Platform: 'static {
      fn open_with_system(&self, path: &Path);
  
      fn on_quit(&self, callback: Box<dyn FnMut() -> bool>);
@@ -36,7 +36,7 @@ index e47fd00..fc99bf9 100644
      fn on_reopen(&self, callback: Box<dyn FnMut()>);
      /// Registers the callback invoked when the system is about to sleep.
      fn on_system_sleep(&self, callback: Box<dyn FnMut()>);
-@@ -1175,6 +1178,10 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
+@@ -1321,6 +1324,10 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
      fn capslock(&self) -> Capslock;
      fn set_input_handler(&mut self, input_handler: PlatformInputHandler);
      fn take_input_handler(&mut self) -> Option<PlatformInputHandler>;
@@ -47,38 +47,10 @@ index e47fd00..fc99bf9 100644
      /// Apply the focused text region's [`TextInputConfiguration`] to the
      /// platform's text input session (e.g. attributes of the hidden editable
      /// element on web). Called only when the configuration changes, because
-@@ -1930,6 +1937,8 @@ impl From<TileId> for etagere::AllocId {
- pub struct PlatformInputHandler {
-     cx: AsyncWindowContext,
-     handler: Box<dyn InputHandler>,
-+    #[cfg(target_os = "macos")]
-+    focus_id: Option<crate::FocusId>,
- }
- 
- #[expect(missing_docs)]
-@@ -1942,7 +1951,12 @@ pub struct PlatformInputHandler {
- )]
- impl PlatformInputHandler {
-     pub fn new(cx: AsyncWindowContext, handler: Box<dyn InputHandler>) -> Self {
--        Self { cx, handler }
-+        Self {
-+            cx,
-+            handler,
-+            #[cfg(target_os = "macos")]
-+            focus_id: None,
-+        }
-     }
- 
-     pub fn selected_text_range(&mut self, ignore_disabled_input: bool) -> Option<UTF16Selection> {
-@@ -2016,6 +2030,21 @@ impl PlatformInputHandler {
+@@ -2231,6 +2238,16 @@ impl PlatformInputHandler {
              .ok();
      }
  
-+    #[cfg(target_os = "macos")]
-+    pub(crate) fn set_focus_id(&mut self, focus_id: crate::FocusId) {
-+        self.focus_id = Some(focus_id);
-+    }
-+
 +    #[cfg(target_os = "macos")]
 +    pub(crate) fn client_id(&self) -> (Option<crate::FocusId>, Option<crate::EntityId>) {
 +        (self.focus_id, self.handler.input_client_id())
@@ -92,9 +64,9 @@ index e47fd00..fc99bf9 100644
      pub fn paste(&mut self, item: ClipboardItem) {
          self.cx
              .update(|window, cx| self.handler.paste(item, window, cx))
-@@ -2185,6 +2214,13 @@ pub struct UTF16Selection {
+@@ -2430,6 +2447,13 @@ pub struct UTF16Selection {
  ///
- /// <https://developer.apple.com/documentation/appkit/nstextinputclient>
+ /// Text offsets and ranges use UTF-16 code units unless stated otherwise.
  pub trait InputHandler: 'static {
 +    /// Identity of the retained input client, when entity-backed. This lets
 +    /// macOS distinguish replacement clients sharing one focus handle. Custom
@@ -107,28 +79,28 @@ index e47fd00..fc99bf9 100644
      /// Corresponds to [selectedRange()](https://developer.apple.com/documentation/appkit/nstextinputclient/1438242-selectedrange)
      ///
 diff --git a/src/window.rs b/src/window.rs
-index 259a451..08184a9 100644
+index 3c0e551..c482d66 100644
 --- a/src/window.rs
 +++ b/src/window.rs
-@@ -1195,6 +1195,8 @@ pub struct Window {
+@@ -1262,6 +1262,8 @@ pub struct Window {
      /// input session can restart the IME connection).
      last_text_input_configuration: Option<TextInputConfiguration>,
-     focused_text_input_active: bool,
+     focused_text_input: Option<FocusId>,
 +    #[cfg(target_os = "macos")]
 +    input_focus_recovery: Option<FocusId>,
      pub(crate) image_cache_stack: Vec<AnyImageCache>,
      pub(crate) rendered_frame: Frame,
      pub(crate) next_frame: Frame,
-@@ -2087,6 +2089,8 @@ impl Window {
+@@ -2462,6 +2464,8 @@ impl Window {
              requested_autoscroll: None,
              last_text_input_configuration: None,
-             focused_text_input_active: false,
+             focused_text_input: None,
 +            #[cfg(target_os = "macos")]
 +            input_focus_recovery: None,
              rendered_frame: Frame::new(DispatchTree::new(cx.keymap.clone(), cx.actions.clone())),
              next_frame: Frame::new(DispatchTree::new(cx.keymap.clone(), cx.actions.clone())),
              next_frame_callbacks,
-@@ -3327,7 +3331,13 @@ impl Window {
+@@ -3877,7 +3881,13 @@ impl Window {
          // Place it back into a None slot (left by a previous .take()) so that
          // cached paint_range indices in reuse_paint find the handler at the
          // expected position.
@@ -142,22 +114,23 @@ index 259a451..08184a9 100644
              if let Some(slot) = self
                  .rendered_frame
                  .input_handlers
-@@ -3340,6 +3350,8 @@ impl Window {
+@@ -3890,6 +3900,8 @@ impl Window {
                  self.rendered_frame.input_handlers.push(Some(input_handler));
              }
          }
 +        #[cfg(target_os = "macos")]
 +        let focus_before_paint = self.focus_generation;
          if !cx.mode.skip_drawing() {
-             self.draw_roots(cx);
-             #[cfg(feature = "profiler")]
-@@ -3361,13 +3373,81 @@ impl Window {
+             self.layout_engine
+                 .as_mut()
+@@ -3915,13 +3927,82 @@ impl Window {
          // paint_range indices remain valid for reuse_paint on the next frame.
          // Search backwards to find the last Some entry, since reuse_paint may
          // have copied None slots from the previous frame. (Fixes #50456)
--        let focused_text_input_active = if let Some(mut input_handler) = self
+-        let focused_text_input = if let Some(mut input_handler) = self
 +        #[cfg(target_os = "macos")]
 +        let mut text_input_cleanup = false;
++        #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
 +        let mut input_handler = self
              .next_frame
              .input_handlers
@@ -231,11 +204,11 @@ index 259a451..08184a9 100644
 +                text_input_cleanup = true;
 +            }
 +        }
-+        let focused_text_input_active = if let Some(mut input_handler) = input_handler {
++        let focused_text_input = if let Some(mut input_handler) = input_handler {
              let accepts_text_input = input_handler.accepts_text_input(self, cx);
              self.platform_window.set_input_handler(input_handler);
-             accepts_text_input
-@@ -3443,6 +3523,11 @@ impl Window {
+             self.focus.filter(|_| accepts_text_input)
+@@ -3999,6 +4080,11 @@ impl Window {
          if self.focus != focus_before_listeners {
              self.refresh();
          }
@@ -247,21 +220,7 @@ index 259a451..08184a9 100644
          self.needs_present.set(true);
  
          #[cfg(feature = "profiler")]
-@@ -5260,9 +5345,10 @@ impl Window {
- 
-         if focus_handle.is_focused(self) {
-             let cx = self.to_async(cx);
--            self.next_frame
--                .input_handlers
--                .push(Some(PlatformInputHandler::new(cx, Box::new(input_handler))));
-+            let mut input_handler = PlatformInputHandler::new(cx, Box::new(input_handler));
-+            #[cfg(target_os = "macos")]
-+            input_handler.set_focus_id(focus_handle.id);
-+            self.next_frame.input_handlers.push(Some(input_handler));
-         }
-     }
- 
-@@ -6915,25 +7001,9 @@ impl Window {
+@@ -7704,25 +7790,9 @@ impl Window {
  
          // Fall back to built-in action handling.
          match request.action {
@@ -290,7 +249,7 @@ index 259a451..08184a9 100644
              }
              accesskit::Action::Focus => {
                  if let Some(focus_id) = self.a11y.focus_ids.get(&request.target_node).copied()
-@@ -6955,6 +7025,199 @@ impl Window {
+@@ -7744,6 +7814,196 @@ impl Window {
          }
      }
  
@@ -335,12 +294,9 @@ index 259a451..08184a9 100644
 +                    (0.25, 0.75),
 +                    (0.75, 0.75),
 +                ]
-+                .map(
-+                    |(x, y)| {
-+                        visible.origin
-+                            + point(visible.size.width * x, visible.size.height * y)
-+                    },
-+                )
++                .map(|(x, y)| {
++                    visible.origin + point(visible.size.width * x, visible.size.height * y)
++                })
 +            })
 +            .and_then(|points| points.into_iter().find(|position| reaches(*position)));
 +        if let Some(position) = position {
@@ -491,22 +447,20 @@ index 259a451..08184a9 100644
      #[cfg(any(feature = "inspector", debug_assertions))]
      pub fn toggle_inspector(&mut self, cx: &mut App) {
 diff --git a/src/app/test_context.rs b/src/app/test_context.rs
-index e7a8c06..b029b27 100644
+index df3cce6..c2651d2 100644
 --- a/src/app/test_context.rs
 +++ b/src/app/test_context.rs
-@@ -5,8 +5,9 @@ use crate::{
-     Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-     Pixels, Platform, PlatformTextSystem, Point, Render, Result, SharedString, Size,
-     SystemNotification, SystemNotificationResponse, Task, TestDispatcher, TestPlatform,
--    TestScreenCaptureSource, TestWindow, TextSystem, VisualContext, Window, WindowBounds,
--    WindowHandle, WindowOptions, WindowVisibility, app::GpuiMode, window::ElementArenaScope,
-+    TestScreenCaptureSource, TestWindow, TextSystem, VisualContext, Window, WindowAppearance,
-+    WindowBounds, WindowHandle, WindowOptions, WindowVisibility, app::GpuiMode,
-+    window::ElementArenaScope,
+@@ -6,7 +6,8 @@ use crate::{
+     MouseMoveEvent, MouseUpEvent, Pixels, Platform, PlatformTextSystem, Point, Render, Result,
+     SharedString, Size, SystemNotification, SystemNotificationResponse, Task, TestDispatcher,
+     TestPlatform, TestScreenCaptureSource, TestWindow, TextSystem, VisualContext, Window,
+-    WindowBounds, WindowHandle, WindowOptions, WindowVisibility, app::GpuiMode,
++    WindowAppearance, WindowBounds, WindowHandle, WindowOptions, WindowVisibility,
++    app::GpuiMode,
+     window::ElementArenaScope,
  };
  use anyhow::{anyhow, bail};
- use futures::{Stream, StreamExt, channel::oneshot};
-@@ -462,6 +463,17 @@ impl TestAppContext {
+@@ -481,6 +482,17 @@ impl TestAppContext {
          self.test_window(window_handle).simulate_resize(size);
      }
  
@@ -524,7 +478,7 @@ index e7a8c06..b029b27 100644
      /// Simulates a change in whether the platform is presenting the window.
      pub fn simulate_window_visibility_change(
          &self,
-@@ -616,6 +628,30 @@ impl TestAppContext {
+@@ -681,6 +693,30 @@ impl TestAppContext {
          .unwrap();
      }
  
@@ -554,29 +508,29 @@ index e7a8c06..b029b27 100644
 +
      /// Returns the `TestWindow` backing the given handle.
      pub(crate) fn test_window(&self, window: AnyWindowHandle) -> TestWindow {
-         self.app
+         test_window(&self.app, window)
 diff --git a/src/tab_stop.rs b/src/tab_stop.rs
-index bde651a..1b43a10 100644
+index 77427f3..c9cfb20 100644
 --- a/src/tab_stop.rs
 +++ b/src/tab_stop.rs
-@@ -85,7 +85,11 @@ impl TabStopMap {
-             tab_stop: focus_handle.tab_stop,
-             path,
-         };
--        self.by_id.insert(focus_handle.id, order.clone());
-+        // Re-registering a focus handle moves its one tab stop. Keep the
-+        // ordered tree consistent with the last-registration lookup map.
-+        if let Some(previous) = self.by_id.insert(focus_handle.id, order.clone()) {
-+            self.order.remove(&previous, ());
+@@ -73,7 +73,11 @@ impl TabStopMap {
+             .push(TabStopOperation::Insert(focus_handle.clone()));
+         let mut path = self.current_path.clone();
+         path.0.push(focus_handle.tab_index);
+-        self.by_id.insert(focus_handle.id, self.nodes.len());
++        // Re-registering a focus handle moves its one tab stop. Disable any
++        // superseded node so traversal and tab_stop_count visit only the latest.
++        if let Some(previous) = self.by_id.insert(focus_handle.id, self.nodes.len()) {
++            self.nodes[previous].tab_stop = false;
 +        }
-         self.order.insert_or_replace(order, ());
-     }
- 
+         self.sorted = false;
+         self.nodes.push(TabStopNode {
+             node_insertion_index: self.insertion_history.len() - 1,
 diff --git a/src/element.rs b/src/element.rs
-index d655625..8c8823f 100644
+index 2494ebd..f72defe 100644
 --- a/src/element.rs
 +++ b/src/element.rs
-@@ -378,7 +378,24 @@ impl<E: Element> Drawable<E> {
+@@ -452,7 +452,24 @@ impl<E: Element> Drawable<E> {
                                  y1: ((bounds.origin.y.0 + bounds.size.height.0) * scale) as f64,
                              });
                              self.element.write_a11y_info(&mut node);
@@ -588,7 +542,7 @@ index d655625..8c8823f 100644
 +                            window.a11y.node_clips.insert(node_id, clip);
                              window.a11y.node_bounds.insert(node_id, bounds);
 +                            #[cfg(any(test, feature = "test-support"))]
-+                            if let Some(element_id) = global_id.0.last() {
++                            if let Some(element_id) = global_id.ids.last() {
 +                                window
 +                                    .a11y
 +                                    .test_node_ids
@@ -602,51 +556,10 @@ index d655625..8c8823f 100644
                              #[cfg(debug_assertions)]
                              if pushed_a11y_node {
 diff --git a/src/elements/div.rs b/src/elements/div.rs
-index fc292f2..2d2f23e 100644
+index 754a975..cf3da1d 100644
 --- a/src/elements/div.rs
 +++ b/src/elements/div.rs
-@@ -791,6 +791,15 @@ pub trait InteractiveElement: Sized {
-         self
-     }
- 
-+    /// Report this element to assistive technology as disabled (or not).
-+    /// Unlike the other `aria_*` setters this one is available to every
-+    /// interactive element, so components that wrap one (such as buttons
-+    /// built on an inner element) can be marked from outside.
-+    fn aria_disabled(mut self, disabled: bool) -> Self {
-+        self.interactivity().aria.disabled = disabled;
-+        self
-+    }
-+
-     /// Set whether this element is a tab stop.
-     ///
-     /// When false, the element remains in tab-index order but cannot be reached via keyboard navigation.
-@@ -1435,6 +1444,15 @@ pub trait StatefulInteractiveElement: InteractiveElement {
-         self
-     }
- 
-+    /// Mark this element as a live region: assistive technology announces
-+    /// its value when the value changes, or when the region turns live,
-+    /// without moving focus to it. `Live::Polite` waits for the current
-+    /// speech to finish; `Live::Assertive` interrupts it.
-+    fn aria_live(mut self, live: accesskit::Live) -> Self {
-+        self.interactivity().aria.live = Some(live);
-+        self
-+    }
-+
-     /// Set the minimum numeric value for this element.
-     fn aria_min_numeric_value(mut self, value: f64) -> Self {
-         self.interactivity().aria.min_numeric_value = Some(value);
-@@ -2117,6 +2135,8 @@ pub(crate) struct AriaProperties {
-     pub(crate) numeric_value_step: Option<f64>,
-     pub(crate) value: Option<SharedString>,
-     pub(crate) placeholder: Option<SharedString>,
-+    pub(crate) live: Option<accesskit::Live>,
-+    pub(crate) disabled: bool,
-     pub(crate) orientation: Option<accesskit::Orientation>,
-     pub(crate) level: Option<usize>,
-     pub(crate) position_in_set: Option<usize>,
-@@ -2392,10 +2412,44 @@ impl Interactivity {
+@@ -2483,12 +2483,46 @@ impl Interactivity {
                              } else {
                                  None
                              };
@@ -685,14 +598,16 @@ index fc292f2..2d2f23e 100644
 +                            if let Some(container) = scroll_container {
 +                                window.a11y.push_scroll_container(container);
 +                            }
-                             let result = f(&style, scroll_offset, hitbox, window, cx);
+                             let result = window.with_element_opacity(style.opacity, |window| {
+                                 f(&style, scroll_offset, hitbox, window, cx)
+                             });
 +                            if pushed_container {
 +                                window.a11y.pop_scroll_container();
 +                            }
                              (result, element_state)
                          },
                      )
-@@ -2431,13 +2485,15 @@ impl Interactivity {
+@@ -2525,13 +2559,15 @@ impl Interactivity {
              || window.is_inspector_picking(cx)
      }
  
@@ -709,7 +624,7 @@ index fc292f2..2d2f23e 100644
          fn round_to_two_decimals(pixels: Pixels) -> Pixels {
              const ROUNDING_FACTOR: f32 = 100.0;
              (pixels * ROUNDING_FACTOR).round() / ROUNDING_FACTOR
-@@ -2490,9 +2546,9 @@ impl Interactivity {
+@@ -2592,9 +2628,9 @@ impl Interactivity {
                  scroll_handle_state.bounds = bounds;
              }
  
@@ -721,39 +636,11 @@ index fc292f2..2d2f23e 100644
          }
      }
  
-@@ -3567,6 +3623,12 @@ impl Interactivity {
-         if let Some(placeholder) = &self.aria.placeholder {
-             node.set_placeholder(placeholder.to_string());
-         }
-+        if let Some(live) = self.aria.live {
-+            node.set_live(live);
-+        }
-+        if self.aria.disabled {
-+            node.set_disabled();
-+        }
-         if let Some(orientation) = self.aria.orientation {
-             node.set_orientation(orientation);
-         }
 diff --git a/src/window/a11y.rs b/src/window/a11y.rs
-index 5b63821..7c31d90 100644
+index c50af73..376d6a0 100644
 --- a/src/window/a11y.rs
 +++ b/src/window/a11y.rs
-@@ -96,6 +96,14 @@
- //!
- //! These are cleared at the start of a frame, and re-populated during painting.
- //!
-+//! Nodes without a listener for the requested action fall back to built-in
-+//! handling. `Click` synthesizes a mouse click, so it first checks that the
-+//! node's own hitbox would receive one at the chosen point: a node scrolled
-+//! out of its container's viewport, or covered by another element, is
-+//! scrolled into view and clicked on a later frame instead of clicking
-+//! whatever happens to be drawn at its old position. `ScrollIntoView` moves
-+//! the enclosing scroll containers recorded in [`A11y::node_scroll_containers`].
-+//!
- //! [`NodeId`]: accesskit::NodeId
- 
- use crate::*;
-@@ -106,7 +114,9 @@ use crate::{App, Bounds, FocusId, Pixels, SharedString, Window};
+@@ -107,7 +107,9 @@ use crate::{App, Bounds, FocusId, Pixels, SharedString, Window};
  use accesskit::{Action, NodeId, TreeUpdate};
  use collections::{FxHashMap, FxHashSet};
  use smallvec::SmallVec;
@@ -763,7 +650,7 @@ index 5b63821..7c31d90 100644
  use std::sync::{
      Arc,
      atomic::{AtomicBool, Ordering},
-@@ -115,6 +125,18 @@ use std::sync::{
+@@ -116,6 +118,18 @@ use std::sync::{
  /// The fixed AccessKit node ID used for the root of every window's a11y tree.
  pub(crate) const ROOT_NODE_ID: NodeId = NodeId(0);
  
@@ -782,7 +669,7 @@ index 5b63821..7c31d90 100644
  /// A listener for an accessibility action on a specific node.
  pub(crate) type A11yActionListener =
      Box<dyn FnMut(Option<&accesskit::ActionData>, &mut Window, &mut App) + 'static>;
-@@ -148,6 +170,30 @@ pub(crate) struct A11y {
+@@ -149,6 +163,30 @@ pub(crate) struct A11y {
      pub(crate) nodes: A11yNodeBuilder,
      pub(crate) focus_ids: FxHashMap<NodeId, FocusId>,
      pub(crate) node_bounds: FxHashMap<NodeId, Bounds<Pixels>>,
@@ -813,7 +700,7 @@ index 5b63821..7c31d90 100644
      pub(crate) action_listeners: FxHashMap<NodeId, Vec<(Action, A11yActionListener)>>,
      /// The window's title, used to label the root node so assistive
      /// technology can tell windows apart.
-@@ -176,6 +222,16 @@ impl A11y {
+@@ -177,6 +215,16 @@ impl A11y {
              nodes: A11yNodeBuilder::new(),
              focus_ids: FxHashMap::default(),
              node_bounds: FxHashMap::default(),
@@ -830,7 +717,7 @@ index 5b63821..7c31d90 100644
              action_listeners: FxHashMap::default(),
              window_title,
              last_focus_without_node: None,
-@@ -221,6 +277,38 @@ impl A11y {
+@@ -222,6 +270,38 @@ impl A11y {
          self.active_this_frame
      }
  
@@ -869,7 +756,7 @@ index 5b63821..7c31d90 100644
      pub(crate) fn set_focusable(&mut self, node_id: NodeId, focus_id: FocusId) {
          self.focus_ids.insert(node_id, focus_id);
      }
-@@ -275,6 +363,16 @@ impl A11y {
+@@ -276,6 +356,16 @@ impl A11y {
      pub(crate) fn begin_frame(&mut self) {
          self.focus_ids.clear();
          self.node_bounds.clear();
@@ -886,7 +773,7 @@ index 5b63821..7c31d90 100644
          self.action_listeners.clear();
          self.nodes.begin_frame(self.window_title.as_ref());
      }
-@@ -282,6 +380,13 @@ impl A11y {
+@@ -283,6 +373,13 @@ impl A11y {
      /// Finalize the tree and produce a [`TreeUpdate`] for the platform adapter.
      pub(crate) fn end_frame(&mut self, frame: debug::FrameDebugInfo) -> TreeUpdate {
          let update = self.nodes.finalize();
@@ -900,73 +787,12 @@ index 5b63821..7c31d90 100644
          self.debug.capture(
              &update,
              self.nodes.focus,
-@@ -575,7 +680,8 @@ impl A11yNodeBuilder {
-             _ => self.focus.unwrap_or(ROOT_NODE_ID),
-         };
- 
--        let nodes = std::mem::take(&mut self.all_nodes);
-+        let mut nodes = std::mem::take(&mut self.all_nodes);
-+        name_dialogs_after_headings(&mut nodes);
-         let update = TreeUpdate {
-             nodes,
-             tree: Some(accesskit::Tree::new(ROOT_NODE_ID)),
-@@ -633,6 +739,50 @@ impl A11yNodeBuilder {
-     }
- }
- 
-+/// Kit's modal hosts carry the dialog role but no name, so VoiceOver
-+/// announced an opened dialog only as "window". Name each unlabeled dialog
-+/// after the first heading in its subtree, in document order.
-+fn name_dialogs_after_headings(nodes: &mut [(NodeId, accesskit::Node)]) {
-+    let index: FxHashMap<NodeId, usize> = nodes
-+        .iter()
-+        .enumerate()
-+        .map(|(ix, (id, _))| (*id, ix))
-+        .collect();
-+    for dialog in 0..nodes.len() {
-+        let node = &nodes[dialog].1;
-+        if !matches!(
-+            node.role(),
-+            accesskit::Role::Dialog | accesskit::Role::AlertDialog
-+        ) || node.label().is_some()
-+        {
-+            continue;
-+        }
-+        let mut stack: Vec<NodeId> = node.children().iter().rev().copied().collect();
-+        let mut visited = FxHashSet::default();
-+        let mut label = None;
-+        while let Some(id) = stack.pop() {
-+            let Some(&ix) = index.get(&id) else { continue };
-+            if !visited.insert(id) {
-+                continue;
-+            }
-+            let child = &nodes[ix].1;
-+            match child.role() {
-+                // A nested dialog's title names that dialog, not this one.
-+                accesskit::Role::Dialog | accesskit::Role::AlertDialog => continue,
-+                accesskit::Role::Heading if child.label().is_some() => {
-+                    label = child.label().map(str::to_owned);
-+                    break;
-+                }
-+                _ => {}
-+            }
-+            stack.extend(child.children().iter().rev().copied());
-+        }
-+        if let Some(label) = label {
-+            nodes[dialog].1.set_label(label);
-+        }
-+    }
-+}
-+
- #[cfg(test)]
- mod tests {
-     // Import specific items rather than glob-importing `super`, which would pull
 diff --git a/src/view.rs b/src/view.rs
-index f24a4da..0bc9dd6 100644
+index 733373a..b4512a8 100644
 --- a/src/view.rs
 +++ b/src/view.rs
-@@ -487,6 +487,10 @@ fn prepaint_view(
-                     && element_state.cache_key.text_style == text_style
+@@ -548,6 +548,10 @@ fn prepaint_view(
+                     && element_state.cache_key.opacity.to_bits() == opacity.to_bits()
                      && !window.dirty_views.contains(&entity_id)
                      && !window.refreshing
 +                    // A reused prepaint does not rebuild the subtree's
@@ -976,24 +802,11 @@ index f24a4da..0bc9dd6 100644
                  {
                      let prepaint_start = window.prepaint_index();
                      window.reuse_prepaint(element_state.prepaint_range.clone());
-diff --git a/src/gpui.rs b/src/gpui.rs
-index d4da5aa..a366c16 100644
---- a/src/gpui.rs
-+++ b/src/gpui.rs
-@@ -96,7 +96,7 @@ mod seal {
- 
- pub use accesskit;
- pub use accesskit::Action as AccessibleAction;
--pub use accesskit::{Orientation, Role, Toggled};
-+pub use accesskit::{Live, Orientation, Role, Toggled};
- pub use action::*;
- pub use anyhow::Result;
- pub use app::*;
 diff --git a/src/app.rs b/src/app.rs
-index a921de1..ed2879b 100644
+index e017195..3f95384 100644
 --- a/src/app.rs
 +++ b/src/app.rs
-@@ -395,6 +395,24 @@ impl MissingGlyphCallbackSlot {
+@@ -521,6 +521,24 @@ impl MissingGlyphCallbackSlot {
      }
  }
  
@@ -1018,7 +831,7 @@ index a921de1..ed2879b 100644
  /// Defines when the application should automatically quit.
  #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
  pub enum QuitMode {
-@@ -2591,6 +2609,55 @@ impl App {
+@@ -2994,6 +3012,55 @@ impl App {
          self.actions.documentation()
      }
  

@@ -12,10 +12,10 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 // with no direct replacement on the current toolchain line.
 const rootIgnoredAdvisories = ["RUSTSEC-2024-0436"];
 
-// GPUI 0.3.8 (gpui-kit 0.7.1) additionally carries unmaintained-only advisories
-// for instant, rustls-pemfile, rustybuzz, ttf-parser, chrono (RUSTSEC-2026-0543),
-// and the Linux ashpd/zbus stack (zbus_names / zvariant / zvariant_derive);
-// revisit on Batch 5A and remove RUSTSEC-2026-0543 once gpui-pre drops chrono.
+// GPUI 0.3.15 (gpui-kit 0.12.0) additionally carries unmaintained-only advisories
+// for instant, rustls-pemfile, rustybuzz, ttf-parser, chrono (RUSTSEC-2026-0543,
+// still a direct dependency of gpui-pre 0.3.15), and the Linux ashpd/zbus stack
+// (zbus_names / zvariant / zvariant_derive); remove RUSTSEC-2026-0543 once gpui-pre drops chrono.
 const gpuiIgnoredAdvisories = [
   ...rootIgnoredAdvisories,
   "RUSTSEC-2024-0384",

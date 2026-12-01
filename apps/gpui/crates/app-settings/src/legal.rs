@@ -19,7 +19,6 @@ use gpui_kit::{
 };
 use gpui_kit::{Global, KeyBinding};
 use imgconvert_gpui_shared::AppModels;
-use imgconvert_gpui_shared::a11y::dialog_title;
 use imgconvert_gpui_shared::i18n::{Locale, tr, tr_with};
 use imgconvert_gpui_shared::theme::GlassStyled as _;
 
@@ -373,7 +372,7 @@ fn open(kind: DocumentKind, window: &mut Window, cx: &mut App) -> Entity<LegalDi
             // The footer's own close button is the one way out besides
             // Escape: Kit's corner button is named "Close" in every language.
             .close_button(false)
-            .title(dialog_title(kind.title()))
+            .title(kind.title())
             .w(
                 (window.rem_size() * 40.)
                     .min(window.viewport_size().width - window.rem_size() * 2.),
@@ -564,12 +563,12 @@ mod tests {
         // during prepaint after `LegalDialog::render` has already run.
         cx.update_window(handle, |_, window, cx| {
             let bounds = window.find("legal-document").bounds();
-            let event = gpui_kit::ScrollWheelEvent {
+            let event = gpui_kit::ScrollEvent {
                 position: bounds.center(),
                 delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(px(0.), px(-24_000.))),
                 ..Default::default()
             };
-            window.dispatch_event(gpui_kit::PlatformInput::ScrollWheel(event), cx);
+            window.dispatch_event(gpui_kit::PlatformInput::Scroll(event), cx);
             window.render_frame(cx);
         })
         .unwrap();

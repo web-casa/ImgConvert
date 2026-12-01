@@ -77,13 +77,6 @@
     "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
   },
   {
-    "crate": "pulp-wasm-simd-flag",
-    "version": "0.1.1",
-    "file": "pulp-wasm-simd-flag-0.1.1-LICENSE",
-    "url": "https://raw.githubusercontent.com/sarah-quinones/pulp/5eb07fd7b68edf0a5e19f71737d315f72a510295/LICENSE",
-    "sha256": "d64f878c89bd5f1e5ada7e4aad57690b122727cf5229b7b87ea1980c188da1d9"
-  },
-  {
     "crate": "rust-i18n-macro",
     "version": "4.2.4",
     "file": "rust-i18n-macro-4.2.4-LICENSE",
@@ -99,9 +92,9 @@
   },
   {
     "crate": "taffy",
-    "version": "0.13.0",
-    "file": "taffy-0.13.0-LICENSE",
-    "url": "https://raw.githubusercontent.com/DioxusLabs/taffy/45a56299d366ddb383e593a1f0372158d00e8530/LICENSE",
+    "version": "0.15.1",
+    "file": "taffy-0.15.1-LICENSE",
+    "url": "https://raw.githubusercontent.com/DioxusLabs/taffy/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE",
     "sha256": "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a"
   },
   {

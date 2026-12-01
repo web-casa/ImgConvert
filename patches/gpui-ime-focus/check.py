@@ -88,16 +88,16 @@ def check(stage, metadata_only, active=False):
         if Path(package["manifest_path"]).resolve() != expected.resolve():
             raise ValueError(f"unexpected source for {name}")
     for name in ["gpui-kit", "gpui-base", "gpui-component", "gpui-kit-assets", "gpui-component-macros"]:
-        if versions.get(name) != {"0.7.1"}:
+        if versions.get(name) != {"0.12.0"}:
             raise ValueError(f"wrong Kit matrix: {name} {versions.get(name)}")
     for name in ["gpui-pre", "gpui-pre-macos"]:
-        if versions.get(name) != {"0.3.8"}:
+        if versions.get(name) != {"0.3.15"}:
             raise ValueError(f"wrong GPUI matrix: {name} {versions.get(name)}")
     (stage / "verified-matrix.json").write_text(
         json.dumps({name: sorted(value) for name, value in versions.items()}, indent=2) + "\n",
         encoding="utf-8",
     )
-    print("PASS: candidate dependencies match the product lock; Kit 0.7.1 / GPUI 0.3.8", flush=True)
+    print("PASS: candidate dependencies match the product lock; Kit 0.12.0 / GPUI 0.3.15", flush=True)
     if metadata_only:
         print("Metadata only: no native or headless tests were run.", flush=True)
         return
