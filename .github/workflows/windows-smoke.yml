@@ -307,8 +307,11 @@ jobs:
             if ($nativeTarget -notmatch "^x86_64-.*-windows-msvc$") {
               throw "Expected native Windows x64 clang-cl, got target $nativeTarget"
             }
+            $clPath = (Get-Command cl -ErrorAction Stop).Source.Replace("\", "/")
             $x64ToolchainPath = (Join-Path $env:RUNNER_TEMP "cmake-x64-static-crt.cmake").Replace("\", "/")
             @(
+              ('set(CMAKE_C_COMPILER "{0}")' -f $clPath)
+              ('set(CMAKE_CXX_COMPILER "{0}")' -f $clPath)
               'set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)'
               'set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "" FORCE)'
             ) | Set-Content -Path $x64ToolchainPath -Encoding ascii

@@ -151,20 +151,27 @@ function buildGpuiBinary(profile, arch) {
       ? `${existingCflags} /MT`
       : "/MT";
   const env = { CFLAGS: cflags };
-  const toolchainEnvKey = `CMAKE_TOOLCHAIN_FILE_${arch.rustTarget.replaceAll("-", "_")}`;
+  const targetEnvSuffix = arch.rustTarget.replaceAll("-", "_");
+  const toolchainEnvKey = `CMAKE_TOOLCHAIN_FILE_${targetEnvSuffix}`;
   let tempToolchainDir = null;
   if (!process.env[toolchainEnvKey] && !process.env.CMAKE_TOOLCHAIN_FILE) {
     tempToolchainDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-cmake-crt-"));
     const toolchainPath = path.join(tempToolchainDir, "static-crt.cmake");
-    writeFileSync(
-      toolchainPath,
-      [
-        "set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)",
-        'set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "" FORCE)',
-        "",
-      ].join("\n"),
-      "utf8",
+    const targetCc = process.env[`CC_${targetEnvSuffix}`]?.trim();
+    const targetCxx = process.env[`CXX_${targetEnvSuffix}`]?.trim();
+    const lines = [];
+    if (targetCc) {
+      lines.push(`set(CMAKE_C_COMPILER "${targetCc.replaceAll("\\", "/")}")`);
+    }
+    if (targetCxx) {
+      lines.push(`set(CMAKE_CXX_COMPILER "${targetCxx.replaceAll("\\", "/")}")`);
+    }
+    lines.push(
+      "set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)",
+      'set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "" FORCE)',
+      "",
     );
+    writeFileSync(toolchainPath, lines.join("\n"), "utf8");
     env[toolchainEnvKey] = toolchainPath.replaceAll("\\", "/");
   }
   try {
