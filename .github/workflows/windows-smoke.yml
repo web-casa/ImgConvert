@@ -294,6 +294,8 @@ jobs:
               ('set(CMAKE_CXX_COMPILER "{0}")' -f $clangClPath)
               ('set(CMAKE_ASM_COMPILER "{0}")' -f $clangClPath)
               ('set(CMAKE_USER_MAKE_RULES_OVERRIDE "{0}")' -f $rulesOverridePath)
+              'set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)'
+              'set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "" FORCE)'
             ) | Set-Content -Path $toolchainPath -Encoding ascii
             # mozjpeg-sys enables the MSVC bit-scan intrinsic without defining the
             # corresponding header probe that upstream CMake normally supplies. Use
@@ -305,8 +307,14 @@ jobs:
             if ($nativeTarget -notmatch "^x86_64-.*-windows-msvc$") {
               throw "Expected native Windows x64 clang-cl, got target $nativeTarget"
             }
+            $x64ToolchainPath = (Join-Path $env:RUNNER_TEMP "cmake-x64-static-crt.cmake").Replace("\", "/")
+            @(
+              'set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)'
+              'set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "" FORCE)'
+            ) | Set-Content -Path $x64ToolchainPath -Encoding ascii
             Add-Content -Path $env:GITHUB_ENV -Value "CC_x86_64_pc_windows_msvc=cl"
             Add-Content -Path $env:GITHUB_ENV -Value "CXX_x86_64_pc_windows_msvc=cl"
+            Add-Content -Path $env:GITHUB_ENV -Value "CMAKE_TOOLCHAIN_FILE_x86_64_pc_windows_msvc=$x64ToolchainPath"
           }
           Add-Content -Path $env:GITHUB_ENV -Value "CC=$cc"
           Add-Content -Path $env:GITHUB_ENV -Value "CXX=$cxx"

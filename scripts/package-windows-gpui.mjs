@@ -131,7 +131,7 @@ function verifyCargoPackagerVersion() {
   };
 }
 
-function buildGpuiBinary(profile) {
+function buildGpuiBinary(profile, arch) {
   const args = [
     "+1.100.1",
     "build",
@@ -150,9 +150,30 @@ function buildGpuiBinary(profile) {
     : existingCflags
       ? `${existingCflags} /MT`
       : "/MT";
-  runCommand("cargo", args, `build GPUI Windows binary (${profile})`, {
-    env: { CFLAGS: cflags },
-  });
+  const env = { CFLAGS: cflags };
+  const toolchainEnvKey = `CMAKE_TOOLCHAIN_FILE_${arch.rustTarget.replaceAll("-", "_")}`;
+  let tempToolchainDir = null;
+  if (!process.env[toolchainEnvKey] && !process.env.CMAKE_TOOLCHAIN_FILE) {
+    tempToolchainDir = mkdtempSync(path.join(os.tmpdir(), "imgconvert-cmake-crt-"));
+    const toolchainPath = path.join(tempToolchainDir, "static-crt.cmake");
+    writeFileSync(
+      toolchainPath,
+      [
+        "set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)",
+        'set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "" FORCE)',
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    env[toolchainEnvKey] = toolchainPath.replaceAll("\\", "/");
+  }
+  try {
+    runCommand("cargo", args, `build GPUI Windows binary (${profile})`, { env });
+  } finally {
+    if (tempToolchainDir) {
+      rmSync(tempToolchainDir, { recursive: true, force: true });
+    }
+  }
 }
 
 function cleanBundleOutput(bundleRoot, bundles) {
@@ -355,7 +376,7 @@ async function main() {
   }
 
   if (!options.skipBuild) {
-    buildGpuiBinary(options.profile);
+    buildGpuiBinary(options.profile, arch);
   }
 
   const targetRoot = cargoTargetRoot();
