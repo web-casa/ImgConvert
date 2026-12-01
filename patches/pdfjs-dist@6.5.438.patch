@@ -1,19 +1,19 @@
 diff --git a/legacy/build/pdf.mjs b/legacy/build/pdf.mjs
-index 993f35056cbb76d09d83c25dccd96fe1916ee372..d15f489391454380beeece6044a8273bac95941f 100644
+index 443668f..0884735 100644
 --- a/legacy/build/pdf.mjs
 +++ b/legacy/build/pdf.mjs
-@@ -2445,90 +2445,10 @@ module.exports = function (it) {
- (module, __unused_webpack_exports, __webpack_require__) {
- 
+@@ -2555,90 +2555,10 @@ var not_a_nan_namespaceFn = () => {
+ // MODULE: ./node_modules/core-js/internals/object-create.js
+ var object_create_namespaceFn = /*#__PURE__*/__webpack_require__.cw((module) => {
  
 -/* global ActiveXObject -- old IE, WSH */
--var anObject = __webpack_require__(8551);
--var definePropertiesModule = __webpack_require__(6801);
--var enumBugKeys = __webpack_require__(8727);
--var hiddenKeys = __webpack_require__(421);
--var html = __webpack_require__(397);
--var documentCreateElement = __webpack_require__(4055);
--var sharedKey = __webpack_require__(6119);
+-var anObject = (an_object_namespaceFn());
+-var definePropertiesModule = (object_define_properties_namespaceFn());
+-var enumBugKeys = (enum_bug_keys_namespaceFn());
+-var hiddenKeys = (hidden_keys_namespaceFn());
+-var html = (html_namespaceFn());
+-var documentCreateElement = (document_create_element_namespaceFn());
+-var sharedKey = (shared_key_namespaceFn());
 -
 -var GT = '>';
 -var LT = '<';
@@ -95,24 +95,24 @@ index 993f35056cbb76d09d83c25dccd96fe1916ee372..d15f489391454380beeece6044a8273b
 +// fallbacks so the packaged code is directly readable (CWS Red Titanium).
 +module.exports = Object.create;
  
+ });
  
- /***/ },
 diff --git a/legacy/build/pdf.worker.mjs b/legacy/build/pdf.worker.mjs
-index c4b622a51f092f4765ffd9dbf2989c2662944f30..f723f084627db89663710d918cd41cf7c632239e 100644
+index 7b0cb75..82db93a 100644
 --- a/legacy/build/pdf.worker.mjs
 +++ b/legacy/build/pdf.worker.mjs
-@@ -2333,90 +2333,10 @@ module.exports.f = function (C) {
- (module, __unused_webpack_exports, __webpack_require__) {
- 
+@@ -2422,90 +2422,10 @@ module.exports.f = function (C) {
+ // MODULE: ./node_modules/core-js/internals/object-create.js
+ var object_create_namespaceFn = /*#__PURE__*/__webpack_require__.cw((module) => {
  
 -/* global ActiveXObject -- old IE, WSH */
--var anObject = __webpack_require__(8551);
--var definePropertiesModule = __webpack_require__(6801);
--var enumBugKeys = __webpack_require__(8727);
--var hiddenKeys = __webpack_require__(421);
--var html = __webpack_require__(397);
--var documentCreateElement = __webpack_require__(4055);
--var sharedKey = __webpack_require__(6119);
+-var anObject = (an_object_namespaceFn());
+-var definePropertiesModule = (object_define_properties_namespaceFn());
+-var enumBugKeys = (enum_bug_keys_namespaceFn());
+-var hiddenKeys = (hidden_keys_namespaceFn());
+-var html = (html_namespaceFn());
+-var documentCreateElement = (document_create_element_namespaceFn());
+-var sharedKey = (shared_key_namespaceFn());
 -
 -var GT = '>';
 -var LT = '<';
@@ -194,5 +194,5 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..f723f084627db89663710d918cd41cf7
 +// fallbacks so the packaged code is directly readable (CWS Red Titanium).
 +module.exports = Object.create;
  
+ });
  
- /***/ },

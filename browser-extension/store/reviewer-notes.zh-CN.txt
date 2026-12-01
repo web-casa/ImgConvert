@@ -19,4 +19,4 @@ HTTPS 图片命令
 转换完成后展开“了解存储与环境影响”，默认只展示字节变化。选择云存储假设，修改天数、副本数；选择“仍保留原图”后不显示正向估算。这是平均分摊情景，不是已实现或净减碳。方法说明可离线阅读。参数仅在当前面板内存中使用，关闭后重置，不保存或上传。
 
 0.3.4 代码可读性修复（Red Titanium）
-0.3.3 拒审指出 assets/pdf-codec.worker-CJgMNZ1R.js 和 assets/pdfjs-B2CmPAo3.js 中的代码。两处均来自 PDF.js legacy 构建中为旧 IE/WSH 提供的 Object.create 降级实现。0.3.4 在两个 PDF 构建中移除该实现，使用受支持浏览器（Chrome 116+）已有的原生 Object.create，完整删除 ActiveX 与脚本 iframe 分支。其余 PDF 兼容代码与转换功能保留。源码中的 patches/pdfjs-dist@6.3.289.patch 可复现该依赖修改。未引入远程代码或新增权限。
+0.3.3 拒审指出 assets/pdf-codec.worker-CJgMNZ1R.js 和 assets/pdfjs-B2CmPAo3.js 中的代码。两处均来自 PDF.js legacy 构建中为旧 IE/WSH 提供的 Object.create 降级实现。0.3.4 在两个 PDF 构建中移除该实现，使用受支持浏览器（Chrome 116+）已有的原生 Object.create，完整删除 ActiveX 与脚本 iframe 分支。其余 PDF 兼容代码与转换功能保留。源码中的 patches/pdfjs-dist@6.5.438.patch 可复现该依赖修改。未引入远程代码或新增权限。

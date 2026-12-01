@@ -35,10 +35,12 @@ for (const name of ["pdf.mjs", "pdf.worker.mjs"]) {
     assert.deepEqual(codeReadabilityFailures(source), []);
     // Execute the actual dependency module that previously contained the IE
     // fallback, without evaluating the rest of PDF.js in a simulated browser.
-    const match = source.match(/\/\*\*\*\/ 2360\s*\([^)]*\) \{([\s\S]*?)\/\*\*\*\/ \},/u);
+    const match = source.match(
+      /\/\/ MODULE: \.\/node_modules\/core-js\/internals\/object-create\.js\r?\nvar object_create_namespaceFn = \/\*#__PURE__\*\/__webpack_require__\.cw\(\(module\) => \{([\s\S]*?)\r?\n\}\);/u,
+    );
     assert.ok(match, "review the patched core-js module when upgrading PDF.js");
     const module = { exports: undefined };
-    runInNewContext(match[1].replace(/\}\s*$/u, ""), { module, Object });
+    runInNewContext(match[1], { module, Object });
     const create = module.exports;
     const dictionary = create(null);
     assert.equal(Object.getPrototypeOf(dictionary), null);
