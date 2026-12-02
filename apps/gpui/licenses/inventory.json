@@ -3627,7 +3627,7 @@
     },
     {
       "name": "imgconvert-gpui-app-settings",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3637,7 +3637,7 @@
     },
     {
       "name": "imgconvert-gpui-diagnostics",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3647,7 +3647,7 @@
     },
     {
       "name": "imgconvert-gpui-impact",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3657,7 +3657,7 @@
     },
     {
       "name": "imgconvert-gpui-preview",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3667,7 +3667,7 @@
     },
     {
       "name": "imgconvert-gpui-queue",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3677,7 +3677,7 @@
     },
     {
       "name": "imgconvert-gpui-shared",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3687,7 +3687,7 @@
     },
     {
       "name": "imgconvert-gpui-workflow",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3697,7 +3697,7 @@
     },
     {
       "name": "imgconvert-gpui",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -11142,5 +11142,5 @@
       "sha256": "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
     }
   ],
-  "documentSha256": "e43928fe0ceb82d20d89cb60ae995cd2e1fe134561edcc9109538e7bfa3a5bde"
+  "documentSha256": "1e2d3585b73a6afea93bb07ff6dd9bffe6e70566ae92a82b378596a8e22c29d0"
 }

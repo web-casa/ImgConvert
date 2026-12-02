@@ -58,5 +58,5 @@ modules:
       - install -Dm644 apps/gpui/THIRD_PARTY_LICENSES.md /app/share/doc/imgconvert/THIRD_PARTY_LICENSES.md
     sources:
       - type: archive
-        path: ../../target/flatpak/sources/imgconvert-0.4.0-alpha.1-source.tar.gz
+        path: ../../target/flatpak/sources/imgconvert-0.4.0-source.tar.gz
         sha256: 0000000000000000000000000000000000000000000000000000000000000000
