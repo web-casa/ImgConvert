@@ -563,9 +563,20 @@ mod tests {
 
         #[cfg(unix)]
         {
+            fn pick_unix_helper(candidates: &[&'static str]) -> &'static str {
+                candidates
+                    .iter()
+                    .copied()
+                    .find(|path| Path::new(path).is_file())
+                    .unwrap_or_else(|| panic!("expected one of {candidates:?} to exist on Unix"))
+            }
+
+            let false_bin = pick_unix_helper(&["/bin/false", "/usr/bin/false"]);
+            let true_bin = pick_unix_helper(&["/bin/true", "/usr/bin/true"]);
+
             // A helper that launches and fails must not write the marker.
             assert!(spawn_dialog_with_commands(
-                &[("/bin/false", Vec::new())],
+                &[(false_bin, Vec::new())],
                 true,
                 Some(marker.clone()),
             ));
@@ -573,7 +584,7 @@ mod tests {
 
             // A helper that launches and succeeds writes the marker.
             assert!(spawn_dialog_with_commands(
-                &[("/bin/true", Vec::new())],
+                &[(true_bin, Vec::new())],
                 true,
                 Some(marker.clone()),
             ));
