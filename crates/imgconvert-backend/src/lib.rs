@@ -29,7 +29,9 @@ pub mod write_journal;
 
 /// Settings persistence, per-channel paths and the single-instance marker
 /// live in the platform crate; shells reach them through this facade.
-pub use imgconvert_platform::{external_codecs, instance_lock, paths, settings, workflow_presets};
+pub use imgconvert_platform::{
+    external_codecs, instance_lock, metal_probe, paths, settings, workflow_presets,
+};
 
 #[cfg(feature = "clipboard")]
 pub use imgconvert_platform::clipboard;

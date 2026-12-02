@@ -58,21 +58,51 @@ pub enum PreflightAction {
     },
 }
 
-/// Evaluates the pre-window Linux Vulkan check. Exits with code `71` when
-/// Vulkan is unavailable for GUI startup, or exits immediately when
-/// `IMGCONVERT_VULKAN_PROBE_ONLY=1` is set for automated diagnostics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProbeOnlyMode {
+    RunStartupCheck,
+    ProbeAndExit,
+}
+
+/// Evaluates whether a probe-only environment variable applies on Linux.
+/// Non-Linux platforms never honor `IMGCONVERT_VULKAN_PROBE_ONLY` so stale
+/// Linux env vars cannot bypass macOS Metal startup checks.
+pub fn resolve_probe_only_mode(
+    is_linux: bool,
+    vulkan_probe_only: bool,
+    gpu_probe_only: bool,
+) -> ProbeOnlyMode {
+    if is_linux && (vulkan_probe_only || gpu_probe_only) {
+        ProbeOnlyMode::ProbeAndExit
+    } else {
+        ProbeOnlyMode::RunStartupCheck
+    }
+}
+
+/// Evaluates the pre-window Linux Vulkan check.
+///
+/// Platform env-var contract:
+/// - `IMGCONVERT_VULKAN_PROBE_ONLY=1` and `IMGCONVERT_GPU_PROBE_ONLY=1` apply
+///   only when `target_os = "linux"` (`0` if usable, `71` if unavailable).
+/// - `IMGCONVERT_PERF_PROBE` or `IMGCONVERT_SKIP_VULKAN_PROBE=1` bypasses the
+///   blocking GUI startup guard on Linux.
 pub fn run_or_exit() {
-    if env_truthy("IMGCONVERT_VULKAN_PROBE_ONLY") {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+
+    if resolve_probe_only_mode(
+        true,
+        env_truthy("IMGCONVERT_VULKAN_PROBE_ONLY"),
+        env_truthy("IMGCONVERT_GPU_PROBE_ONLY"),
+    ) == ProbeOnlyMode::ProbeAndExit
+    {
         let outcome = probe_linux_vulkan();
         println!("{}", format_probe_only_line(&outcome));
         if matches!(outcome, VulkanProbeOutcome::Unavailable { .. }) {
             std::process::exit(VULKAN_UNAVAILABLE_EXIT_CODE);
         }
         std::process::exit(0);
-    }
-
-    if !cfg!(target_os = "linux") {
-        return;
     }
 
     if std::env::var_os("IMGCONVERT_PERF_PROBE").is_some()
@@ -362,6 +392,26 @@ mod tests {
             api_minor: 3,
             api_patch: 281,
         }
+    }
+
+    #[test]
+    fn probe_only_mode_is_strictly_scoped_to_linux() {
+        assert_eq!(
+            resolve_probe_only_mode(true, true, false),
+            ProbeOnlyMode::ProbeAndExit
+        );
+        assert_eq!(
+            resolve_probe_only_mode(true, false, true),
+            ProbeOnlyMode::ProbeAndExit
+        );
+        assert_eq!(
+            resolve_probe_only_mode(true, false, false),
+            ProbeOnlyMode::RunStartupCheck
+        );
+        assert_eq!(
+            resolve_probe_only_mode(false, true, true),
+            ProbeOnlyMode::RunStartupCheck
+        );
     }
 
     #[test]

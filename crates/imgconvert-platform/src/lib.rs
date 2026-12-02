@@ -16,6 +16,7 @@ pub mod instance_lock;
 pub mod macos_security;
 #[cfg(target_os = "macos")]
 pub mod macos_system_codecs;
+pub mod metal_probe;
 pub mod paths;
 pub mod settings;
 #[cfg(target_os = "windows")]
