@@ -224,7 +224,7 @@ function directDesktopArtifacts() {
     architectureArtifactReadiness(
       "macos-dmg",
       "macOS DMG",
-      "release:macos",
+      "pnpm run release:macos:smoke -- --build-direct",
       [artifactDir("release", "bundle", "dmg")],
       hasExtensionAndVersion(".dmg"),
       directArchitectureRequirements(),
@@ -253,11 +253,21 @@ function platformArtifacts() {
     artifactReadiness(
       "macos-mas-app",
       "macOS MAS .app candidate",
-      "release:macos:mas",
+      "pnpm run release:macos:smoke -- --build-mas",
       [artifactDir("release", "bundle", "macos")],
       isCurrentVersionAppBundle,
     ),
   ];
+}
+
+function resolveBuildCommand(buildScript) {
+  if (packageScripts[buildScript]) {
+    return `pnpm run ${buildScript}`;
+  }
+  if (typeof buildScript === "string" && buildScript.startsWith("pnpm ")) {
+    return buildScript;
+  }
+  return null;
 }
 
 function commandReadiness(scriptName, description) {
@@ -281,7 +291,7 @@ function artifactReadiness(id, label, buildScript, directories, matcher) {
     label,
     status: artifacts.length > 0 ? "ready" : "missing",
     description: `${label} release artifact.`,
-    command: packageScripts[buildScript] ? `pnpm run ${buildScript}` : null,
+    command: resolveBuildCommand(buildScript),
     detail:
       artifacts.length > 0
         ? artifacts.map((file) => path.relative(repoRoot, file)).join(", ")
@@ -302,7 +312,7 @@ function architectureArtifactReadiness(id, label, buildScript, directories, matc
     label,
     status: missing.length === 0 ? "ready" : "missing",
     description: `${label} release artifacts for every required direct-download architecture.`,
-    command: packageScripts[buildScript] ? `pnpm run ${buildScript}` : null,
+    command: resolveBuildCommand(buildScript),
     detail:
       missing.length === 0
         ? artifacts.map((file) => path.relative(repoRoot, file)).join(", ")
@@ -443,7 +453,7 @@ function macosDirectPrerequisite() {
     status:
       process.platform === "darwin" && hasSigningIdentity && hasNotarization ? "ready" : "external",
     description: "Requires a real macOS host plus Developer ID signing and notary credentials.",
-    command: "pnpm run release:macos && pnpm run release:macos:notarize",
+    command: "pnpm run release:macos:smoke -- --build-direct && pnpm run release:macos:notarize",
     detail:
       process.platform === "darwin"
         ? envDetail([
@@ -473,7 +483,7 @@ function macosMasPrerequisite() {
         : "external",
     description:
       "Requires Apple Team ID, provisioning profile, signing identity, and MAS GUI acceptance.",
-    command: "pnpm run release:macos:mas && pnpm run release:macos:mas:pkg",
+    command: "pnpm run release:macos:smoke -- --build-mas && pnpm run release:macos:mas:submit",
     detail:
       process.platform === "darwin"
         ? envDetail(envNames)

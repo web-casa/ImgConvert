@@ -105,6 +105,24 @@ export function parseLddOutput(stdout) {
   return resolved;
 }
 
+export function findForbiddenElfRunpaths(readelfDynamicOutput) {
+  const forbidden = [];
+  for (const rawLine of String(readelfDynamicOutput ?? "").split(/\r?\n/u)) {
+    const match = /\((?:RPATH|RUNPATH)\)\s+Library (?:rpath|runpath):\s+\[([^\]]*)\]/iu.exec(
+      rawLine,
+    );
+    if (!match) continue;
+    for (const rawEntry of match[1].split(":")) {
+      const entry = rawEntry.trim();
+      if (!entry) continue;
+      if (!entry.startsWith("$ORIGIN") && !entry.startsWith("${ORIGIN}")) {
+        forbidden.push(entry);
+      }
+    }
+  }
+  return [...new Set(forbidden)];
+}
+
 export function expectedDebVersion(semver) {
   if (typeof semver !== "string" || !semver.trim()) {
     throw new Error("release version is required");

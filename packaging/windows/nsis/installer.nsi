@@ -2,10 +2,15 @@
 ; Upstream template: crabnebula-dev/cargo-packager@cargo-packager-v0.11.8
 ;   crates/packager/src/package/nsis/installer.nsi (Apache-2.0 OR MIT)
 ;   upstream SHA-256 (raw): 3ff5fde09ae24dfc031ab91f939b290f394e2c6d3549f2c43c37414716a47b7a
-; ImgConvert minimal patch:
-;   In Section Uninstall, also remove the SHCTX "${MANUPRODUCTKEY}" default
-;   install-directory value and prune the key only if empty (/ifempty), so a
-;   later per-machine MSI install is not redirected to a deleted NSIS directory.
+; ImgConvert minimal patches:
+;   1. Remove duplicate `!include "StrFunc.nsh"` from upstream template.
+;   2. In Section EarlyChecks (IfSilent), compute $R0 via existing WiX/NSIS
+;      DisplayVersion + SemverCompare because silent (/S) installs skip PageReinstall,
+;      ensuring ALLOWDOWNGRADES=false holds in silent mode too.
+;   3. In Section Uninstall, align file-association removal loop to
+;      `association.extensions` (matching install) and remove the SHCTX
+;      "${MANUPRODUCTKEY}" default install-directory value / empty key (/ifempty),
+;      so a later per-machine MSI install is not redirected to a deleted NSIS dir.
 
 ; Set the compression algorithm.
 !if "{{compression}}" == ""
@@ -21,7 +26,6 @@ Unicode true
 !include x64.nsh
 !include WordFunc.nsh
 !include "FileAssociation.nsh"
-!include "StrFunc.nsh"
 !include "StrFunc.nsh"
 ${StrCase}
 ${StrLoc}
@@ -428,6 +432,41 @@ Section EarlyChecks
   ; Abort silent installer if downgrades is disabled
   !if "${ALLOWDOWNGRADES}" == "false"
   IfSilent 0 silent_downgrades_done
+    ; Silent installs (/S) skip PageReinstall, so compute $R0 against any
+    ; existing WiX or NSIS installation here before checking $R0 == -1.
+    StrCpy $R7 ""
+    StrCpy $R6 ""
+    StrCpy $0 0
+    silent_wix_loop:
+      EnumRegKey $1 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall" $0
+      StrCmp $1 "" silent_wix_done
+      IntOp $0 $0 + 1
+      ReadRegStr $R0 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$1" "DisplayName"
+      ReadRegStr $R1 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$1" "Publisher"
+      StrCmp "$R0$R1" "${PRODUCTNAME}${MANUFACTURER}" 0 silent_wix_loop
+      ReadRegStr $R0 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$1" "UninstallString"
+      ${StrCase} $R1 $R0 "L"
+      ${StrLoc} $R0 $R1 "msiexec" ">"
+      StrCmp $R0 0 0 silent_wix_done
+      StrCpy $R7 "wix"
+      StrCpy $R6 "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$1"
+      Goto silent_compare_version
+    silent_wix_done:
+
+    ReadRegStr $R0 SHCTX "${UNINSTKEY}" ""
+    ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
+    StrCmp "$R0$R1" "" silent_downgrades_done
+
+    silent_compare_version:
+    ${If} $R7 == "wix"
+      ReadRegStr $R0 HKLM "$R6" "DisplayVersion"
+    ${Else}
+      ReadRegStr $R0 SHCTX "${UNINSTKEY}" "DisplayVersion"
+    ${EndIf}
+    StrCmp $R0 "" silent_downgrades_done
+
+    nsis_tauri_utils::SemverCompare "${VERSION}" $R0
+    Pop $R0
     ; If downgrading
     ${If} $R0 == -1
       System::Call 'kernel32::AttachConsole(i -1)i.r0'
@@ -603,7 +642,7 @@ Section Uninstall
 
   ; Delete app associations
   {{#each file_associations as |association| ~}}
-    {{#each association.ext as |ext| ~}}
+    {{#each association.extensions as |ext| ~}}
       !insertmacro APP_UNASSOCIATE "{{ext}}" "{{or association.name ext}}"
     {{/each}}
   {{/each}}

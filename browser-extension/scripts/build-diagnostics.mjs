@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { spawn } from "node:child_process";
 
+import { resolvePnpmCommand } from "../../scripts/lib/resolve-pnpm.mjs";
+
 const browser = process.argv
   .find((argument) => argument.startsWith("--browser="))
   ?.slice("--browser=".length);
@@ -9,11 +11,12 @@ if (browser !== "chrome" && browser !== "edge") {
   throw new Error("Expected --browser=chrome or --browser=edge");
 }
 
-const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const child = spawn(pnpm, ["exec", "wxt", "build", "-b", browser], {
+const resolved = resolvePnpmCommand(["exec", "wxt", "build", "-b", browser]);
+const child = spawn(resolved.command, resolved.args, {
   env: { ...process.env, IMGCONVERT_RUNTIME_DIAGNOSTICS: "1" },
   shell: false,
   stdio: "inherit",
+  ...(resolved.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
 });
 
 const exitCode = await new Promise((resolvePromise, reject) => {

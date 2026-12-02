@@ -524,6 +524,9 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       machine = 0x8664,
       imports = [] as string[],
       delayImports = [] as string[],
+      importDirSizeOverride = null as number | null,
+      delayDirSizeOverride = null as number | null,
+      delayAttrs = 1,
     }) => {
       const peOffset = 0x80;
       const optSize = pe64 ? 240 : 224;
@@ -558,7 +561,7 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       cursor = (cursor + 15) & ~15;
       const delayTableRva = delayImports.length > 0 ? virtualAddress + cursor : 0;
       for (const nameRva of delayNameRvas) {
-        sectionPayload.writeUInt32LE(1, cursor); // grAttrs bit 0 = RVA
+        sectionPayload.writeUInt32LE(delayAttrs, cursor); // grAttrs bit 0 = RVA
         sectionPayload.writeUInt32LE(nameRva, cursor + 4);
         cursor += 32;
       }
@@ -582,11 +585,17 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       buf.writeUInt32LE(16, dataDirCountOffset);
       if (importTableRva) {
         buf.writeUInt32LE(importTableRva, dataDirOffset + 1 * 8);
-        buf.writeUInt32LE((imports.length + 1) * 20, dataDirOffset + 1 * 8 + 4);
+        buf.writeUInt32LE(
+          importDirSizeOverride ?? (imports.length + 1) * 20,
+          dataDirOffset + 1 * 8 + 4,
+        );
       }
       if (delayTableRva) {
         buf.writeUInt32LE(delayTableRva, dataDirOffset + 13 * 8);
-        buf.writeUInt32LE((delayImports.length + 1) * 32, dataDirOffset + 13 * 8 + 4);
+        buf.writeUInt32LE(
+          delayDirSizeOverride ?? (delayImports.length + 1) * 32,
+          dataDirOffset + 13 * 8 + 4,
+        );
       }
 
       buf.write(".rdata", sectionTableOffset, "ascii");
@@ -651,9 +660,60 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     expect(() => inspectPeBinary(Buffer.from("MZshort"), "truncated.exe")).toThrow(
       /not a valid PE executable/,
     );
+    expect(() =>
+      inspectPeBinary(
+        buildSyntheticPe({
+          pe64: true,
+          machine: 0x8664,
+          imports: ["VCRUNTIME140.dll"],
+          importDirSizeOverride: 0,
+        }),
+        "zero-import-size.exe",
+      ),
+    ).toThrow(/import directory RVA .* with zero size/);
+    expect(() =>
+      inspectPeBinary(
+        buildSyntheticPe({
+          pe64: true,
+          machine: 0x8664,
+          delayImports: ["VCRUNTIME140.dll"],
+          delayDirSizeOverride: 0,
+        }),
+        "zero-delay-size.exe",
+      ),
+    ).toThrow(/delay-import directory RVA .* with zero size/);
+    expect(() =>
+      inspectPeBinary(
+        buildSyntheticPe({
+          pe64: true,
+          machine: 0x8664,
+          delayImports: ["dxgi.dll"],
+          delayAttrs: 0,
+        }),
+        "pe64-va-delay.exe",
+      ),
+    ).toThrow(/unsupported non-RVA delay-import descriptor/);
   });
 
-  it("resolves pnpm 12 native executables, JS entrypoints, and Windows shims in runtime smoke", () => {
+  it("enforces silent NSIS downgrade checks and symmetrical file-association cleanup in installer.nsi", () => {
+    const nsisTemplate = readFileSync(
+      path.join(repoRoot, "packaging", "windows", "nsis", "installer.nsi"),
+      "utf8",
+    );
+    expect(nsisTemplate.match(/^!include\s+"StrFunc\.nsh"/gmu)?.length).toBe(1);
+    expect(nsisTemplate).not.toMatch(/association\.ext\b/u);
+    expect(nsisTemplate.match(/\{\{#each\s+association\.extensions\b/gu)?.length).toBe(2);
+
+    const earlyChecksStart = nsisTemplate.indexOf("Section EarlyChecks");
+    const earlyChecksEnd = nsisTemplate.indexOf("SectionEnd", earlyChecksStart);
+    expect(earlyChecksStart).toBeGreaterThan(-1);
+    expect(earlyChecksEnd).toBeGreaterThan(earlyChecksStart);
+    const earlyChecksBody = nsisTemplate.slice(earlyChecksStart, earlyChecksEnd);
+    expect(earlyChecksBody).toContain("IfSilent 0 silent_downgrades_done");
+    expect(earlyChecksBody).toContain('nsis_tauri_utils::SemverCompare "${VERSION}" $R0');
+  });
+
+  it("resolves pnpm 12 native executables, JS entrypoints, and Windows shims safely", () => {
     const args = ["run", "release:windows:direct:check"];
     const nodeExecPath = "C:\\Program Files\\nodejs\\node.exe";
 
@@ -667,6 +727,7 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     ).toEqual({
       command: "C:\\setup-pnpm\\pnpm@12.25.1\\pnpm.exe",
       args,
+      windowsVerbatimArguments: false,
     });
 
     expect(
@@ -679,6 +740,7 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     ).toEqual({
       command: "/opt/pnpm/pnpm",
       args,
+      windowsVerbatimArguments: false,
     });
 
     expect(
@@ -691,10 +753,11 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     ).toEqual({
       command: nodeExecPath,
       args: ["C:\\setup-pnpm\\pnpm@10.34.9\\bin\\pnpm.cjs", ...args],
+      windowsVerbatimArguments: false,
     });
 
     expect(
-      resolveWindowsSmokeCommand("pnpm", args, {
+      resolveWindowsSmokeCommand("pnpm", ["run", "arg with space"], {
         platform: "win32",
         nodeExecPath,
         env: { npm_execpath: "C:\\Program Files\\pnpm\\pnpm.cmd" },
@@ -702,12 +765,8 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       }),
     ).toEqual({
       command: "cmd.exe",
-      args: [
-        "/d",
-        "/s",
-        "/c",
-        '"C:\\Program Files\\pnpm\\pnpm.cmd" run release:windows:direct:check',
-      ],
+      args: ["/d", "/s", "/c", '""C:\\Program Files\\pnpm\\pnpm.cmd" run "arg with space""'],
+      windowsVerbatimArguments: true,
     });
 
     expect(
@@ -719,7 +778,8 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
       }),
     ).toEqual({
       command: "cmd.exe",
-      args: ["/d", "/s", "/c", "pnpm run release:windows:direct:check"],
+      args: ["/d", "/s", "/c", '"pnpm run release:windows:direct:check"'],
+      windowsVerbatimArguments: true,
     });
 
     expect(
@@ -732,6 +792,29 @@ describe("Windows GPUI direct packaging (MSI + NSIS) contract", () => {
     ).toEqual({
       command: "pnpm",
       args,
+      windowsVerbatimArguments: false,
     });
+
+    expect(() =>
+      resolveWindowsSmokeCommand("pnpm", ["run", "bad\nline"], {
+        platform: "win32",
+        nodeExecPath,
+        env: { npm_execpath: "C:\\Program Files\\pnpm\\pnpm.cmd" },
+        fileExists: () => true,
+      }),
+    ).toThrow(/control newlines or NUL bytes/);
+
+    const badBundles = spawnSync(
+      process.execPath,
+      [
+        "scripts/smoke-windows-runtime.mjs",
+        "--allow-non-windows",
+        "--skip-convert-smoke",
+        "--bundles=msi & calc",
+      ],
+      { cwd: repoRoot, encoding: "utf8" },
+    );
+    expect(badBundles.status).not.toBe(0);
+    expect(badBundles.stderr).toMatch(/unsupported --bundles value/u);
   });
 });

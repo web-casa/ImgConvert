@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { resolveCommand } from "./lib/resolve-pnpm.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "imgconvert-macos-smoke-"));
@@ -56,12 +58,12 @@ run("pnpm", ["run", "release:macos:store:check"], "macOS store guardrails", {
 
 if (options.buildDirect) {
   requireMacos("--build-direct");
-  run("pnpm", ["run", "release:macos"], "macOS direct DMG build");
+  buildAndPackageMacosDirect();
 }
 
 if (options.buildMas) {
   requireMacos("--build-mas");
-  run("pnpm", ["run", "release:macos:mas"], "macOS MAS candidate build");
+  buildAndPackageMacosMas();
 }
 
 if (!options.skipBenchmark) {
@@ -137,22 +139,91 @@ function runNotarization(dmgPath) {
   );
 }
 
+function buildAndPackageMacosDirect() {
+  const outDir = path.join(repoRoot, "dist");
+  const binary = path.join(cargoTargetRoot(), "release", "imgconvert-gpui");
+  const identity = process.env.APPLE_SIGNING_IDENTITY?.trim() || "-";
+  mkdirSync(outDir, { recursive: true });
+  run(
+    "cargo",
+    [
+      "+1.100.1",
+      "build",
+      "--manifest-path",
+      "apps/gpui/Cargo.toml",
+      "--release",
+      "--locked",
+      "-p",
+      "imgconvert-gpui",
+    ],
+    "macOS GPUI direct release build",
+    { MACOSX_DEPLOYMENT_TARGET: "12.0" },
+  );
+  run(
+    "bash",
+    ["scripts/package-gpui-macos.sh", binary, outDir, identity],
+    "macOS GPUI direct DMG packaging",
+  );
+}
+
+function buildAndPackageMacosMas() {
+  const outDir = path.join(repoRoot, "dist");
+  const binary = path.join(cargoTargetRoot(), "release", "imgconvert-gpui");
+  const identity = process.env.APPLE_SIGNING_IDENTITY?.trim() || "-";
+  mkdirSync(outDir, { recursive: true });
+  run(
+    "cargo",
+    [
+      "+1.100.1",
+      "build",
+      "--manifest-path",
+      "apps/gpui/Cargo.toml",
+      "--release",
+      "--locked",
+      "--no-default-features",
+      "-p",
+      "imgconvert-gpui",
+    ],
+    "macOS GPUI MAS release build",
+    {
+      MACOSX_DEPLOYMENT_TARGET: "12.0",
+      IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",
+      IMGCONVERT_DISABLE_UPDATER: "1",
+    },
+  );
+  run(
+    "bash",
+    ["scripts/package-gpui-macos.sh", binary, outDir, identity],
+    "macOS GPUI MAS PKG packaging",
+    {
+      GPUI_MAS: "1",
+      IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",
+      IMGCONVERT_DISABLE_UPDATER: "1",
+    },
+  );
+}
+
+function cargoTargetRoot() {
+  return process.env.CARGO_TARGET_DIR
+    ? path.resolve(process.env.CARGO_TARGET_DIR)
+    : path.join(repoRoot, "apps", "gpui", "target");
+}
+
 function run(command, args, label, extraEnv = {}) {
   console.log(`\n> ${label}`);
-  let result = spawnSync(command, args, {
+  const resolved = resolveCommand(command, args);
+  const result = spawnSync(resolved.command, resolved.args, {
     cwd: repoRoot,
     env: { ...process.env, ...extraEnv },
     stdio: "inherit",
+    ...(resolved.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
   });
-  if (result.error?.code === "ENOENT" && command === "pnpm") {
-    result = spawnSync("corepack", ["pnpm", ...args], {
-      cwd: repoRoot,
-      env: { ...process.env, ...extraEnv },
-      stdio: "inherit",
-    });
-  }
   if (result.error) {
-    fail(`${label} failed to start: ${result.error.message}`);
+    const hint =
+      result.error.code === "ENOENT" && command === "pnpm"
+        ? " (Node.js 26 no longer bundles corepack; install pnpm 12 or run via pnpm/action-setup)"
+        : "";
+    fail(`${label} failed to start: ${result.error.message}${hint}`);
   }
   if (result.status !== 0) {
     fail(`${label} failed with exit code ${result.status ?? 1}`);
@@ -170,8 +241,8 @@ function printHelp() {
 
 Options:
   --allow-non-macos       Allow non-macOS script preflight.
-  --build-direct          Build direct .dmg candidate with Tauri.
-  --build-mas             Build MAS candidate with store codec guardrail.
+  --build-direct          Build direct GPUI .dmg candidate via scripts/package-gpui-macos.sh.
+  --build-mas             Build MAS GPUI candidate via scripts/package-gpui-macos.sh (GPUI_MAS=1).
   --skip-benchmark        Skip AVIF benchmark.
   --skip-heic             Skip HEIC path conversion smoke.
   --notarize-dmg=<path>   Submit, staple, and assess an existing DMG.

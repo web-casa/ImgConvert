@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
+import { resolvePnpmCommand } from "../../scripts/lib/resolve-pnpm.mjs";
 import { sha256File, summarizeAuditPayload } from "./release-evidence.mjs";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -12,7 +13,6 @@ const repositoryRoot = resolve(projectRoot, "..");
 const reportsRoot = join(projectRoot, ".output", "reports");
 const reportPath = join(reportsRoot, "production-dependency-audit.json");
 const rawPath = join(reportsRoot, "production-dependency-audit.raw.json");
-const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const registry = "https://registry.npmjs.org/";
 const timeoutMs = boundedTimeout(process.env.IMGCONVERT_AUDIT_TIMEOUT_MS);
 const osvEndpoint = "https://api.osv.dev/v1/querybatch";
@@ -20,7 +20,7 @@ const osvEndpoint = "https://api.osv.dev/v1/querybatch";
 await mkdir(reportsRoot, { recursive: true });
 const startedAt = new Date().toISOString();
 const command = ["audit", "--prod", "--json", `--registry=${registry}`];
-const result = await runAudit(pnpm, command, timeoutMs);
+const result = await runAudit(command, timeoutMs);
 let payload;
 let parseFailure;
 try {
@@ -165,9 +165,10 @@ function isRecognizedAuditPayload(payload) {
   );
 }
 
-async function runAudit(commandName, arguments_, timeout) {
+async function runAudit(arguments_, timeout) {
+  const resolved = resolvePnpmCommand(arguments_);
   return await new Promise((resolvePromise, rejectPromise) => {
-    const child = spawn(commandName, arguments_, {
+    const child = spawn(resolved.command, resolved.args, {
       cwd: repositoryRoot,
       env: {
         ...process.env,
@@ -177,6 +178,7 @@ async function runAudit(commandName, arguments_, timeout) {
         npm_config_fetch_timeout: "30000",
       },
       stdio: ["ignore", "pipe", "pipe"],
+      ...(resolved.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
     });
     const stdout = [];
     const stderr = [];
@@ -202,8 +204,7 @@ async function runAudit(commandName, arguments_, timeout) {
 }
 
 async function productionDependencyInventory() {
-  const result = await runCommand(
-    pnpm,
+  const result = await runPnpmCommand(
     [
       "--filter",
       "@imgconvert/browser-extension",
@@ -237,12 +238,14 @@ function collectDependencies(dependencies, packages) {
   }
 }
 
-async function runCommand(commandName, arguments_, timeout) {
+async function runPnpmCommand(arguments_, timeout) {
+  const resolved = resolvePnpmCommand(arguments_);
   return await new Promise((resolvePromise, rejectPromise) => {
-    const child = spawn(commandName, arguments_, {
+    const child = spawn(resolved.command, resolved.args, {
       cwd: repositoryRoot,
       env: process.env,
       stdio: ["ignore", "pipe", "pipe"],
+      ...(resolved.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
     });
     const stdout = [];
     const stderr = [];

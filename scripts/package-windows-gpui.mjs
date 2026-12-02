@@ -157,6 +157,10 @@ function buildGpuiBinary(profile, arch) {
     args.push("--release");
   }
   const env = {};
+  const existingRustflags = process.env.RUSTFLAGS?.trim();
+  if (existingRustflags && !existingRustflags.includes("crt-static")) {
+    env.RUSTFLAGS = `${existingRustflags} -C target-feature=+crt-static`;
+  }
   const targetEnvSuffix = arch.rustTarget.replaceAll("-", "_");
   const toolchainEnvKey = `CMAKE_TOOLCHAIN_FILE_${targetEnvSuffix}`;
   let tempDir = null;
