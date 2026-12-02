@@ -19,6 +19,16 @@ export function githubApi(endpoint) {
   return JSON.parse(run("gh", ["api", endpoint]));
 }
 
+export function githubGraphql(query, variables = {}) {
+  const args = ["api", "graphql", "-f", `query=${query}`];
+  for (const [key, value] of Object.entries(variables)) {
+    if (value !== null && value !== undefined) {
+      args.push("-f", `${key}=${String(value)}`);
+    }
+  }
+  return JSON.parse(run("gh", args));
+}
+
 export function releaseRepository(value = process.env.GITHUB_REPOSITORY) {
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u.test(value ?? "")) {
     throw new Error("a valid GITHUB_REPOSITORY is required");
@@ -84,12 +94,51 @@ export function requireDraft(release, tag) {
 }
 
 // GitHub REST GET /releases/tags/{tag} only returns published releases (404 for
-// drafts). Resolve the unique draft release via paginated /releases and read it
-// by its stable numeric release ID thereafter.
-export function resolveDraftRelease(repository, releaseTag, api = githubApi) {
+// drafts), and REST /releases list can omit bot-created drafts. Resolve the
+// unique draft release across paginated REST /releases plus GraphQL fallback
+// (when using the default client or an injected GraphQL stub), then read it by
+// its stable numeric release ID thereafter.
+function collectMatchesViaGraphql(repository, releaseTag, api, graphql, seenIds) {
+  const [owner, name] = repository.split("/");
+  const query = `query($owner:String!,$name:String!,$cursor:String = null){repository(owner:$owner,name:$name){releases(first:100,after:$cursor,orderBy:{field:CREATED_AT,direction:DESC}){nodes{databaseId tagName}pageInfo{hasNextPage endCursor}}}}`;
+  const extra = [];
+  let cursor = null;
+  for (let page = 1; page <= 20; page += 1) {
+    const response = graphql(query, { owner, name, cursor });
+    const connection = response?.data?.repository?.releases;
+    const nodes = connection?.nodes;
+    if (!Array.isArray(nodes)) {
+      throw new Error("unexpected GitHub GraphQL releases API response");
+    }
+    for (const node of nodes) {
+      if (node?.tagName !== releaseTag) continue;
+      const id = node.databaseId;
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new Error("Draft release is missing a valid numeric ID");
+      }
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        extra.push(api(`repos/${repository}/releases/${id}`));
+      }
+    }
+    if (!connection.pageInfo?.hasNextPage || !connection.pageInfo?.endCursor) {
+      break;
+    }
+    cursor = connection.pageInfo.endCursor;
+  }
+  return extra;
+}
+
+export function resolveDraftRelease(
+  repository,
+  releaseTag,
+  api = githubApi,
+  graphql = api === githubApi ? githubGraphql : null,
+) {
   releaseRepository(repository);
   validateReleaseTag(releaseTag);
   const matches = [];
+  const seenIds = new Set();
   for (let page = 1; page <= 20; page += 1) {
     const releases = api(`repos/${repository}/releases?per_page=100&page=${page}`);
     if (!Array.isArray(releases)) {
@@ -98,11 +147,17 @@ export function resolveDraftRelease(repository, releaseTag, api = githubApi) {
     for (const release of releases) {
       if (release?.tag_name === releaseTag) {
         matches.push(release);
+        if (Number.isSafeInteger(release.id) && release.id > 0) {
+          seenIds.add(release.id);
+        }
       }
     }
     if (releases.length < 100) {
       break;
     }
+  }
+  if (graphql) {
+    matches.push(...collectMatchesViaGraphql(repository, releaseTag, api, graphql, seenIds));
   }
   if (matches.length === 0) {
     throw new Error(`Draft release not found for tag ${releaseTag}`);

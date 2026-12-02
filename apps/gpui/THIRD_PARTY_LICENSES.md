@@ -700,7 +700,7 @@ project documentation (docs/LEGAL.md).
 - pic-scale@0.7.14 — BSD-3-Clause OR Apache-2.0 — Authors: Radzivon Bartoshyk — https://github.com/awxkee/pic-scale
 - pico-args@0.5.0 — MIT — Authors: Yevhenii Reizner <razrfalcon@gmail.com> — https://github.com/RazrFalcon/pico-args
 - pin-project-internal@1.2.0 — Apache-2.0 OR MIT — https://github.com/taiki-e/pin-project
-- pin-project-lite@0.2.18 — Apache-2.0 OR MIT — https://github.com/taiki-e/pin-project-lite
+- pin-project-lite@0.2.19 — Apache-2.0 OR MIT — https://github.com/taiki-e/pin-project-lite
 - pin-project@1.2.0 — Apache-2.0 OR MIT — https://github.com/taiki-e/pin-project
 - piper@0.2.5 — MIT OR Apache-2.0 — Authors: Stjepan Glavina <stjepang@gmail.com>; John Nunley <dev@notgull.net> — https://github.com/smol-rs/piper
 - pkg-config@0.3.34 — MIT OR Apache-2.0 — Authors: Alex Crichton <alex@alexcrichton.com> — https://github.com/rust-lang/pkg-config-rs
@@ -2512,7 +2512,7 @@ Used by:
 - pathfinder_geometry@0.5.1
 - pathfinder_simd@0.5.7
 - pin-project-internal@1.2.0
-- pin-project-lite@0.2.18
+- pin-project-lite@0.2.19
 - pin-project@1.2.0
 - portable-atomic-util@0.2.8
 - portable-atomic@1.15.0
@@ -35037,7 +35037,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-### pin-project-lite@0.2.18/LICENSE-APACHE
+### pin-project-lite@0.2.19/LICENSE-APACHE
 
 
                                  Apache License
@@ -35217,7 +35217,7 @@ DEALINGS IN THE SOFTWARE.
 
    END OF TERMS AND CONDITIONS
 
-### pin-project-lite@0.2.18/LICENSE-MIT
+### pin-project-lite@0.2.19/LICENSE-MIT
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
