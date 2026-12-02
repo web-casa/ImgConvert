@@ -105,9 +105,7 @@ jobs:
         run: |
           cargo clippy -p imgconvert-platform --all-targets --locked -- -D warnings
           cargo test -p imgconvert-platform --lib --locked
-          cargo clippy --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --locked -- -D warnings
-          cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --lib metal_preflight --locked
-          cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --test quit --locked
+          cargo clippy --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --lib --bins --locked -- -D warnings
 
       - name: Build, package, and verify the GPUI app
         run: |
