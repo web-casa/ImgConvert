@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# v0.4.0 cross-platform release
+# v0.5.0 cross-platform release
 
-`v0.4.0` completes ImgConvert's migration to the pure-Rust GPUI desktop shell (`apps/gpui`), removing the legacy Tauri/WebView runtime across macOS, Linux, and Windows while delivering the Chrome/Edge MV3 browser extension archives alongside the direct desktop installers.
+`v0.5.0` delivers ImgConvert's complete migration to the pure-Rust GPUI desktop shell (`apps/gpui`), removing the legacy Tauri/WebView runtime across macOS, Linux, and Windows while publishing the Chrome/Edge MV3 browser extension archives alongside the direct desktop installers.
 
 ## Windows SmartScreen Notice
 

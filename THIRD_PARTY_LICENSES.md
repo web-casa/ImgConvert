@@ -11061,14 +11061,14 @@ limitations under the License.
 
 Used by:
 
-- imgconvert-gpui-app-settings 0.4.0 — https://crates.io/crates/imgconvert-gpui-app-settings
-- imgconvert-gpui-diagnostics 0.4.0 — https://crates.io/crates/imgconvert-gpui-diagnostics
-- imgconvert-gpui-impact 0.4.0 — https://crates.io/crates/imgconvert-gpui-impact
-- imgconvert-gpui-preview 0.4.0 — https://crates.io/crates/imgconvert-gpui-preview
-- imgconvert-gpui-queue 0.4.0 — https://crates.io/crates/imgconvert-gpui-queue
-- imgconvert-gpui-shared 0.4.0 — https://crates.io/crates/imgconvert-gpui-shared
-- imgconvert-gpui 0.4.0 — https://crates.io/crates/imgconvert-gpui
-- imgconvert-gpui-workflow 0.4.0 — https://crates.io/crates/imgconvert-gpui-workflow
+- imgconvert-gpui-app-settings 0.5.0 — https://crates.io/crates/imgconvert-gpui-app-settings
+- imgconvert-gpui-diagnostics 0.5.0 — https://crates.io/crates/imgconvert-gpui-diagnostics
+- imgconvert-gpui-impact 0.5.0 — https://crates.io/crates/imgconvert-gpui-impact
+- imgconvert-gpui-preview 0.5.0 — https://crates.io/crates/imgconvert-gpui-preview
+- imgconvert-gpui-queue 0.5.0 — https://crates.io/crates/imgconvert-gpui-queue
+- imgconvert-gpui-shared 0.5.0 — https://crates.io/crates/imgconvert-gpui-shared
+- imgconvert-gpui 0.5.0 — https://crates.io/crates/imgconvert-gpui
+- imgconvert-gpui-workflow 0.5.0 — https://crates.io/crates/imgconvert-gpui-workflow
 - imgconvert-backend 0.1.0 — https://crates.io/crates/imgconvert-backend
 - imgconvert-core 0.1.0 — https://crates.io/crates/imgconvert-core
 - imgconvert-platform 0.1.0 — https://crates.io/crates/imgconvert-platform

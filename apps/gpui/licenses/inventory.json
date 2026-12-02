@@ -3627,7 +3627,7 @@
     },
     {
       "name": "imgconvert-gpui-app-settings",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3637,7 +3637,7 @@
     },
     {
       "name": "imgconvert-gpui-diagnostics",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3647,7 +3647,7 @@
     },
     {
       "name": "imgconvert-gpui-impact",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3657,7 +3657,7 @@
     },
     {
       "name": "imgconvert-gpui-preview",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3667,7 +3667,7 @@
     },
     {
       "name": "imgconvert-gpui-queue",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3677,7 +3677,7 @@
     },
     {
       "name": "imgconvert-gpui-shared",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3687,7 +3687,7 @@
     },
     {
       "name": "imgconvert-gpui-workflow",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -3697,7 +3697,7 @@
     },
     {
       "name": "imgconvert-gpui",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0",
       "authors": [],
       "repository": null,
@@ -11142,5 +11142,5 @@
       "sha256": "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
     }
   ],
-  "documentSha256": "992d8175c200a8c042ff7c9b097dbee0beae52456005e7cd68428bbef638e0c3"
+  "documentSha256": "0de0d5bbfa632fcb59cd34de987fece1c358e5c955e503a6cae1939c649febe3"
 }

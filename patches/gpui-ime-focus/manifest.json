@@ -1,5 +1,5 @@
 {
-  "workspace_lock_sha256": "e1efa3b21d97cd141a85137b68e00875b84e263034dc4df3514c77cee025a181",
+  "workspace_lock_sha256": "11359269bf477420bf66ab9dee63743298133ff4057c3b510af7ae0a994c607b",
   "crates": {
     "gpui-pre": {
       "version": "0.3.15",
@@ -28,5 +28,5 @@
       }
     }
   },
-  "upstream_lock_sha256": "b1b8b844718d479ff563c27e7ea7d157391d9d752fd595efec20ba2c02162577"
+  "upstream_lock_sha256": "0369fc60cb5cf10342e6fd512b3c43c10507c71b23840794c2b9f14457c56d4f"
 }

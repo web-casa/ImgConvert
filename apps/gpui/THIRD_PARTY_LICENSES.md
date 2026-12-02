@@ -529,14 +529,14 @@ project documentation (docs/LEGAL.md).
 - imagesize@0.15.0 — MIT — Authors: Maid Dog <maiddogsrl@gmail.com> — https://github.com/Roughsketch/imagesize
 - imgconvert-backend@0.1.0 — Apache-2.0
 - imgconvert-core@0.1.0 — Apache-2.0
-- imgconvert-gpui-app-settings@0.4.0 — Apache-2.0
-- imgconvert-gpui-diagnostics@0.4.0 — Apache-2.0
-- imgconvert-gpui-impact@0.4.0 — Apache-2.0
-- imgconvert-gpui-preview@0.4.0 — Apache-2.0
-- imgconvert-gpui-queue@0.4.0 — Apache-2.0
-- imgconvert-gpui-shared@0.4.0 — Apache-2.0
-- imgconvert-gpui-workflow@0.4.0 — Apache-2.0
-- imgconvert-gpui@0.4.0 — Apache-2.0
+- imgconvert-gpui-app-settings@0.5.0 — Apache-2.0
+- imgconvert-gpui-diagnostics@0.5.0 — Apache-2.0
+- imgconvert-gpui-impact@0.5.0 — Apache-2.0
+- imgconvert-gpui-preview@0.5.0 — Apache-2.0
+- imgconvert-gpui-queue@0.5.0 — Apache-2.0
+- imgconvert-gpui-shared@0.5.0 — Apache-2.0
+- imgconvert-gpui-workflow@0.5.0 — Apache-2.0
+- imgconvert-gpui@0.5.0 — Apache-2.0
 - imgconvert-platform@0.1.0 — Apache-2.0
 - indexmap@2.14.2 — Apache-2.0 OR MIT — https://github.com/indexmap-rs/indexmap
 - inotify-sys@0.1.8 — ISC — Authors: Hanno Braun <hb@hannobraun.de> — https://github.com/hannobraun/inotify-sys
@@ -2463,14 +2463,14 @@ Used by:
 - image@0.25.10
 - imgconvert-backend@0.1.0
 - imgconvert-core@0.1.0
-- imgconvert-gpui-app-settings@0.4.0
-- imgconvert-gpui-diagnostics@0.4.0
-- imgconvert-gpui-impact@0.4.0
-- imgconvert-gpui-preview@0.4.0
-- imgconvert-gpui-queue@0.4.0
-- imgconvert-gpui-shared@0.4.0
-- imgconvert-gpui-workflow@0.4.0
-- imgconvert-gpui@0.4.0
+- imgconvert-gpui-app-settings@0.5.0
+- imgconvert-gpui-diagnostics@0.5.0
+- imgconvert-gpui-impact@0.5.0
+- imgconvert-gpui-preview@0.5.0
+- imgconvert-gpui-queue@0.5.0
+- imgconvert-gpui-shared@0.5.0
+- imgconvert-gpui-workflow@0.5.0
+- imgconvert-gpui@0.5.0
 - imgconvert-platform@0.1.0
 - inventory@0.3.25
 - itoa@1.0.19
