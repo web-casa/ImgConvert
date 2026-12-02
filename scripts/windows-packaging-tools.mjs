@@ -247,7 +247,12 @@ export function inspectPeBinary(binaryOrPath, label = "PE binary") {
 
   const imports = [];
   const importDir = readDataDirectory(1);
-  if (importDir.rva !== 0 && importDir.size !== 0) {
+  if (importDir.rva !== 0 && importDir.size === 0) {
+    throw new Error(
+      `${displayLabel} has import directory RVA 0x${importDir.rva.toString(16)} with zero size`,
+    );
+  }
+  if (importDir.rva !== 0) {
     const tableOffset = rvaToOffset(importDir.rva);
     if (tableOffset === null) {
       throw new Error(
@@ -281,7 +286,12 @@ export function inspectPeBinary(binaryOrPath, label = "PE binary") {
 
   const delayImports = [];
   const delayDir = readDataDirectory(13);
-  if (delayDir.rva !== 0 && delayDir.size !== 0) {
+  if (delayDir.rva !== 0 && delayDir.size === 0) {
+    throw new Error(
+      `${displayLabel} has delay-import directory RVA 0x${delayDir.rva.toString(16)} with zero size`,
+    );
+  }
+  if (delayDir.rva !== 0) {
     const tableOffset = rvaToOffset(delayDir.rva);
     if (tableOffset === null) {
       throw new Error(
@@ -302,11 +312,12 @@ export function inspectPeBinary(binaryOrPath, label = "PE binary") {
       }
       if (dllNameRaw !== 0) {
         const usesRva = (attrs & 1) !== 0;
-        const nameRva = usesRva
-          ? dllNameRaw
-          : format === "PE32"
-            ? Number(BigInt(dllNameRaw) - imageBase)
-            : dllNameRaw;
+        if (!usesRva && format !== "PE32") {
+          throw new Error(
+            `${displayLabel} uses unsupported non-RVA delay-import descriptor in ${format} binary`,
+          );
+        }
+        const nameRva = usesRva ? dllNameRaw : Number(BigInt(dllNameRaw) - imageBase);
         delayImports.push(readCStringAtRva(nameRva, "delay-import"));
       }
     }

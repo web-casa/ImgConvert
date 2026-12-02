@@ -22,6 +22,7 @@ const {
   expectedAurPkgver,
   expectedDebVersion,
   expectedRpmVersion,
+  findForbiddenElfRunpaths,
   isForbiddenAppImageLibrary,
   linuxArchDescriptor,
   linuxBundleArtifactNames,
@@ -443,5 +444,21 @@ exit 0`,
     } else {
       expect(result.status).not.toBe(0);
     }
+  });
+
+  it("rejects non-$ORIGIN RPATH/RUNPATH entries in readelf -d output", () => {
+    expect(
+      findForbiddenElfRunpaths(`
+  0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+  0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN/../lib:\${ORIGIN}/lib]
+`),
+    ).toEqual([]);
+
+    expect(
+      findForbiddenElfRunpaths(`
+  0x000000000000000f (RPATH)              Library rpath: [/home/runner/work/ImgConvert/target/release/deps:$ORIGIN]
+  0x000000000000001d (RUNPATH)            Library runpath: [/usr/local/lib:/home/runner/work/ImgConvert/target/release/deps]
+`),
+    ).toEqual(["/home/runner/work/ImgConvert/target/release/deps", "/usr/local/lib"]);
   });
 });

@@ -195,6 +195,12 @@ function packMsix() {
     console.log("preflight complete; makepri.exe and makeappx.exe packaging require Windows.");
     return;
   }
+  const stagedExecutable = path.join(layoutDir, "ImgConvert.exe");
+  if (!existsSync(stagedExecutable) || statSync(stagedExecutable).size === 0) {
+    fail(
+      `staged MSIX executable is missing or empty: ${path.relative(repoRoot, stagedExecutable)}`,
+    );
+  }
   const makeappx = findWindowsSdkTool("makeappx.exe");
   if (!makeappx) {
     fail("makeappx.exe was not found; install the Windows 10/11 SDK before MSIX packaging");

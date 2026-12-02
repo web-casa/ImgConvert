@@ -21,10 +21,10 @@
     "gpui-pre-macos": {
       "version": "0.3.15",
       "archive_sha256": "2549aa2c7e494f6ddf9338c2773756aab7dc1770b3c13cb7e017a48c9e240d70",
-      "patch_sha256": "c9f5fcb643310205c1334ff93af340dafd4fd07205c87e74030116d929b2f123",
+      "patch_sha256": "426d9f1e95e165f78cfa596c729df72fd14e20b112e67b75316482e2e0110efd",
       "patched_files": {
         "src/window.rs": "fb713487cc649a89510b25fdc6e93893732d0495763b882923ed6044e0235f67",
-        "src/platform.rs": "ac28b322e60285addd1a9097b4b0415a8616708b59747f38a3a8ab187e0c217a"
+        "src/platform.rs": "0359c354c4314c288f3602357fe6f50b05ad9fff3fa2e00f1900fe02b8568d45"
       }
     }
   },

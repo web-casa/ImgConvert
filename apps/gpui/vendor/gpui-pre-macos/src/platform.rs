@@ -192,6 +192,7 @@ pub(crate) struct MacPlatformState {
     system_power_observers_registered: bool,
     quit: Option<Box<dyn FnMut() -> bool>>,
     should_terminate: Option<Box<dyn FnMut(TerminateReason) -> TerminateReply>>,
+    should_terminate_in_flight: bool,
     menu_command: Option<Box<dyn FnMut(&dyn Action)>>,
     validate_menu_command: Option<Box<dyn FnMut(&dyn Action) -> bool>>,
     will_open_menu: Option<Box<dyn FnMut()>>,
@@ -256,6 +257,7 @@ impl MacPlatform {
             reopen: None,
             quit: None,
             should_terminate: None,
+            should_terminate_in_flight: false,
             menu_command: None,
             validate_menu_command: None,
             will_open_menu: None,
@@ -1456,24 +1458,52 @@ const NS_TERMINATE_NOW: NSUInteger = 1;
 /// session ends (log out, restart, shut down).
 const AE_QUIT_REASON: u32 = 0x7768_793f;
 
+struct ShouldTerminateGuard<'a> {
+    platform: &'a MacPlatform,
+    callback: Option<Box<dyn FnMut(TerminateReason) -> TerminateReply>>,
+}
+
+impl Drop for ShouldTerminateGuard<'_> {
+    fn drop(&mut self) {
+        let mut lock = self.platform.0.lock();
+        lock.should_terminate_in_flight = false;
+        if let Some(callback) = self.callback.take() {
+            lock.should_terminate.get_or_insert(callback);
+        }
+    }
+}
+
 extern "C-unwind" fn should_terminate(
     this: &AnyObject,
     _: Sel,
     _: *mut AnyObject,
 ) -> NSUInteger {
     let platform = unsafe { get_mac_platform(this) };
-    let mut lock = platform.0.lock();
-    let Some(mut callback) = lock.should_terminate.take() else {
-        return NS_TERMINATE_NOW;
+    let callback = {
+        let mut lock = platform.0.lock();
+        if lock.should_terminate_in_flight {
+            return NS_TERMINATE_CANCEL;
+        }
+        let Some(callback) = lock.should_terminate.take() else {
+            return NS_TERMINATE_NOW;
+        };
+        lock.should_terminate_in_flight = true;
+        callback
     };
-    drop(lock);
+    let mut guard = ShouldTerminateGuard {
+        platform,
+        callback: Some(callback),
+    };
     let reason = if unsafe { session_is_ending() } {
         TerminateReason::SessionEnd
     } else {
         TerminateReason::UserQuit
     };
-    let reply = callback(reason);
-    platform.0.lock().should_terminate.get_or_insert(callback);
+    let reply = match guard.callback.as_mut() {
+        Some(callback) => callback(reason),
+        None => TerminateReply::Cancel,
+    };
+    drop(guard);
     match reply {
         TerminateReply::Now => NS_TERMINATE_NOW,
         TerminateReply::Cancel => NS_TERMINATE_CANCEL,

@@ -22,6 +22,7 @@ import {
   APPIMAGE_BUNDLED_XKB_LIBRARIES,
   expectedDebVersion,
   expectedRpmVersion,
+  findForbiddenElfRunpaths,
   isForbiddenAppImageLibrary,
   parseLddOutput,
 } from "./linux-packaging-tools.mjs";
@@ -592,12 +593,23 @@ function inspectLinuxExecutable(binary, source, inspectOptions = {}) {
       ];
     }
   }
-  if (path.basename(binary) === "imgconvert" && commandExists("readelf")) {
+  if (commandExists("readelf")) {
     const dynamic = commandOutput("readelf", ["-d", binary]);
-    if (dynamic.ok && /\(NEEDED\).*libvulkan\.so/iu.test(dynamic.stdout)) {
-      return [
-        `${source} binary hard-links libvulkan.so; Vulkan must be loaded dynamically at runtime so hosts without Vulkan fail gracefully (exit 71)`,
-      ];
+    if (dynamic.ok) {
+      if (
+        path.basename(binary) === "imgconvert" &&
+        /\(NEEDED\).*libvulkan\.so/iu.test(dynamic.stdout)
+      ) {
+        return [
+          `${source} binary hard-links libvulkan.so; Vulkan must be loaded dynamically at runtime so hosts without Vulkan fail gracefully (exit 71)`,
+        ];
+      }
+      const forbiddenRunpaths = findForbiddenElfRunpaths(dynamic.stdout);
+      if (forbiddenRunpaths.length > 0) {
+        return [
+          `${source} ELF contains non-$ORIGIN RPATH/RUNPATH entries: ${forbiddenRunpaths.join(", ")}`,
+        ];
+      }
     }
   }
   return [];

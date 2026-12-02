@@ -4,13 +4,13 @@
 
 This directory documents the first macOS release surface.
 
-- Direct distribution uses Tauri's automatic `src-tauri/tauri.macos.conf.json` merge, `entitlements.macos.direct.plist`, and the shared `Info.macos.privacy.plist` purpose strings.
-- Mac App Store builds must use the generated config from `pnpm run release:macos:mas:prepare` and set `IMGCONVERT_DISABLE_EXTERNAL_CODECS=1` before compiling, so optional external codec/helper discovery is compiled off. The MAS command builds one universal `arm64` + `x86_64` app with Tauri's `universal-apple-darwin` target. MAS builds also set `IMGCONVERT_DISABLE_UPDATER=1`; updates are delivered by the App Store, never by Tauri updater.
-- The MAS entitlement set is intentionally narrow: App Sandbox, network client access for Tauri/WKWebView's local IPC endpoint, and user-selected read/write files. It intentionally omits app-scoped bookmarks because the app does not create or restore macOS bookmark data. Do not add broad network or filesystem entitlements without a concrete feature need.
-- `Info.macos.privacy.plist` supplies the same Media Library usage description to direct and MAS builds. It explains that recursive import scans only folders the person explicitly selects, such as a selected media-library folder containing album-art images; it does not grant, add, or justify broad Music-library access.
-- `PrivacyInfo.xcprivacy` is a Tauri bundle resource, so it lands at `Contents/Resources/PrivacyInfo.xcprivacy` in the macOS app. It declares no tracking or data collection and declares File Timestamp access (`3B52.1`) only for user-selected files or folders.
+- Direct distribution uses the native GPUI build packaged by `scripts/package-gpui-macos.sh` with `entitlements.macos.direct.plist`, Hardened Runtime, and `PrivacyInfo.xcprivacy`.
+- Mac App Store builds compile with `--no-default-features`, `IMGCONVERT_DISABLE_EXTERNAL_CODECS=1`, and `IMGCONVERT_DISABLE_UPDATER=1`, then assemble a sandboxed universal `arm64` + `x86_64` `.app` and Installer-signed `.pkg` via `GPUI_MAS=1 scripts/package-gpui-macos.sh` (or `.github/workflows/gpui-macos-mas.yml`).
+- The MAS entitlement set is intentionally narrow: App Sandbox and user-selected read/write files (plus `entitlements.macos.mas.plist` without broad filesystem or network permissions). It intentionally omits app-scoped bookmarks because the app does not create or restore macOS bookmark data. Do not add broad network or filesystem entitlements without a concrete feature need.
+- `Info.plist` (emitted by `scripts/package-gpui-macos.sh`) supplies the same Media Library usage description to direct and MAS builds. It explains that recursive import scans only folders the person explicitly selects, such as a selected media-library folder containing album-art images; it does not grant, add, or justify broad Music-library access.
+- `PrivacyInfo.xcprivacy` is copied into `Contents/Resources/PrivacyInfo.xcprivacy` in the macOS app bundle. It declares no tracking or data collection and declares File Timestamp access (`3B52.1`) only for user-selected files or folders.
 - HEIC import uses the macOS system ImageIO framework as a read-only `system-imageio` provider. It does not link libheif, does not bundle x265, and does not enable HEIC output until encoding, patents, and sandbox behavior are separately audited. Still HEIC/HEIF files are supported; multi-frame inputs are rejected rather than silently converting only frame zero.
-- Runtime file access is routed through standard Tauri desktop dialogs, `tauri-plugin-fs`, `tauri-plugin-persisted-scope`, and the security-scoped resource shim in `crates/imgconvert-platform/src/macos_security.rs`. On macOS, the app requires a user-selected output folder once per app launch; that `NSOpenPanel` selection grants the current sandboxed process write access to the folder and its contents. A persisted Tauri filesystem scope is not a macOS security-scoped bookmark and is never used as cross-launch write authorization. Tauri's desktop `fileAccessMode` setting is iOS-only, so the app deliberately does not rely on it. Every backend path access still balances start/stop access with RAII when a platform grant is available.
+- Runtime file access is routed through native macOS open/save dialogs and the security-scoped resource shim in `crates/imgconvert-platform/src/macos_security.rs`. On macOS, the app requires a user-selected output folder once per app launch; that `NSOpenPanel` selection grants the current sandboxed process write access to the folder and its contents. Every backend path access balances start/stop access with RAII when a platform grant is available.
 
 Local preflight from any host:
 
@@ -23,7 +23,7 @@ pnpm run release:macos:smoke -- --allow-non-macos --skip-benchmark --skip-heic
 Direct distribution build on macOS:
 
 ```bash
-pnpm run release:macos
+pnpm run release:macos:smoke -- --build-direct --skip-benchmark --skip-heic
 pnpm run release:macos:verify
 ```
 
@@ -34,7 +34,7 @@ export APPLE_SIGNING_IDENTITY="Developer ID Application: <name> (<TEAMID>)"
 export APPLE_ID="<apple-id>"
 export APPLE_PASSWORD="<app-specific-password>"
 export APPLE_TEAM_ID="<TEAMID>"
-pnpm run release:macos
+pnpm run release:macos:smoke -- --build-direct --skip-benchmark --skip-heic
 pnpm run release:macos:notarize
 ```
 
@@ -43,10 +43,9 @@ MAS candidate build on macOS, after Apple signing/provisioning is configured:
 ```bash
 export APPLE_TEAM_ID="<TEAMID>"
 export APPLE_SIGNING_IDENTITY="Apple Distribution: <name> (<TEAMID>)"
-export IMGCONVERT_MAS_PROVISION_PROFILE=/path/to/embedded.provisionprofile
-pnpm run release:macos:mas  # sets IMGCONVERT_DISABLE_EXTERNAL_CODECS=1 and IMGCONVERT_DISABLE_UPDATER=1
-export IMGCONVERT_MAS_INSTALLER_IDENTITY="Mac Installer Distribution: <name> (<TEAMID>)"
-pnpm run release:macos:mas:pkg
+export GPUI_MAS_PROFILE=/path/to/embedded.provisionprofile
+export GPUI_MAS_INSTALLER_IDENTITY="Mac Installer Distribution: <name> (<TEAMID>)"
+pnpm run release:macos:smoke -- --build-mas --skip-benchmark --skip-heic
 export APPLE_ID="<apple-id>"
 export APPLE_PASSWORD="<app-specific-password>"
 pnpm run release:macos:mas:submit              # App Store Connect validation only

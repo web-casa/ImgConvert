@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { resolvePnpmCommand } from "../../scripts/lib/resolve-pnpm.mjs";
 import {
   sha256File,
   validateAuditReport,
@@ -28,16 +29,17 @@ const finalEvidencePath = join(candidateRoot, "final-evidence.json");
 const checkOnly = process.argv.includes("--check");
 const deploymentId = argumentValue("--deployment-id");
 const execFileAsync = promisify(execFile);
-const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 
 if (!deploymentId || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(deploymentId)) {
   throw new Error("Pass the full production Cloudflare deployment ID as --deployment-id=<uuid>");
 }
 if (!checkOnly) await rm(finalEvidencePath, { force: true });
 
-const preflight = await execFileAsync(pnpm, ["run", "store:check"], {
+const preflightCommand = resolvePnpmCommand(["run", "store:check"]);
+const preflight = await execFileAsync(preflightCommand.command, preflightCommand.args, {
   cwd: projectRoot,
   maxBuffer: 16 * 1024 * 1024,
+  ...(preflightCommand.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
 });
 if (preflight.stdout) process.stdout.write(preflight.stdout);
 if (preflight.stderr) process.stderr.write(preflight.stderr);

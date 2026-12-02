@@ -6,6 +6,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { resolveCommand } from "./lib/resolve-pnpm.mjs";
+
+export { resolveCommand };
+
+const ALLOWED_WINDOWS_BUNDLES = new Set(["msi", "nsis"]);
 const scriptPath = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const isWindows = os.platform() === "win32";
@@ -51,6 +56,8 @@ function main() {
   if (!["debug", "release"].includes(options.profile)) {
     fail(`unsupported profile: ${options.profile}`);
   }
+  const parsedBundles = parseValidatedBundles(options.bundles);
+  options.bundles = parsedBundles.join(",");
   if (options.installSmoke && !options.buildDirect) {
     fail("--install-smoke requires --build-direct");
   }
@@ -114,6 +121,21 @@ function runPackageConversionSmoke() {
   });
 }
 
+function parseValidatedBundles(value) {
+  const bundles = String(value)
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  if (bundles.length === 0) {
+    fail("--bundles must specify at least one bundle (msi, nsis)");
+  }
+  const invalid = bundles.filter((entry) => !ALLOWED_WINDOWS_BUNDLES.has(entry));
+  if (invalid.length > 0) {
+    fail(`unsupported --bundles value: ${invalid.join(", ")} (expected msi, nsis)`);
+  }
+  return [...new Set(bundles)];
+}
+
 function run(command, args, label, extraEnv = {}) {
   console.log(`\n> ${label}`);
   const resolved = resolveCommand(command, args);
@@ -121,6 +143,7 @@ function run(command, args, label, extraEnv = {}) {
     cwd: repoRoot,
     env: { ...process.env, ...extraEnv },
     stdio: "inherit",
+    ...(resolved.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
   });
   if (result.error) {
     fail(`${label} failed to start: ${result.error.message}`);
@@ -128,47 +151,6 @@ function run(command, args, label, extraEnv = {}) {
   if (result.status !== 0) {
     fail(`${label} failed with exit code ${result.status ?? 1}`);
   }
-}
-
-export function resolveCommand(command, args, runtimeOptions = {}) {
-  const {
-    env = process.env,
-    platform = os.platform(),
-    nodeExecPath = process.execPath,
-    fileExists = existsSync,
-  } = runtimeOptions;
-  const targetIsWindows = platform === "win32";
-  if (command === "node") {
-    return { command: nodeExecPath, args };
-  }
-  const npmExecPath = env.npm_execpath;
-  if (command === "pnpm" && npmExecPath && fileExists(npmExecPath)) {
-    if (/\.(?:c|m)?js$/i.test(npmExecPath)) {
-      return { command: nodeExecPath, args: [npmExecPath, ...args] };
-    }
-    if (targetIsWindows && /\.(?:cmd|bat)$/i.test(npmExecPath)) {
-      return {
-        command: "cmd.exe",
-        args: ["/d", "/s", "/c", [npmExecPath, ...args].map(cmdQuote).join(" ")],
-      };
-    }
-    return { command: npmExecPath, args };
-  }
-  if (targetIsWindows && command === "pnpm") {
-    return {
-      command: "cmd.exe",
-      args: ["/d", "/s", "/c", ["pnpm", ...args].map(cmdQuote).join(" ")],
-    };
-  }
-  return { command, args };
-}
-
-function cmdQuote(value) {
-  const raw = String(value);
-  if (/^[A-Za-z0-9_./:=,+-]+$/.test(raw)) {
-    return raw;
-  }
-  return `"${raw.replaceAll('"', '\\"')}"`;
 }
 
 function requireWindows(feature) {

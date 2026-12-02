@@ -113,7 +113,7 @@
   "gpui-pre-macos/src/gpui_macos.rs": "0c688b7ea3a133ff5538c936406a2827ccdbc4bb17500244a0bbf5aae748f89d",
   "gpui-pre-macos/src/keyboard.rs": "6a017f020ba10396e1ef827a036a6181644f2fe62d3ac4a7721781e2f08feeaa",
   "gpui-pre-macos/src/pasteboard.rs": "cb5079ced3a2a69e130c127a5c723228894d1b232c8d9c5ac4d35359b63c5292",
-  "gpui-pre-macos/src/platform.rs": "ac28b322e60285addd1a9097b4b0415a8616708b59747f38a3a8ab187e0c217a",
+  "gpui-pre-macos/src/platform.rs": "0359c354c4314c288f3602357fe6f50b05ad9fff3fa2e00f1900fe02b8568d45",
   "gpui-pre-macos/src/screen_capture.rs": "996c4308d93aea1c809e27baa2ac42b18d038a677cfdd599e481abf5ad200d4b",
   "gpui-pre-macos/src/system_notifications.rs": "9a9b3b8741b7d4efc37223295d30f86b5933a347c4b5808076f6f43fc3c87e5f",
   "gpui-pre-macos/src/window/native_views.rs": "e5aadea8dc5a41524ae9a7c0d43107901e56db01368a336628d9d5f60db0841f",
