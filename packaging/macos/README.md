@@ -81,7 +81,7 @@ pnpm run release:macos:notarize -- --dmg=/path/to/ImgConvert.dmg --keychain-prof
 1. **Obtain an ad-hoc `x86_64` test DMG without Apple signing secrets**:
    - Dispatch `GPUI macOS GUI smoke` (`gpui-macos-gui-smoke.yml`) with `architecture=x64` and `upload_dmg=true`.
    - Download the short-lived `imgconvert-macos-x86_64-adhoc-dmg-test-only-*` artifact, verify `shasum -a 256 -c SHA256SUMS.txt`, mount the DMG, and drag `ImgConvert.app` to `/Applications`.
-   - Because ad-hoc builds are not notarized, clear the quarantine attribute before the first test launch inside the VM:
+   - Because ad-hoc builds are not notarized, **only inside an isolated test VM and only after `shasum -a 256 -c SHA256SUMS.txt` passes**, clear the quarantine attribute before the first test launch (do not use this bypass in normal distribution or on a production workstation):
      ```bash
      xattr -dr com.apple.quarantine /Applications/ImgConvert.app
      ```

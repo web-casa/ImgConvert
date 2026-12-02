@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,8 +10,21 @@ import { resolveCommand } from "./lib/resolve-pnpm.mjs";
 
 const ALLOWED_MACOS_TARGETS = new Set(["aarch64-apple-darwin", "x86_64-apple-darwin"]);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "imgconvert-macos-smoke-"));
 const isMacos = os.platform() === "darwin";
+let tmpRoot = null;
+
+process.on("exit", () => {
+  if (tmpRoot) {
+    rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+function ensureTmpRoot() {
+  if (!tmpRoot) {
+    tmpRoot = mkdtempSync(path.join(os.tmpdir(), "imgconvert-macos-smoke-"));
+  }
+  return tmpRoot;
+}
 
 const options = {
   allowNonMacos: false,
@@ -102,19 +115,29 @@ function runHeicSmokeIfConfigured() {
   }
   requireMacos("HEIC ImageIO smoke");
 
-  run(
-    "cargo",
-    ["+1.100.1", "run", "--manifest-path", "apps/gpui/Cargo.toml", "--bin", "imgconvert-gpui"],
-    "macOS ImageIO HEIC path conversion smoke",
-    {
-      IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",
-      IMGCONVERT_PATH_CONVERT_SMOKE: "1",
-      IMGCONVERT_PATH_CONVERT_SMOKE_INPUT: input,
-      IMGCONVERT_PATH_CONVERT_SMOKE_FORMAT: process.env.IMGCONVERT_MACOS_HEIC_SMOKE_FORMAT ?? "png",
-      IMGCONVERT_PATH_CONVERT_SMOKE_DIR:
-        process.env.IMGCONVERT_MACOS_HEIC_SMOKE_DIR ?? path.join(tmpRoot, "heic"),
-    },
-  );
+  const targetArch = expectedMacosArch();
+  const host = physicalHostArch();
+  if (targetArch === "arm64" && host === "x86_64") {
+    console.log(
+      `\nskipping HEIC ImageIO smoke: cannot execute ${targetArch} binary on ${host} host`,
+    );
+    return;
+  }
+
+  const cargoArgs = ["+1.100.1", "run", "--manifest-path", "apps/gpui/Cargo.toml"];
+  if (options.target) {
+    cargoArgs.push("--target", options.target);
+  }
+  cargoArgs.push("--bin", "imgconvert-gpui");
+
+  run("cargo", cargoArgs, "macOS ImageIO HEIC path conversion smoke", {
+    IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",
+    IMGCONVERT_PATH_CONVERT_SMOKE: "1",
+    IMGCONVERT_PATH_CONVERT_SMOKE_INPUT: input,
+    IMGCONVERT_PATH_CONVERT_SMOKE_FORMAT: process.env.IMGCONVERT_MACOS_HEIC_SMOKE_FORMAT ?? "png",
+    IMGCONVERT_PATH_CONVERT_SMOKE_DIR:
+      process.env.IMGCONVERT_MACOS_HEIC_SMOKE_DIR ?? path.join(ensureTmpRoot(), "heic"),
+  });
 }
 
 function runNotarization(dmgPath) {
@@ -148,6 +171,23 @@ function runNotarization(dmgPath) {
   );
 }
 
+function physicalHostArch() {
+  if (isMacos && process.arch === "x64") {
+    // Under Rosetta 2, x64 Node reports process.arch === "x64" on Apple Silicon.
+    try {
+      const arm64Capable = execFileSync("sysctl", ["-in", "hw.optional.arm64"], {
+        encoding: "utf8",
+      }).trim();
+      if (arm64Capable === "1") {
+        return "arm64";
+      }
+    } catch {
+      // Fall back to Node process.arch when sysctl is unavailable.
+    }
+  }
+  return process.arch === "x64" ? "x86_64" : "arm64";
+}
+
 function expectedMacosArch() {
   if (options.target === "x86_64-apple-darwin") {
     return "x86_64";
@@ -155,7 +195,7 @@ function expectedMacosArch() {
   if (options.target === "aarch64-apple-darwin") {
     return "arm64";
   }
-  return process.arch === "x64" ? "x86_64" : "arm64";
+  return physicalHostArch();
 }
 
 function builtBinaryPath() {
@@ -204,11 +244,11 @@ function buildAndPackageMacosDirect() {
     verifyArgs.push("--require-signed");
   }
   run("node", verifyArgs, "macOS GPUI DMG artifact verification");
-  const hostArch = process.arch === "x64" ? "x86_64" : "arm64";
+  const hostArch = physicalHostArch();
   const targetArch = expectedMacosArch();
   const bundledExecutable = path.join(outDir, "ImgConvert.app", "Contents", "MacOS", "imgconvert");
   if (existsSync(bundledExecutable)) {
-    if (targetArch !== hostArch) {
+    if (targetArch === "arm64" && hostArch === "x86_64") {
       console.log(
         `\nskipping macOS Metal GPU probe: cross-built ${targetArch} binary on ${hostArch} host`,
       );
@@ -287,7 +327,7 @@ function runCaptureStdout(command, args, label, extraEnv = {}) {
 
 function cargoTargetRoot() {
   return process.env.CARGO_TARGET_DIR
-    ? path.resolve(process.env.CARGO_TARGET_DIR)
+    ? path.resolve(repoRoot, process.env.CARGO_TARGET_DIR)
     : path.join(repoRoot, "apps", "gpui", "target");
 }
 
