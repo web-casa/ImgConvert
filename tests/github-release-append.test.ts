@@ -84,6 +84,59 @@ describe("append-only release checksum continuity", () => {
     ).toThrow(/Multiple releases found/);
   });
 
+  it("falls back to GraphQL when REST releases list omits a bot-created draft", () => {
+    const repository = "web-casa/ImgConvert";
+    const botDraft = { id: 466651273, tag_name: "v0.5.0", draft: true, body: "", assets: [] };
+    const api = (endpoint: string) => {
+      if (endpoint.includes("/releases?per_page=100&page=")) return [];
+      if (endpoint === "repos/web-casa/ImgConvert/releases/466651273") return botDraft;
+      throw new Error(`unexpected endpoint: ${endpoint}`);
+    };
+    const graphql = (_query: string, variables: Record<string, unknown>) => {
+      expect(variables).toEqual({ owner: "web-casa", name: "ImgConvert", cursor: null });
+      return {
+        data: {
+          repository: {
+            releases: {
+              nodes: [{ databaseId: 466651273, tagName: "v0.5.0", isDraft: true }],
+              pageInfo: { hasNextPage: false, endCursor: null },
+            },
+          },
+        },
+      };
+    };
+    expect(resolveDraftRelease(repository, "v0.5.0", api, graphql)).toEqual({
+      release: botDraft,
+      endpoint: "repos/web-casa/ImgConvert/releases/466651273",
+    });
+
+    const duplicateGraphql = () => ({
+      data: {
+        repository: {
+          releases: {
+            nodes: [
+              { databaseId: 466651273, tagName: "v0.5.0", isDraft: true },
+              { databaseId: 466651274, tagName: "v0.5.0", isDraft: true },
+            ],
+            pageInfo: { hasNextPage: false, endCursor: null },
+          },
+        },
+      },
+    });
+    expect(() =>
+      resolveDraftRelease(
+        repository,
+        "v0.5.0",
+        (endpoint: string) => {
+          if (endpoint.includes("/releases?per_page=100&page=")) return [];
+          const id = Number(endpoint.split("/").pop());
+          return { ...botDraft, id };
+        },
+        duplicateGraphql,
+      ),
+    ).toThrow(/Multiple releases found/);
+  });
+
   it("resolves annotated remote tags and rejects a moved tag before publication", () => {
     const repository = "web-casa/ImgConvert";
     const sourceSha = "a".repeat(40);

@@ -5704,7 +5704,7 @@
     },
     {
       "name": "pin-project-lite",
-      "version": "0.2.18",
+      "version": "0.2.19",
       "license": "Apache-2.0 OR MIT",
       "authors": [],
       "repository": "https://github.com/taiki-e/pin-project-lite",
@@ -10618,11 +10618,11 @@
       "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
     },
     {
-      "source": "pin-project-lite@0.2.18/LICENSE-APACHE",
+      "source": "pin-project-lite@0.2.19/LICENSE-APACHE",
       "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     {
-      "source": "pin-project-lite@0.2.18/LICENSE-MIT",
+      "source": "pin-project-lite@0.2.19/LICENSE-MIT",
       "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
     },
     {
@@ -11142,5 +11142,5 @@
       "sha256": "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
     }
   ],
-  "documentSha256": "1e2d3585b73a6afea93bb07ff6dd9bffe6e70566ae92a82b378596a8e22c29d0"
+  "documentSha256": "992d8175c200a8c042ff7c9b097dbee0beae52456005e7cd68428bbef638e0c3"
 }
