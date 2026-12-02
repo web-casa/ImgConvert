@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { resolveCommand } from "./lib/resolve-pnpm.mjs";
 
+const ALLOWED_MACOS_TARGETS = new Set(["aarch64-apple-darwin", "x86_64-apple-darwin"]);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "imgconvert-macos-smoke-"));
 const isMacos = os.platform() === "darwin";
@@ -18,6 +19,7 @@ const options = {
   buildMas: false,
   skipBenchmark: false,
   skipHeic: false,
+  target: null,
   notarizeDmg: process.env.IMGCONVERT_MACOS_DMG ?? null,
   notaryProfile: process.env.IMGCONVERT_NOTARYTOOL_PROFILE ?? null,
 };
@@ -35,6 +37,8 @@ for (const arg of process.argv.slice(2)) {
     options.skipBenchmark = true;
   } else if (arg === "--skip-heic") {
     options.skipHeic = true;
+  } else if (arg.startsWith("--target=")) {
+    options.target = arg.slice("--target=".length).trim();
   } else if (arg.startsWith("--notarize-dmg=")) {
     options.notarizeDmg = arg.slice("--notarize-dmg=".length);
   } else if (arg.startsWith("--notary-profile=")) {
@@ -49,6 +53,11 @@ for (const arg of process.argv.slice(2)) {
 
 if (!isMacos && !options.allowNonMacos) {
   fail("macOS runtime smoke must run on macOS. Pass --allow-non-macos only for script preflight.");
+}
+if (options.target && !ALLOWED_MACOS_TARGETS.has(options.target)) {
+  fail(
+    `unsupported --target value: ${options.target} (expected aarch64-apple-darwin or x86_64-apple-darwin)`,
+  );
 }
 
 run("pnpm", ["run", "release:macos:check"], "macOS release guardrails");
@@ -71,7 +80,7 @@ if (!options.skipBenchmark) {
   if (!isMacos && options.allowNonMacos) {
     benchmarkArgs.push("--allow-non-macos");
   }
-  run("node", benchmarkArgs, "Apple Silicon AVIF benchmark");
+  run("node", benchmarkArgs, "macOS AVIF benchmark");
 }
 
 if (!options.skipHeic) {
@@ -139,58 +148,112 @@ function runNotarization(dmgPath) {
   );
 }
 
+function expectedMacosArch() {
+  if (options.target === "x86_64-apple-darwin") {
+    return "x86_64";
+  }
+  if (options.target === "aarch64-apple-darwin") {
+    return "arm64";
+  }
+  return process.arch === "x64" ? "x86_64" : "arm64";
+}
+
+function builtBinaryPath() {
+  return options.target
+    ? path.join(cargoTargetRoot(), options.target, "release", "imgconvert-gpui")
+    : path.join(cargoTargetRoot(), "release", "imgconvert-gpui");
+}
+
 function buildAndPackageMacosDirect() {
   const outDir = path.join(repoRoot, "dist");
-  const binary = path.join(cargoTargetRoot(), "release", "imgconvert-gpui");
+  const binary = builtBinaryPath();
   const identity = process.env.APPLE_SIGNING_IDENTITY?.trim() || "-";
   mkdirSync(outDir, { recursive: true });
-  run(
-    "cargo",
-    [
-      "+1.100.1",
-      "build",
-      "--manifest-path",
-      "apps/gpui/Cargo.toml",
-      "--release",
-      "--locked",
-      "-p",
-      "imgconvert-gpui",
-    ],
-    "macOS GPUI direct release build",
-    { MACOSX_DEPLOYMENT_TARGET: "12.0" },
-  );
-  run(
+  const cargoArgs = [
+    "+1.100.1",
+    "build",
+    "--manifest-path",
+    "apps/gpui/Cargo.toml",
+    "--release",
+    "--locked",
+    "-p",
+    "imgconvert-gpui",
+  ];
+  if (options.target) {
+    cargoArgs.push("--target", options.target);
+  }
+  run("cargo", cargoArgs, "macOS GPUI direct release build", {
+    MACOSX_DEPLOYMENT_TARGET: "12.0",
+  });
+  const dmgPath = runCaptureStdout(
     "bash",
     ["scripts/package-gpui-macos.sh", binary, outDir, identity],
     "macOS GPUI direct DMG packaging",
-  );
+  ).trim();
+  if (!dmgPath || !existsSync(dmgPath)) {
+    fail(`expected packaged DMG path from package-gpui-macos.sh, got: ${dmgPath || "<empty>"}`);
+  }
+  // Ad-hoc builds (`identity === "-"`) intentionally omit `--require-signed`.
+  const verifyArgs = [
+    "scripts/check-macos-bundle-artifacts.mjs",
+    "--bundles=dmg",
+    `--artifact=${dmgPath}`,
+    `--expected-architectures=${expectedMacosArch()}`,
+  ];
+  if (identity !== "-") {
+    verifyArgs.push("--require-signed");
+  }
+  run("node", verifyArgs, "macOS GPUI DMG artifact verification");
+  const hostArch = process.arch === "x64" ? "x86_64" : "arm64";
+  const targetArch = expectedMacosArch();
+  const bundledExecutable = path.join(outDir, "ImgConvert.app", "Contents", "MacOS", "imgconvert");
+  if (existsSync(bundledExecutable)) {
+    if (targetArch !== hostArch) {
+      console.log(
+        `\nskipping macOS Metal GPU probe: cross-built ${targetArch} binary on ${hostArch} host`,
+      );
+      return;
+    }
+    console.log("\n> macOS Metal GPU readiness probe");
+    const probe = spawnSync(bundledExecutable, [], {
+      cwd: repoRoot,
+      env: { ...process.env, IMGCONVERT_GPU_PROBE_ONLY: "1" },
+      stdio: "inherit",
+    });
+    if (probe.error) {
+      fail(`macOS Metal GPU readiness probe failed to start: ${probe.error.message}`);
+    }
+    if (probe.status !== 0 && probe.status !== 71) {
+      fail(`macOS Metal GPU readiness probe exited unexpectedly with code ${probe.status ?? 1}`);
+    }
+    console.log(`macOS Metal GPU readiness probe exited with code ${probe.status}`);
+  }
 }
 
 function buildAndPackageMacosMas() {
   const outDir = path.join(repoRoot, "dist");
-  const binary = path.join(cargoTargetRoot(), "release", "imgconvert-gpui");
+  const binary = builtBinaryPath();
   const identity = process.env.APPLE_SIGNING_IDENTITY?.trim() || "-";
   mkdirSync(outDir, { recursive: true });
-  run(
-    "cargo",
-    [
-      "+1.100.1",
-      "build",
-      "--manifest-path",
-      "apps/gpui/Cargo.toml",
-      "--release",
-      "--locked",
-      "--no-default-features",
-      "-p",
-      "imgconvert-gpui",
-    ],
-    "macOS GPUI MAS release build",
-    {
-      MACOSX_DEPLOYMENT_TARGET: "12.0",
-      IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",
-      IMGCONVERT_DISABLE_UPDATER: "1",
-    },
-  );
+  const cargoArgs = [
+    "+1.100.1",
+    "build",
+    "--manifest-path",
+    "apps/gpui/Cargo.toml",
+    "--release",
+    "--locked",
+    "--no-default-features",
+    "-p",
+    "imgconvert-gpui",
+  ];
+  if (options.target) {
+    cargoArgs.push("--target", options.target);
+  }
+  run("cargo", cargoArgs, "macOS GPUI MAS release build", {
+    MACOSX_DEPLOYMENT_TARGET: "12.0",
+    IMGCONVERT_DISABLE_EXTERNAL_CODECS: "1",
+    IMGCONVERT_DISABLE_UPDATER: "1",
+  });
   run(
     "bash",
     ["scripts/package-gpui-macos.sh", binary, outDir, identity],
@@ -201,6 +264,25 @@ function buildAndPackageMacosMas() {
       IMGCONVERT_DISABLE_UPDATER: "1",
     },
   );
+}
+
+function runCaptureStdout(command, args, label, extraEnv = {}) {
+  console.log(`\n> ${label}`);
+  const resolved = resolveCommand(command, args);
+  const result = spawnSync(resolved.command, resolved.args, {
+    cwd: repoRoot,
+    env: { ...process.env, ...extraEnv },
+    encoding: "utf8",
+    stdio: ["inherit", "pipe", "inherit"],
+    ...(resolved.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
+  });
+  if (result.error) {
+    fail(`${label} failed to start: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    fail(`${label} failed with exit code ${result.status ?? 1}`);
+  }
+  return String(result.stdout ?? "");
 }
 
 function cargoTargetRoot() {
@@ -243,6 +325,7 @@ Options:
   --allow-non-macos       Allow non-macOS script preflight.
   --build-direct          Build direct GPUI .dmg candidate via scripts/package-gpui-macos.sh.
   --build-mas             Build MAS GPUI candidate via scripts/package-gpui-macos.sh (GPUI_MAS=1).
+  --target=<triple>       Optional Rust macOS target (aarch64-apple-darwin or x86_64-apple-darwin).
   --skip-benchmark        Skip AVIF benchmark.
   --skip-heic             Skip HEIC path conversion smoke.
   --notarize-dmg=<path>   Submit, staple, and assess an existing DMG.

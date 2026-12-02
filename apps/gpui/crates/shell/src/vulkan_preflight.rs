@@ -62,7 +62,9 @@ pub enum PreflightAction {
 /// Vulkan is unavailable for GUI startup, or exits immediately when
 /// `IMGCONVERT_VULKAN_PROBE_ONLY=1` is set for automated diagnostics.
 pub fn run_or_exit() {
-    if env_truthy("IMGCONVERT_VULKAN_PROBE_ONLY") {
+    if env_truthy("IMGCONVERT_VULKAN_PROBE_ONLY")
+        || (cfg!(target_os = "linux") && env_truthy("IMGCONVERT_GPU_PROBE_ONLY"))
+    {
         let outcome = probe_linux_vulkan();
         println!("{}", format_probe_only_line(&outcome));
         if matches!(outcome, VulkanProbeOutcome::Unavailable { .. }) {
@@ -76,6 +78,7 @@ pub fn run_or_exit() {
     }
 
     if std::env::var_os("IMGCONVERT_PERF_PROBE").is_some()
+        || env_truthy("IMGCONVERT_METAL_PROBE_ONLY")
         || env_truthy("IMGCONVERT_SKIP_VULKAN_PROBE")
     {
         return;

@@ -189,4 +189,63 @@ describe("release workflow gates", () => {
       );
     }
   });
+
+  it("keeps gpui-macos-gui-smoke.yml free-runner x64/arm64, DMG-verified, GPU-probed, and Actions-artifact-only", () => {
+    const workflow = readWorkflow("gpui-macos-gui-smoke.yml");
+    expect(workflow).toMatch(/permissions:\s*\n\s*contents:\s*read\b/u);
+    expect(workflow).not.toContain("contents: write");
+    expect(workflow).not.toContain("gh release");
+    expect(workflow).not.toContain("softprops/action-gh-release");
+    expect(workflow).toContain("runs-on: ${{ matrix.runner }}");
+    expect(workflow).toContain('"macos-15-intel"');
+    expect(workflow).toContain('"macos-15"');
+    expect(workflow).toMatch(/architecture:\s*\n[\s\S]*?default:\s*both\b/u);
+    expect(workflow).toMatch(/upload_dmg:\s*\n[\s\S]*?default:\s*true\b/u);
+
+    const steps = splitWorkflowSteps(workflow);
+    const clippyTest = steps.findIndex((step) =>
+      step.includes("Targeted macOS clippy and unit tests"),
+    );
+    const buildVerify = steps.findIndex((step) =>
+      step.includes("Build, package, and verify the GPUI app"),
+    );
+    const gpuProbe = steps.findIndex((step) => step.includes("Probe Metal GPU readiness"));
+    const launch = steps.findIndex((step) => step.includes("Launch the app, import and convert"));
+    const uploadDmg = steps.findIndex((step) => step.includes("Upload ad-hoc test DMG artifact"));
+
+    expect(clippyTest).toBeGreaterThan(0);
+    expect(buildVerify).toBeGreaterThan(clippyTest);
+    expect(gpuProbe).toBeGreaterThan(buildVerify);
+    expect(launch).toBeGreaterThan(gpuProbe);
+    expect(uploadDmg).toBeGreaterThan(launch);
+
+    expect(steps[buildVerify]).toContain("scripts/check-macos-bundle-artifacts.mjs");
+    expect(steps[buildVerify]).toContain("--bundles=dmg");
+    expect(steps[buildVerify]).toContain('--artifact="$dmg"');
+    expect(steps[buildVerify]).toContain('--expected-architectures="${{ matrix.uname_arch }}"');
+    expect(steps[buildVerify]).not.toContain("--require-signed");
+
+    expect(steps[gpuProbe]).toContain("IMGCONVERT_GPU_PROBE_ONLY=1");
+    expect(steps[gpuProbe]).toContain("^imgconvert metal probe: available devices=");
+
+    expect(steps[uploadDmg]).toContain("if: ${{ success() && inputs.upload_dmg }}");
+    expect(steps[uploadDmg]).toContain("adhoc-dmg-test-only-");
+    expect(steps[uploadDmg]).toContain("retention-days: 7");
+  });
+
+  it("validates --target values in scripts/smoke-macos-runtime.mjs", () => {
+    const invalid = spawnSync(
+      process.execPath,
+      [
+        "scripts/smoke-macos-runtime.mjs",
+        "--allow-non-macos",
+        "--skip-benchmark",
+        "--skip-heic",
+        "--target=mips64-unknown-darwin",
+      ],
+      { encoding: "utf8" },
+    );
+    expect(invalid.status).not.toBe(0);
+    expect(invalid.stderr).toContain("unsupported --target value");
+  });
 });

@@ -17,17 +17,32 @@ on:
         required: false
         default: ""
         type: string
+      architecture:
+        description: macOS architecture(s) to test on standard GitHub-hosted public runners.
+        required: false
+        default: both
+        type: choice
+        options:
+          - both
+          - x64
+          - arm64
+      upload_dmg:
+        description: Upload the ad-hoc signed test-only DMG and SHA256SUMS as a short-lived Actions artifact for VM QA.
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: gpui-macos-gui-smoke-${{ inputs.ref || github.sha }}
+  group: gpui-macos-gui-smoke-${{ inputs.architecture || 'both' }}-${{ inputs.ref || github.sha }}
   cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: "1"
+  NODE_VERSION: "26"
   MACOSX_DEPLOYMENT_TARGET: "12.0"
 
 jobs:
@@ -38,13 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: arm64
-            runner: macos-15
-            uname_arch: arm64
-          - arch: x64
-            runner: macos-15-intel
-            uname_arch: x86_64
+        include: ${{ fromJSON(inputs.architecture == 'x64' && '[{"arch":"x64","runner":"macos-15-intel","uname_arch":"x86_64"}]' || inputs.architecture == 'arm64' && '[{"arch":"arm64","runner":"macos-15","uname_arch":"arm64"}]' || '[{"arch":"arm64","runner":"macos-15","uname_arch":"arm64"},{"arch":"x64","runner":"macos-15-intel","uname_arch":"x86_64"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -76,20 +85,50 @@ jobs:
             nasm -v
           fi
 
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master (1.100.1)
         with:
           toolchain: "1.100.1"
+          components: clippy
 
-      - name: Build and package the GPUI app
+      - name: Targeted macOS clippy and unit tests
+        run: |
+          cargo clippy --manifest-path apps/gpui/Cargo.toml -p imgconvert-platform -p imgconvert-gpui --locked -- -D warnings
+          cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-platform --lib --locked
+          cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --lib metal_preflight --test quit --locked
+
+      - name: Build, package, and verify the GPUI app
         run: |
           cargo build --manifest-path apps/gpui/Cargo.toml --release --locked -p imgconvert-gpui
           mkdir -p dist
-          scripts/package-gpui-macos.sh apps/gpui/target/release/imgconvert-gpui dist -
+          dmg="$(scripts/package-gpui-macos.sh apps/gpui/target/release/imgconvert-gpui dist -)"
+          test -n "$dmg" && test -f "$dmg" || { echo "expected packaged DMG path, got: $dmg"; exit 1; }
+          echo "GPUI_DMG=$dmg" >> "$GITHUB_ENV"
+          node scripts/check-macos-bundle-artifacts.mjs --bundles=dmg --artifact="$dmg" --expected-architectures="${{ matrix.uname_arch }}"
+          (cd dist && shasum -a 256 "$(basename "$dmg")" > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Probe Metal GPU readiness
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke"
+          set +e
+          IMGCONVERT_GPU_PROBE_ONLY=1 "$PWD/dist/ImgConvert.app/Contents/MacOS/imgconvert" | tee "$RUNNER_TEMP/smoke/gpu-probe.txt"
+          probe_status=${PIPESTATUS[0]}
+          set -e
+          echo "gpu probe exit status: $probe_status"
+          test "$probe_status" -eq 0 || { echo "expected usable Metal GPU on macOS smoke runner (exit $probe_status)"; exit 1; }
+          grep -q '^imgconvert metal probe: available devices=' "$RUNNER_TEMP/smoke/gpu-probe.txt" || {
+            echo "unexpected Metal probe output"
+            exit 1
+          }
 
       - name: Prepare fixtures
         run: |
           fixtures=apps/gpui/crates/shell/tests/fixtures
-          rm -rf "$RUNNER_TEMP/smoke"
+          rm -rf "$RUNNER_TEMP/smoke/in" "$RUNNER_TEMP/smoke/out" "$RUNNER_TEMP/smoke/home"
           mkdir -p "$RUNNER_TEMP/smoke/in" "$RUNNER_TEMP/smoke/out" "$RUNNER_TEMP/smoke/home"
           cp "$fixtures/precision16.png" "$fixtures/pages3.pdf" "$RUNNER_TEMP/smoke/in/"
           sips -s format jpeg "$fixtures/precision16.png" --out "$RUNNER_TEMP/smoke/in/precision16-copy.jpg" >/dev/null
@@ -168,7 +207,19 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
           path: |
+            ${{ runner.temp }}/smoke/gpu-probe.txt
             ${{ runner.temp }}/smoke/app.log
             ${{ runner.temp }}/smoke/marks.txt
             ${{ runner.temp }}/smoke/windows.txt
             ${{ runner.temp }}/smoke/screen.png
+
+      - name: Upload ad-hoc test DMG artifact
+        if: ${{ success() && inputs.upload_dmg }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: imgconvert-macos-${{ matrix.uname_arch }}-adhoc-dmg-test-only-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ${{ env.GPUI_DMG }}
+            dist/SHA256SUMS.txt

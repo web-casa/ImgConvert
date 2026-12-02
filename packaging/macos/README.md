@@ -71,9 +71,36 @@ Runtime smoke on macOS:
 pnpm run release:macos:smoke
 IMGCONVERT_MACOS_HEIC_SMOKE_INPUT=/path/to/sample.heic pnpm run release:macos:smoke
 pnpm run release:macos:smoke -- --build-direct
+pnpm run release:macos:smoke -- --build-direct --target=x86_64-apple-darwin --skip-benchmark --skip-heic
 pnpm run release:macos:smoke -- --notarize-dmg=/path/to/ImgConvert.dmg --notary-profile=<profile>
 pnpm run release:macos:notarize -- --dmg=/path/to/ImgConvert.dmg --keychain-profile=<profile>
 ```
+
+### macOS `x86_64` VM Testing Guide (PVE / QEMU macOS 12–15, e.g. macOS 14 + UHD P630)
+
+1. **Obtain an ad-hoc `x86_64` test DMG without Apple signing secrets**:
+   - Dispatch `GPUI macOS GUI smoke` (`gpui-macos-gui-smoke.yml`) with `architecture=x64` and `upload_dmg=true`.
+   - Download the short-lived `imgconvert-macos-x86_64-adhoc-dmg-test-only-*` artifact, verify `shasum -a 256 -c SHA256SUMS.txt`, mount the DMG, and drag `ImgConvert.app` to `/Applications`.
+   - Because ad-hoc builds are not notarized, clear the quarantine attribute before the first test launch inside the VM:
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/ImgConvert.app
+     ```
+2. **Check Metal GPU readiness inside the VM (`exit 0` vs `exit 71`)**:
+   ```bash
+   IMGCONVERT_GPU_PROBE_ONLY=1 /Applications/ImgConvert.app/Contents/MacOS/imgconvert
+   echo "exit=$?"
+   ```
+   - **Exit `0` (`imgconvert metal probe: available devices=... command_queue=ok`)**: A usable Metal device is active (for example, passed-through `Intel(R) UHD Graphics P630` on macOS 14). Launch `ImgConvert.app` normally and follow [`docs/GPUI_G2_ACCEPTANCE.md`](../../docs/GPUI_G2_ACCEPTANCE.md).
+   - **Exit `71` (`imgconvert metal probe: unavailable reason=...`)**: No Metal GPU is exposed (standard PVE/QEMU without GPU passthrough) or the passthrough framebuffer failed `newCommandQueue`. Double-clicking `ImgConvert.app` will report a readable error alert (bounded to 15 s) and exit with code `71` instead of silently crashing.
+   - **Headless codec & ImageIO HEIC smoke works even without Metal**:
+     ```bash
+     sips -s format heic /System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/GenericDocumentIcon.icns --out /tmp/sample.heic
+     IMGCONVERT_PACKAGE_CONVERT_SMOKE=1 IMGCONVERT_PACKAGE_CONVERT_SMOKE_FORMATS=jpeg,webp,png,avif IMGCONVERT_PACKAGE_CONVERT_SMOKE_DIR=/tmp/ic-smoke /Applications/ImgConvert.app/Contents/MacOS/imgconvert
+     IMGCONVERT_PATH_CONVERT_SMOKE=1 IMGCONVERT_PATH_CONVERT_SMOKE_INPUT=/tmp/sample.heic IMGCONVERT_PATH_CONVERT_SMOKE_FORMAT=png IMGCONVERT_PATH_CONVERT_SMOKE_DIR=/tmp/ic-heic /Applications/ImgConvert.app/Contents/MacOS/imgconvert
+     ```
+3. **Building from source inside a macOS `x86_64` VM**:
+   - Install `cmake`, `meson`, `ninja` via Homebrew and pin **NASM `2.16.03`** (NASM 3 breaks `libaom 3.11`'s help flag check; see `gpui-macos-gui-smoke.yml` for the verified archive SHA-256).
+   - Run `MACOSX_DEPLOYMENT_TARGET=12.0 pnpm run release:macos:smoke -- --build-direct --target=x86_64-apple-darwin --skip-benchmark --skip-heic`.
 
 GitHub Actions:
 

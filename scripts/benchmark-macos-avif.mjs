@@ -11,7 +11,7 @@ const allowNonMacos = args.includes("--allow-non-macos");
 
 if (os.platform() !== "darwin" && !allowNonMacos) {
   console.error(
-    "AVIF platform benchmark is intended for macOS/Apple Silicon. Pass --allow-non-macos only for smoke testing the benchmark harness.",
+    "AVIF platform benchmark is intended for macOS (arm64 / x86_64). Pass --allow-non-macos only for smoke testing the benchmark harness.",
   );
   process.exit(1);
 }
