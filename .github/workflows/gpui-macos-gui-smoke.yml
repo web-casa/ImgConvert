@@ -94,11 +94,20 @@ jobs:
           toolchain: "1.100.1"
           components: clippy
 
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: gpui-macos-gui-smoke-${{ matrix.arch }}
+          workspaces: |
+            . -> target
+            apps/gpui -> target
+
       - name: Targeted macOS clippy and unit tests
         run: |
-          cargo clippy --manifest-path apps/gpui/Cargo.toml -p imgconvert-platform -p imgconvert-gpui --locked -- -D warnings
-          cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-platform --lib --locked
-          cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --lib metal_preflight --test quit --locked
+          cargo clippy -p imgconvert-platform --all-targets --locked -- -D warnings
+          cargo test -p imgconvert-platform --lib --locked
+          cargo clippy --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --locked -- -D warnings
+          cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --lib metal_preflight --locked
+          cargo test --manifest-path apps/gpui/Cargo.toml -p imgconvert-gpui --test quit --locked
 
       - name: Build, package, and verify the GPUI app
         run: |
