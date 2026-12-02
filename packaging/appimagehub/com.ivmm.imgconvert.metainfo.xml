@@ -30,7 +30,7 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.4.0" date="2026-12-02">
+    <release version="0.5.0" date="2026-12-02">
       <description>
         <p>Converges ImgConvert onto the pure-Rust GPUI desktop shell and removes the legacy Tauri/WebView shell.</p>
       </description>
