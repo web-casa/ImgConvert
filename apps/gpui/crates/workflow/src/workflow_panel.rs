@@ -14,20 +14,22 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use gpui_kit::component::Disableable as _;
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{
-    ActiveTheme as _, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
+    ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, FocusHandle, FontWeight, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Render, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, TestSupportExt as _, Window, div,
-    transparent_black,
+    App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, FontWeight,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, Role,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
+    TestSupportExt as _, Window, div, transparent_black,
 };
 use imgconvert_backend::convert::{self, ConvertOptions};
 use imgconvert_backend::settings::Settings;
+use imgconvert_backend::workflow_presets::{self, builtin_workflow_presets};
 use imgconvert_gpui_shared::conversion::options_for_item;
 use imgconvert_gpui_shared::file_prompt::{self, PromptKind};
 use imgconvert_gpui_shared::i18n::{tr, tr_count, tr_with};
@@ -35,10 +37,22 @@ use imgconvert_gpui_shared::lifecycle;
 use imgconvert_gpui_shared::progress_bridge::{self, StartError};
 use imgconvert_gpui_shared::tasks;
 use imgconvert_gpui_shared::theme::ActiveGlass as _;
-use imgconvert_gpui_shared::{AppModels, QueueItem, QueueModel, Services, SettingsModel};
+use imgconvert_gpui_shared::{
+    AppModels, BatchPhase, QueueItem, QueueModel, Services, SettingsModel,
+};
 
+use crate::action_bar::net_saving;
 use crate::output_safety;
 use crate::settings_form::{SettingsForm, SettingsTab};
+
+/// Events a workflow panel emits to its shell host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WorkflowPanelEvent {
+    /// Open the storage and environmental scenario for the finished batch.
+    BatchImpact,
+}
+
+impl EventEmitter<WorkflowPanelEvent> for WorkflowPanel {}
 
 /// Semantic notices, translated at render time so a locale switch re-renders them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -246,6 +260,24 @@ impl WorkflowPanel {
         if !self.settings_form.read(cx).is_busy(cx) {
             self.settings_form.update(cx, |form, cx| {
                 form.focus_format(window, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    /// Apply a built-in or custom preset by id from the shell preset bar.
+    pub fn apply_preset(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.settings_form.update(cx, |form, cx| {
+            form.apply_preset(id, cx);
+        });
+        cx.notify();
+    }
+
+    /// Switch to the Format tab and focus the preset management field.
+    pub fn focus_manage_presets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.settings_form.read(cx).is_busy(cx) {
+            self.settings_form.update(cx, |form, cx| {
+                form.focus_manage_presets(window, cx);
             });
         }
         cx.notify();
@@ -682,6 +714,135 @@ impl WorkflowPanel {
 }
 
 impl WorkflowPanel {
+    /// Horizontal one-click scenario preset bar rendered above the split panels.
+    pub fn render_preset_strip(workflow: &Entity<WorkflowPanel>, cx: &App) -> impl IntoElement {
+        let models = AppModels::global(cx);
+        let settings = models.settings().read(cx).settings();
+        let busy = models.queue().read(cx).is_importing()
+            || models.batch().read(cx).is_active()
+            || progress_bridge::is_busy(cx)
+            || lifecycle::is_updating(cx);
+        let active_id = workflow_presets::matching_workflow_preset_id(settings);
+        let pill = ButtonRounded::Size(cx.theme().radius_full());
+        let glass = cx.glass();
+
+        let make_pill = |id: SharedString,
+                         label: SharedString,
+                         tooltip: Option<SharedString>,
+                         selected: bool,
+                         cx: &App| {
+            let mut btn = Button::new(id)
+                .ghost()
+                .xsmall()
+                .rounded(pill)
+                .toggled(selected)
+                .disabled(busy)
+                .label(label);
+            if let Some(tip) = tooltip {
+                btn = btn.tooltip(tip);
+            }
+            if selected {
+                btn.bg(cx.theme().primary)
+                    .text_color(cx.theme().primary_foreground)
+                    .font_weight(FontWeight::SEMIBOLD)
+            } else {
+                btn.bg(glass.panel_background())
+                    .border_1()
+                    .border_color(glass.panel_border())
+                    .text_color(cx.theme().foreground)
+            }
+        };
+
+        let mut track = h_flex()
+            .id("workspace-preset-scroll")
+            .flex_1()
+            .min_w_0()
+            .overflow_x_scroll()
+            .items_center()
+            .gap_1p5()
+            .child(
+                make_pill(
+                    "preset-strip:__custom".into(),
+                    tr("workflow.custom_settings"),
+                    None,
+                    active_id.is_none(),
+                    cx,
+                )
+                .on_click({
+                    let workflow = workflow.clone();
+                    move |_, window, cx| {
+                        workflow
+                            .update(cx, |panel, cx| panel.focus_conversion_settings(window, cx));
+                    }
+                }),
+            );
+
+        for preset in builtin_workflow_presets() {
+            let preset_id: SharedString = preset.id.into();
+            let selected = active_id.as_deref() == Some(preset.id);
+            let workflow = workflow.clone();
+            track = track.child(
+                make_pill(
+                    SharedString::from(format!("preset-strip:{}", preset.id)),
+                    tr(preset.label_key),
+                    Some(tr(preset.description_key)),
+                    selected,
+                    cx,
+                )
+                .on_click(move |_, _, cx| {
+                    workflow.update(cx, |panel, cx| panel.apply_preset(&preset_id, cx));
+                }),
+            );
+        }
+
+        for preset in &settings.custom_workflow_presets {
+            let preset_id: SharedString = preset.id.clone().into();
+            let selected = active_id.as_deref() == Some(preset.id.as_str());
+            let workflow = workflow.clone();
+            track = track.child(
+                make_pill(
+                    SharedString::from(format!("preset-strip:{}", preset.id)),
+                    preset.name.clone().into(),
+                    None,
+                    selected,
+                    cx,
+                )
+                .on_click(move |_, _, cx| {
+                    workflow.update(cx, |panel, cx| panel.apply_preset(&preset_id, cx));
+                }),
+            );
+        }
+
+        h_flex()
+            .id("workspace-preset-bar")
+            .test_support()
+            .w_full()
+            .flex_none()
+            .items_center()
+            .gap_2()
+            .px_4()
+            .pb_2()
+            .child(track)
+            .child(
+                Button::new("preset-strip-manage")
+                    .ghost()
+                    .xsmall()
+                    .rounded(pill)
+                    .bg(glass.panel_background())
+                    .border_1()
+                    .border_color(glass.panel_border())
+                    .icon(IconName::Plus)
+                    .label(tr("workflow.preset_manage"))
+                    .disabled(busy)
+                    .on_click({
+                        let workflow = workflow.clone();
+                        move |_, window, cx| {
+                            workflow.update(cx, |panel, cx| panel.focus_manage_presets(window, cx));
+                        }
+                    }),
+            )
+    }
+
     /// Moves between tabs with the arrow, Home and End keys.
     fn tabs_key(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
         let tabs = SettingsTab::ALL;
@@ -740,7 +901,8 @@ impl WorkflowPanel {
                     })
                     .when(selected, |button| {
                         button
-                            .bg(glass.chip_strong())
+                            .bg(cx.theme().primary)
+                            .text_color(cx.theme().primary_foreground)
                             .shadow(glass.lift_shadows())
                             .font_weight(FontWeight::SEMIBOLD)
                     })
@@ -786,12 +948,22 @@ impl Render for WorkflowPanel {
             count,
             &[("animated", &animated), ("unknown", &unknown)],
         );
+        let models = AppModels::global(cx);
+        let batch = models.batch().read(cx);
+        let saved_bytes = matches!(batch.phase(), BatchPhase::Finished(_))
+            .then(|| net_saving(queue.items(), batch.jobs()))
+            .flatten();
+        let banner_fill = cx.glass().saving_background();
+        let banner_ink = cx.glass().saving_foreground();
+        let banner_radius = cx.theme().radius_tokens().xl;
+        let tabs = self.render_tabs(cx);
+
         v_flex()
             .id("workflow-panel")
             .test_support()
             .size_full()
             .min_h_0()
-            .child(div().px_4().pt_4().pb_3().child(self.render_tabs(cx)))
+            .child(div().px_4().pt_3().pb_2().child(tabs))
             .children((animated + unknown > 0).then(|| {
                 div()
                     .id("workflow-animation-check")
@@ -815,6 +987,53 @@ impl Render for WorkflowPanel {
                     .vertical_scrollbar(&self.scroll)
                     .child(self.settings_form.clone()),
             )
+            .children(saved_bytes.map(|saved| {
+                let formatted = imgconvert_gpui_shared::images::format_bytes(saved);
+                let title = tr("impact.batch_open");
+                let summary_text = tr_with("impact.smaller", &[("bytes", &formatted)]);
+                div().flex_none().px_4().pb_4().child(
+                    Button::new("workflow-saving-banner")
+                        .ghost()
+                        .w_full()
+                        .h_auto()
+                        .p_3()
+                        .justify_start()
+                        .rounded(banner_radius)
+                        .bg(banner_fill)
+                        .text_color(banner_ink)
+                        .accessibility_label(format!("{title}: {summary_text}"))
+                        .child(
+                            h_flex()
+                                .w_full()
+                                .items_center()
+                                .gap_2p5()
+                                .child(Icon::new(IconName::ChartPie).small().text_color(banner_ink))
+                                .child(
+                                    v_flex()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .items_start()
+                                        .gap_0p5()
+                                        .child(
+                                            div()
+                                                .text_sm()
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(banner_ink)
+                                                .child(summary_text),
+                                        )
+                                        .child(div().text_xs().text_color(banner_ink).child(title)),
+                                )
+                                .child(
+                                    Icon::new(IconName::ChevronRight)
+                                        .xsmall()
+                                        .text_color(banner_ink),
+                                ),
+                        )
+                        .on_click(cx.listener(|_, _, _, cx| {
+                            cx.emit(WorkflowPanelEvent::BatchImpact);
+                        })),
+                )
+            }))
     }
 }
 

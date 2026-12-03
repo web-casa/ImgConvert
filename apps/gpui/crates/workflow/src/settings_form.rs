@@ -725,6 +725,12 @@ impl SettingsForm {
         window.focus(&self.format_focus, cx);
     }
 
+    /// Switches to the Format tab and focuses the custom preset name input.
+    pub fn focus_manage_presets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_tab(SettingsTab::Format, cx);
+        self.preset_name.read(cx).focus_handle(cx).focus(window, cx);
+    }
+
     /// Moves the format selection with the arrow, Home and End keys.
     fn format_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         if self.is_busy(cx) {
@@ -1396,7 +1402,7 @@ impl SettingsForm {
             settings.quality.to_string().into()
         };
         v_flex()
-            .gap_4()
+            .gap_3()
             .child(
                 h_flex()
                     .gap_2()
@@ -1418,7 +1424,7 @@ impl SettingsForm {
             )
             .child(
                 v_flex()
-                    .gap_2()
+                    .gap_1p5()
                     .child(Self::field_label(tr("settings.target_format"), cx))
                     .child(self.render_format_cards(settings, busy, cx)),
             )
@@ -1440,8 +1446,10 @@ impl SettingsForm {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let ring = cx.theme().ring;
-        let primary = cx.theme().primary;
-        let accent_soft = cx.glass().accent_soft();
+        let glass = cx.glass();
+        let accent_soft = glass.accent_soft();
+        let accent_edge = glass.accent_edge();
+        let accent_ink = glass.accent_foreground();
         let muted = cx.theme().muted_foreground;
         let queue = AppModels::global(cx).queue().read(cx);
         let is_source = |format: &str| {
@@ -1478,6 +1486,7 @@ impl SettingsForm {
                     format.to_ascii_uppercase().into()
                 };
                 let target = format.clone();
+                let icon = format_icon(format);
                 Button::new(SharedString::from(format!("format-card:{format}")))
                     .outline()
                     .role(Role::RadioButton)
@@ -1488,22 +1497,57 @@ impl SettingsForm {
                     .tooltip(hint.clone())
                     .w_full()
                     .h_auto()
-                    .px_3()
-                    .py_2()
+                    .px_2p5()
+                    .py_1p5()
                     .justify_start()
                     .rounded(cx.theme().radius_lg)
-                    .when(selected, |card| card.border_color(primary).bg(accent_soft))
+                    .bg(if selected {
+                        accent_soft
+                    } else {
+                        cx.theme().background
+                    })
+                    .border_color(if selected {
+                        accent_edge
+                    } else {
+                        cx.theme().border
+                    })
                     .child(
                         v_flex()
+                            .w_full()
                             .items_start()
                             .gap_0p5()
                             .min_w_0()
                             .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .when(selected, |name| name.text_color(primary))
-                                    .child(name),
+                                h_flex()
+                                    .w_full()
+                                    .justify_between()
+                                    .items_center()
+                                    .gap_2()
+                                    .child(
+                                        h_flex()
+                                            .items_center()
+                                            .gap_1p5()
+                                            .min_w_0()
+                                            .child(Icon::new(icon).small().text_color(
+                                                if selected { accent_ink } else { muted },
+                                            ))
+                                            .child(
+                                                div()
+                                                    .text_sm()
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .when(selected, |label| {
+                                                        label.text_color(accent_ink)
+                                                    })
+                                                    .child(name),
+                                            ),
+                                    )
+                                    .when(selected, |row| {
+                                        row.child(
+                                            Icon::new(IconName::Check)
+                                                .xsmall()
+                                                .text_color(accent_ink),
+                                        )
+                                    }),
                             )
                             .child(div().text_xs().text_color(muted).truncate().child(hint)),
                     )
@@ -1545,7 +1589,7 @@ impl SettingsForm {
             .test_support()
             .role(Role::TabPanel)
             .aria_label(tr(tab.title_key()))
-            .gap_5();
+            .gap_3();
         if tab == SettingsTab::Format {
             content = content.child(self.render_core(settings, busy, cx));
         }
@@ -1555,8 +1599,9 @@ impl SettingsForm {
         content
     }
 
-    /// A section: a small heading (marked when Start would refuse its
-    /// values) over the section's controls in a well.
+    /// A section: a clean hairline divider and heading over spacious controls,
+    /// avoiding heavy card-inside-card borders except when an error alert needs
+    /// explicit emphasis.
     fn render_section(
         &self,
         section: Section,
@@ -1571,6 +1616,13 @@ impl SettingsForm {
             cx.theme().muted_foreground
         };
         v_flex()
+            .pt_2p5()
+            .border_t_1()
+            .border_color(if error {
+                cx.theme().danger
+            } else {
+                cx.theme().border
+            })
             .gap_2()
             .child(
                 h_flex()
@@ -1588,12 +1640,7 @@ impl SettingsForm {
                     })
                     .child(tr(section.title_key())),
             )
-            .child(
-                v_flex()
-                    .glass_well(cx)
-                    .p_3()
-                    .child(self.render_section_body(section, settings, busy, cx)),
-            )
+            .child(self.render_section_body(section, settings, busy, cx))
     }
 
     /// Whether the section holds a value Start would refuse.
@@ -2351,6 +2398,17 @@ const METADATA_POLICIES: [MetadataPolicy; 3] = [
     MetadataPolicy::ColorOnly,
     MetadataPolicy::PreserveAll,
 ];
+
+/// A semantic icon paired with each target format card.
+fn format_icon(format: &str) -> IconName {
+    match format {
+        "jpeg" => IconName::Frame,
+        "png" => IconName::Palette,
+        "webp" => IconName::Globe,
+        "avif" => IconName::GalleryVerticalEnd,
+        _ => IconName::File,
+    }
+}
 
 /// One line on what a target format is good for, shown on its card.
 fn format_hint(format: &str) -> SharedString {

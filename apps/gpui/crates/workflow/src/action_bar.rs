@@ -500,6 +500,9 @@ impl Render for ActionBar {
                         .ghost()
                         .small()
                         .rounded(pill)
+                        .bg(glass.saving_background())
+                        .text_color(glass.saving_foreground())
+                        .font_weight(FontWeight::MEDIUM)
                         .map(|this| {
                             if compact {
                                 this.icon(IconName::ChartPie)

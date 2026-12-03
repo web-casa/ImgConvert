@@ -1,22 +1,28 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 :root {
-  --paper: #f8f5ed;
-  --paper-raised: #fffdf7;
-  --paper-soft: #f1ecdf;
-  --paper-strong: #e8dfcc;
-  --ink: #19241e;
-  --ink-soft: #59665e;
-  --ink-muted: #5f6c64;
-  --line: rgb(25 36 30 / 12%);
-  --line-strong: rgb(25 36 30 / 21%);
-  --green: #64a257;
-  --green-deep: #326a39;
-  --green-soft: #e5f0e0;
-  --yellow: #dfb84b;
-  --yellow-soft: #f7edc8;
-  --red: #a64a42;
-  --red-soft: #f5dfdc;
-  --shadow: 0 2px 6px rgb(46 80 52 / 8%), 0 18px 44px rgb(46 80 52 / 13%);
+  --paper: #f7f5f0;
+  --paper-raised: #ffffff;
+  --paper-soft: #f2efe7;
+  --paper-strong: #eae4d8;
+  --ink: #1c2420;
+  --ink-soft: #434d47;
+  --ink-muted: #5c6660;
+  --line: #e6e1d6;
+  --line-strong: #d5cdbf;
+  --accent: #125fd1;
+  --accent-fill: #1670f0;
+  --accent-hover: #0e5cd4;
+  --accent-soft: #eff6ff;
+  --accent-ink: #ffffff;
+  --green: #2e7d4f;
+  --green-deep: #23613d;
+  --green-soft: #e6f2ea;
+  --yellow: #d97706;
+  --yellow-soft: #fef3c7;
+  --red: #b91c1c;
+  --red-fill: #b91c1c;
+  --red-soft: #fee2e2;
+  --shadow: 0 2px 6px rgb(28 36 32 / 6%), 0 16px 38px rgb(28 36 32 / 9%);
   color-scheme: light;
   font-family:
     "Avenir Next", "Segoe UI Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
@@ -25,23 +31,29 @@
 }
 
 :root[data-theme="dark"] {
-  --paper: #172019;
-  --paper-raised: #1d2921;
-  --paper-soft: #222f26;
-  --paper-strong: #2d3b31;
-  --ink: #eef4ea;
-  --ink-soft: #b7c3b9;
-  --ink-muted: #8f9d92;
-  --line: rgb(232 244 235 / 11%);
-  --line-strong: rgb(232 244 235 / 20%);
-  --green: #75bb69;
-  --green-deep: #a2d59b;
-  --green-soft: #263f2c;
-  --yellow: #e5bf5b;
-  --yellow-soft: #453d24;
-  --red: #f19a90;
-  --red-soft: #4d2b29;
-  --shadow: 0 20px 56px rgb(0 0 0 / 24%);
+  --paper: #171614;
+  --paper-raised: #1f1e1b;
+  --paper-soft: #262420;
+  --paper-strong: #322f2a;
+  --ink: #f3f1ec;
+  --ink-soft: #c7c2b8;
+  --ink-muted: #a39e94;
+  --line: #2e2c28;
+  --line-strong: #46423c;
+  --accent: #60a5fa;
+  --accent-fill: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #1a2740;
+  --accent-ink: #ffffff;
+  --green: #4ade80;
+  --green-deep: #4ade80;
+  --green-soft: #1b3426;
+  --yellow: #fbbf24;
+  --yellow-soft: #3a2d11;
+  --red: #f87171;
+  --red-fill: #dc2626;
+  --red-soft: #3d1d1d;
+  --shadow: 0 20px 52px rgb(0 0 0 / 34%);
   color-scheme: dark;
 }
 
@@ -79,7 +91,7 @@ select,
 input[type="checkbox"],
 input[type="radio"],
 input[type="range"] {
-  -webkit-tap-highlight-color: rgb(100 162 87 / 18%);
+  -webkit-tap-highlight-color: rgb(22 112 240 / 18%);
   touch-action: manipulation;
 }
 
@@ -87,12 +99,12 @@ button:focus,
 a:focus,
 input:focus,
 select:focus {
-  outline: 3px solid var(--green, #64a257);
+  outline: 3px solid var(--accent, #1670f0);
   outline-offset: 3px;
 }
 
 .dropzone:focus-within {
-  outline: 3px solid var(--green, #64a257);
+  outline: 3px solid var(--accent, #1670f0);
   outline-offset: 3px;
 }
 
@@ -176,8 +188,8 @@ footer {
   padding: 8px 10px 8px 18px;
   background: color-mix(in srgb, var(--paper-raised) 90%, transparent);
   box-shadow:
-    0 16px 44px rgb(23 50 35 / 8%),
-    inset 0 0 0 1px rgb(22 27 24 / 4%);
+    0 12px 32px rgb(28 36 32 / 7%),
+    inset 0 0 0 1px rgb(28 36 32 / 4%);
   backdrop-filter: blur(18px) saturate(135%);
 }
 
@@ -216,7 +228,7 @@ footer {
 .brand img {
   flex: 0 0 auto;
   border-radius: 9px;
-  box-shadow: 0 7px 14px rgb(20 54 35 / 18%);
+  box-shadow: 0 6px 14px rgb(28 36 32 / 14%);
 }
 
 .brand-kind {
@@ -243,14 +255,24 @@ footer {
   min-height: 40px;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--green-deep);
+  border: 1px solid var(--line-strong);
   border-radius: 14px;
   padding: 8px 12px;
-  background: var(--green-deep);
-  color: var(--paper-raised);
+  background: var(--paper-raised);
+  color: var(--ink);
   font-size: 11px;
   font-weight: 740;
   text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.fullscreen-button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .fullscreen-button svg {
@@ -292,6 +314,11 @@ footer {
   color: var(--ink);
 }
 
+.extension-step[aria-current="step"] {
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  color: var(--accent);
+}
+
 .step-index {
   display: grid;
   width: 28px;
@@ -305,9 +332,14 @@ footer {
   font-weight: 760;
 }
 
+.extension-step[aria-current="step"] .step-index {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
 .extension-step.done .step-index {
-  background: var(--green);
-  color: #fff;
+  background: #2e7d4f;
+  color: #ffffff;
 }
 
 .text-button,
@@ -358,7 +390,7 @@ footer {
 .queue-tools button:hover,
 .item-actions button:hover,
 .page-results button:hover {
-  color: var(--green-deep);
+  color: var(--accent);
 }
 
 .icon-button:active,
@@ -479,15 +511,15 @@ h1 {
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 18px;
   margin-top: 24px;
-  border: 1px solid var(--yellow);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
   border-radius: 20px;
   padding: 18px;
-  background: var(--yellow-soft);
-  box-shadow: 0 16px 42px rgb(30 64 38 / 6%);
+  background: var(--accent-soft);
+  box-shadow: 0 12px 30px rgb(22 112 240 / 8%);
 }
 
 .web-import-panel:focus {
-  outline: 3px solid var(--green);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -496,9 +528,10 @@ h1 {
   width: 48px;
   height: 48px;
   place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
   border-radius: 15px;
-  background: var(--ink);
-  color: var(--paper-raised);
+  background: var(--paper-raised);
+  color: var(--accent);
   font-size: 22px;
   font-weight: 760;
 }
@@ -510,7 +543,7 @@ h1 {
 }
 
 .web-import-copy > span {
-  color: var(--green-deep);
+  color: var(--accent);
   font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
   font-size: 9px;
   font-weight: 760;
@@ -540,7 +573,7 @@ h1 {
 }
 
 .web-import-copy small {
-  color: var(--green-deep);
+  color: var(--accent);
   font-size: 10px;
   font-weight: 670;
   line-height: 1.45;
@@ -573,9 +606,14 @@ h1 {
 }
 
 .web-import-actions button.primary {
-  border-color: var(--green);
-  background: var(--green);
-  color: #102315;
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+.web-import-actions button.primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 
 .web-import-actions button:disabled {
@@ -640,7 +678,7 @@ h1 {
 .preview-heading > div > span {
   display: block;
   margin-bottom: 5px;
-  color: var(--green-deep);
+  color: var(--accent);
   font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
   font-size: 9px;
   font-weight: 750;
@@ -685,7 +723,7 @@ h2 {
 }
 
 .settings-heading-actions button:hover {
-  color: var(--green-deep);
+  color: var(--accent);
 }
 
 .dropzone {
@@ -697,17 +735,20 @@ h2 {
   grid-template-columns: minmax(0, 1fr);
   gap: 15px;
   margin: 22px;
-  border: 1px dashed var(--green);
+  border: 1.5px dashed var(--line-strong);
   border-radius: 19px;
   padding: 44px 34px;
-  background: var(--green-soft);
+  background: var(--paper-soft);
   cursor: pointer;
   text-align: center;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 
 .dropzone:hover {
-  border-color: var(--green);
-  background: var(--green-soft);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .file-input {
@@ -725,8 +766,8 @@ h2 {
   place-items: center;
   border-radius: 15px;
   background: var(--paper-raised);
-  color: var(--green-deep);
-  box-shadow: 0 10px 22px rgb(37 81 43 / 10%);
+  color: var(--accent);
+  box-shadow: 0 8px 20px rgb(22 112 240 / 10%);
 }
 
 .drop-copy {
@@ -755,12 +796,17 @@ h2 {
   gap: 10px;
   border-radius: 12px;
   padding: 10px 13px;
-  background: var(--ink);
-  color: var(--paper-raised);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
   font-size: 12px;
   font-weight: 720;
   white-space: nowrap;
   margin-top: 4px;
+  box-shadow: 0 6px 16px rgb(22 112 240 / 18%);
+}
+
+.dropzone:hover .select-button {
+  background: var(--accent-hover);
 }
 
 .format-row {
@@ -787,12 +833,12 @@ h2 {
   min-height: 336px;
   margin: 0;
   border-color: var(--line-strong);
-  background: var(--paper-raised);
+  background: var(--paper-soft);
 }
 
 .extension-shell:not(.side-panel) .import-panel .dropzone:hover {
-  border-color: var(--green);
-  background: color-mix(in srgb, var(--green-soft) 28%, var(--paper-raised));
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 68%, var(--paper-raised));
 }
 
 .notices {
@@ -846,13 +892,13 @@ h2 {
 .queue-empty > span {
   width: 60px;
   height: 68px;
-  border: 1.5px solid var(--green);
+  border: 1.5px solid var(--accent);
   border-radius: 17px;
   background:
-    linear-gradient(var(--green-soft), var(--green-soft)) 13px 14px / 32px 7px no-repeat,
+    linear-gradient(var(--accent-soft), var(--accent-soft)) 13px 14px / 32px 7px no-repeat,
     linear-gradient(var(--paper-strong), var(--paper-strong)) 13px 28px / 24px 5px no-repeat,
     linear-gradient(var(--paper-strong), var(--paper-strong)) 13px 39px / 30px 5px no-repeat;
-  box-shadow: 8px 8px 0 var(--green-soft);
+  box-shadow: 8px 8px 0 var(--accent-soft);
   transform: rotate(-3deg);
 }
 
@@ -892,11 +938,11 @@ h2 {
 }
 
 .queue-list > li.has-result {
-  background: var(--green-soft);
+  background: transparent;
 }
 
 .queue-list > li.has-error {
-  background: var(--paper-soft);
+  background: color-mix(in srgb, var(--red-soft) 36%, transparent);
 }
 
 .thumbnail {
@@ -953,8 +999,12 @@ h2 {
   font-weight: 720;
 }
 
-.file-title span[data-state="done"],
 .file-title span[data-state="ready"] {
+  background: var(--paper-soft);
+  color: var(--ink-soft);
+}
+
+.file-title span[data-state="done"] {
   background: var(--green-soft);
   color: var(--green-deep);
 }
@@ -987,7 +1037,7 @@ h2 {
   height: 5px;
   border: 0;
   border-radius: 99px;
-  accent-color: var(--green);
+  accent-color: var(--accent-fill);
 }
 
 .item-actions {
@@ -998,9 +1048,28 @@ h2 {
   max-width: 116px;
 }
 
+.item-actions button {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-actions button svg,
+.preview-heading button svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.9;
+}
+
 .item-actions .download-button {
-  background: var(--green-soft);
-  color: var(--green-deep);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .page-results {
@@ -1058,22 +1127,54 @@ h2 {
 
 .format-cards label {
   position: relative;
-  display: grid;
+  display: flex;
   min-height: 48px;
-  place-items: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   border: 1px solid var(--line);
   border-radius: 12px;
+  padding: 0 11px;
   background: var(--paper-soft);
   cursor: pointer;
   font-size: 11px;
   font-weight: 740;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.format-card-main {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.format-card-main svg,
+.format-card-check svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.85;
+}
+
+.format-card-check {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
 }
 
 .format-cards label.selected {
-  border-color: var(--green);
-  background: var(--green-soft);
-  color: var(--green-deep);
-  box-shadow: inset 0 0 0 1px rgb(100 162 87 / 28%);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgb(22 112 240 / 28%);
 }
 
 .format-cards input {
@@ -1097,7 +1198,7 @@ h2 {
 .check-row input {
   width: 17px;
   height: 17px;
-  accent-color: var(--green);
+  accent-color: var(--accent-fill);
 }
 
 .range-row {
@@ -1105,7 +1206,7 @@ h2 {
 }
 
 .range-row output {
-  color: var(--green-deep);
+  color: var(--accent);
   font-family: ui-monospace, monospace;
   font-size: 11px;
   font-weight: 750;
@@ -1114,7 +1215,7 @@ h2 {
 .range-row input {
   grid-column: 1 / -1;
   width: 100%;
-  accent-color: var(--green);
+  accent-color: var(--accent-fill);
 }
 
 .field-grid {
@@ -1151,9 +1252,10 @@ h2 {
 }
 
 .pdf-settings {
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 14px;
-  background: var(--yellow-soft);
+  background: var(--paper-soft);
 }
 
 .pdf-settings > strong {
@@ -1205,16 +1307,28 @@ h2 {
   border: 0;
   border-radius: 17px;
   padding: 0 19px;
-  background: var(--ink);
-  color: var(--paper-raised);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
   cursor: pointer;
   font-weight: 750;
-  transition: transform 140ms ease;
+  box-shadow: 0 10px 24px rgb(22 112 240 / 20%);
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.convert-panel > button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.convert-panel > button:disabled {
+  box-shadow: none;
 }
 
 .convert-panel > button.cancel {
-  background: var(--red);
+  background: var(--red-fill);
   color: white;
+  box-shadow: none;
 }
 
 .convert-panel > p {
@@ -1253,11 +1367,11 @@ h2 {
 .preview-summary button,
 .confirm-dialog button {
   flex: 0 0 auto;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
   border-radius: 10px;
   padding: 9px 12px;
-  background: var(--green-soft);
-  color: var(--green-deep);
+  background: var(--accent-soft);
+  color: var(--accent);
   cursor: pointer;
   font-size: 10px;
   font-weight: 720;
@@ -1306,7 +1420,7 @@ h2 {
 }
 
 .footer-links a:hover {
-  color: var(--green-deep);
+  color: var(--accent);
   text-decoration: underline;
 }
 
@@ -1330,11 +1444,11 @@ dialog {
   border: 1px solid var(--line);
   background: var(--paper-raised);
   color: var(--ink);
-  box-shadow: 0 36px 110px rgb(12 25 16 / 28%);
+  box-shadow: 0 36px 110px rgb(0 0 0 / 28%);
 }
 
 dialog::backdrop {
-  background: rgb(17 27 21 / 58%);
+  background: rgb(23 22 20 / 56%);
   backdrop-filter: blur(5px);
 }
 
@@ -1381,7 +1495,8 @@ dialog::backdrop {
 }
 
 .confirm-dialog .danger {
-  background: var(--red);
+  border-color: var(--red-fill);
+  background: var(--red-fill);
   color: white;
 }
 
@@ -1478,7 +1593,7 @@ dialog::backdrop {
   input:focus,
   select:focus,
   .dropzone:focus-within {
-    outline-color: color-mix(in srgb, var(--green) 72%, transparent);
+    outline-color: color-mix(in srgb, var(--accent) 72%, transparent);
   }
 
   .app-header {
@@ -1491,21 +1606,22 @@ dialog::backdrop {
   }
 
   .web-import-panel {
-    border-color: color-mix(in srgb, var(--yellow) 52%, var(--line));
-    background: color-mix(in srgb, var(--yellow-soft) 72%, var(--paper-raised));
+    border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+    background: var(--accent-soft);
   }
 
   .web-import-panel:focus {
-    outline-color: color-mix(in srgb, var(--green) 42%, transparent);
+    outline-color: color-mix(in srgb, var(--accent) 52%, transparent);
   }
 
   .dropzone {
-    border-color: color-mix(in srgb, var(--green) 58%, var(--line-strong));
-    background: color-mix(in srgb, var(--green-soft) 48%, var(--paper-raised));
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line-strong));
+    background: var(--paper-soft);
   }
 
   .dropzone:hover {
-    background: color-mix(in srgb, var(--green-soft) 70%, var(--paper-raised));
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent-soft) 70%, var(--paper-raised));
   }
 
   .notices p,
@@ -1514,11 +1630,11 @@ dialog::backdrop {
   }
 
   .queue-empty > span {
-    border-color: color-mix(in srgb, var(--green) 60%, var(--line));
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
   }
 
   .queue-list > li.has-result {
-    background: color-mix(in srgb, var(--green-soft) 32%, transparent);
+    background: transparent;
   }
 
   .queue-list > li.has-error {
@@ -1526,8 +1642,8 @@ dialog::backdrop {
   }
 
   .format-cards label.selected {
-    border-color: color-mix(in srgb, var(--green) 72%, var(--line));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 28%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 82%, var(--line));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
   }
 }
 

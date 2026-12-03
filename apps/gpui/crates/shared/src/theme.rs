@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 ImgConvert contributors
 
-//! The product theme layer ("Clear Glass 2.0", design decision of
-//! 2026-10-22: two glass panels on a soft backdrop and a floating action
-//! capsule; light "Clear" and dark "Obsidian" palettes).
+//! The product theme layer ("Warm Tactile Workshop", unified across desktop,
+//! web, and extension surfaces: warm paper/charcoal backdrop, clean white or
+//! elevated charcoal panels, cobalt blue primary commits, and pine-green
+//! storage savings indicators).
 //!
 //! Three things live here and nowhere else:
 //!
 //! - the two bundled Kit theme files (`themes/imgconvert-glass.json`, light
 //!   and dark) that give every Kit component its colors, radius and shadow;
-//! - the application-owned [`GlassTokens`] Kit has no role for: the blurred
-//!   backdrop, the translucent panel surface with its stroke and specular
-//!   highlight, the floating action capsule, the quiet chip and well fills
-//!   inside panels and the primary button's glow;
+//! - the application-owned [`GlassTokens`] Kit has no role for: the soft
+//!   backdrop, the card surface with its hairline border and shadow, the
+//!   floating action capsule, dropzone sand tint, savings badges, quiet chip
+//!   and well fills, and the primary button's glow;
 //! - the bridge from the persisted `theme` / `reduceMotion` settings to Kit
 //!   ([`install`], [`apply`]).
 //!
@@ -140,9 +141,9 @@ fn resolved_mode(window: Option<&Window>, cx: &App) -> ThemeMode {
 /// Every stop keeps the primary foreground at 4.5:1 or better.
 fn apply_mode_tokens(mode: ThemeMode, cx: &mut App) {
     let (from, to) = if mode.is_dark() {
-        (0x5ac8_faff, 0x2b93_ffff)
+        (0x2d74_f2ff, 0x1d5f_d4ff)
     } else {
-        (0x1670_f0ff, 0x0a5c_e0ff)
+        (0x1670_f0ff, 0x0e5c_d4ff)
     };
     let gradient = linear_gradient(
         90.,
@@ -186,7 +187,7 @@ impl ActiveGlass for App {
     }
 }
 
-/// Application-owned surfaces of the glass design, resolved for one mode.
+/// Application-owned surfaces of the Warm Tactile design, resolved for one mode.
 #[derive(Clone)]
 pub struct GlassTokens {
     mode: ThemeMode,
@@ -202,8 +203,13 @@ pub struct GlassTokens {
     lift_shadows: Vec<BoxShadow>,
     well: Hsla,
     well_border: Hsla,
+    dropzone: Hsla,
+    dropzone_border: Hsla,
+    saving_background: Hsla,
+    saving_foreground: Hsla,
     accent_soft: Hsla,
     accent_edge: Hsla,
+    accent_foreground: Hsla,
     illustration: [Hsla; 2],
     dialog: Hsla,
     dialog_border: Hsla,
@@ -280,6 +286,24 @@ impl GlassTokens {
         self.well_border
     }
 
+    /// Warm sand / charcoal surface for dropzone wells and import banners.
+    pub fn dropzone_background(&self) -> Hsla {
+        self.dropzone
+    }
+
+    pub fn dropzone_border(&self) -> Hsla {
+        self.dropzone_border
+    }
+
+    /// Pine-green soft surface and text for byte-saving badges and banners.
+    pub fn saving_background(&self) -> Hsla {
+        self.saving_background
+    }
+
+    pub fn saving_foreground(&self) -> Hsla {
+        self.saving_foreground
+    }
+
     /// A faint accent fill for a selected card or an in-progress notice.
     pub fn accent_soft(&self) -> Hsla {
         self.accent_soft
@@ -288,6 +312,11 @@ impl GlassTokens {
     /// The stroke that goes with [`Self::accent_soft`].
     pub fn accent_edge(&self) -> Hsla {
         self.accent_edge
+    }
+
+    /// High-contrast accent ink intended to sit over [`Self::accent_soft`].
+    pub fn accent_foreground(&self) -> Hsla {
+        self.accent_foreground
     }
 
     /// The two tinted sheets of the empty-queue illustration.
@@ -369,7 +398,8 @@ pub trait GlassStyled: Styled + Sized {
             .rounded(cx.theme().radius_2xl())
     }
 
-    /// A grouped block inside a panel (switch lists, nested options).
+    /// A quiet surface for section grouping inside a card without competing
+    /// box contrast.
     fn glass_well(self, cx: &App) -> Self {
         let glass = cx.glass();
         self.bg(glass.well_background())
@@ -392,16 +422,20 @@ struct GlassPalette {
     bar: Hsla,
     bar_border: Hsla,
     bar_shadow: (Pixels, Pixels, Hsla),
-    /// A hairline ring around panels and the capsule; on a light backdrop a
-    /// white stroke alone does not separate them.
+    /// Subtle warm outer hairline around cards on the warm paper backdrop.
     outline: Option<Hsla>,
     chip: Hsla,
     chip_strong: Hsla,
     lift: Option<Hsla>,
     well: Hsla,
     well_border: Hsla,
+    dropzone: Hsla,
+    dropzone_border: Hsla,
+    saving_background: Hsla,
+    saving_foreground: Hsla,
     accent_soft: Hsla,
     accent_edge: Hsla,
+    accent_foreground: Hsla,
     illustration: [Hsla; 2],
     dialog: Hsla,
     dialog_border: Hsla,
@@ -413,63 +447,70 @@ impl GlassPalette {
         if mode.is_dark() {
             Self {
                 backdrop: Backdrop {
-                    base: rgba(0x0b0e_16ff),
+                    base: rgba(0x1716_14ff),
                     blobs: vec![
-                        Blob::new(0x2b6c_ffff, (0.12, 0.18), 0.48, 0.42),
-                        Blob::new(0xff4f_a0ff, (0.88, 0.12), 0.42, 0.30),
-                        Blob::new(0x22d3_eeff, (0.60, 1.00), 0.50, 0.26),
+                        Blob::new(0x1f1d_1aff, (0.14, 0.12), 0.56, 0.72),
+                        Blob::new(0x1211_10ff, (0.88, 0.90), 0.52, 0.55),
                     ],
                 },
-                panel: hsla(0xffff_ff11),
-                panel_border: hsla(0xffff_ff24),
-                highlight: hsla(0xffff_ff1a),
-                panel_shadow: (px(20.), px(50.), hsla(0x0000_0059)),
-                bar: hsla(0x161a_26f0),
-                bar_border: hsla(0xffff_ff24),
-                bar_shadow: (px(18.), px(40.), hsla(0x0000_0080)),
+                panel: hsla(0x1f1e_1bff),
+                panel_border: hsla(0x2e2c_28ff),
+                highlight: hsla(0xffff_ff0d),
+                panel_shadow: (px(14.), px(34.), hsla(0x0000_0052)),
+                bar: hsla(0x1f1e_1bf7),
+                bar_border: hsla(0x2e2c_28ff),
+                bar_shadow: (px(14.), px(32.), hsla(0x0000_006b)),
                 outline: None,
-                chip: hsla(0xffff_ff12),
-                chip_strong: hsla(0xffff_ff24),
+                chip: hsla(0x2624_20ff),
+                chip_strong: hsla(0x322f_2aff),
                 lift: None,
-                well: hsla(0xffff_ff12),
-                well_border: hsla(0x0000_0000),
-                accent_soft: hsla(0x3b9d_ff1f),
-                accent_edge: hsla(0x3b9d_ff47),
-                illustration: [hsla(0x3b9d_ff2e), hsla(0x5ee6_a02e)],
-                dialog: hsla(0x161a_26fa),
-                dialog_border: hsla(0xffff_ff24),
-                primary_glow: (px(6.), px(18.), hsla(0x2b93_ff73)),
+                well: hsla(0x2422_1eff),
+                well_border: hsla(0x2e2c_2880),
+                dropzone: hsla(0x2624_20ff),
+                dropzone_border: hsla(0x3834_2eff),
+                saving_background: hsla(0x1b34_26ff),
+                saving_foreground: hsla(0x4ade_80ff),
+                accent_soft: hsla(0x2563_eb24),
+                accent_edge: hsla(0x3b82_f699),
+                accent_foreground: hsla(0x60a5_faff),
+                illustration: [hsla(0x2563_eb38), hsla(0x2e7d_4f38)],
+                dialog: hsla(0x1f1e_1bfa),
+                dialog_border: hsla(0x2e2c_28ff),
+                primary_glow: (px(6.), px(18.), hsla(0x2563_eb59)),
             }
         } else {
             Self {
                 backdrop: Backdrop {
-                    base: rgba(0xe8eb_f1ff),
+                    base: rgba(0xf7f5_f0ff),
                     blobs: vec![
-                        Blob::new(0xffff_ffff, (0.08, 0.06), 0.52, 1.00),
-                        Blob::new(0xffda_e9ff, (0.92, 0.04), 0.44, 0.85),
-                        Blob::new(0xbeda_ffff, (0.72, 1.04), 0.54, 0.95),
-                        Blob::new(0xd0f2_e8ff, (0.04, 1.00), 0.36, 0.80),
+                        Blob::new(0xfdfc_f9ff, (0.10, 0.08), 0.56, 0.88),
+                        Blob::new(0xefea_e0ff, (0.88, 0.94), 0.54, 0.72),
                     ],
                 },
-                panel: hsla(0xffff_ff9e),
-                panel_border: hsla(0xffff_fff5),
+                panel: hsla(0xffff_ffff),
+                panel_border: hsla(0xe6e1_d6ff),
                 highlight: hsla(0xffff_ffff),
-                panel_shadow: (px(18.), px(44.), hsla(0x1e2d_5017)),
-                bar: hsla(0xffff_fff5),
-                bar_border: hsla(0xffff_fff5),
-                bar_shadow: (px(16.), px(40.), hsla(0x1e2d_5029)),
-                outline: Some(hsla(0x1420_3c0b)),
-                chip: hsla(0x0f16_240b),
+                panel_shadow: (px(10.), px(28.), hsla(0x1c24_2012)),
+                bar: hsla(0xffff_fff7),
+                bar_border: hsla(0xe6e1_d6ff),
+                bar_shadow: (px(12.), px(30.), hsla(0x1c24_201a)),
+                outline: Some(hsla(0x1c24_2008)),
+                chip: hsla(0xf2ef_e7ff),
                 chip_strong: hsla(0xffff_ffff),
-                lift: Some(hsla(0x1420_3c14)),
-                well: hsla(0xffff_ffb3),
-                well_border: hsla(0x1420_3c0f),
-                accent_soft: hsla(0x0a64_f014),
-                accent_edge: hsla(0x0a64_f033),
-                illustration: [hsla(0x0a64_f024), hsla(0x1278_4a24)],
-                dialog: hsla(0xffff_fffa),
-                dialog_border: hsla(0x1420_3c14),
-                primary_glow: (px(6.), px(16.), hsla(0x0a74_ff52)),
+                lift: Some(hsla(0x1c24_2012)),
+                well: hsla(0xfaf8_f3ff),
+                well_border: hsla(0xebe6_dcff),
+                dropzone: hsla(0xf2ef_e7ff),
+                dropzone_border: hsla(0xdcd5_c7ff),
+                saving_background: hsla(0xe6f2_eaff),
+                saving_foreground: hsla(0x2361_3dff),
+                accent_soft: hsla(0x1670_f014),
+                accent_edge: hsla(0x1670_f045),
+                accent_foreground: hsla(0x125f_d1ff),
+                illustration: [hsla(0x1670_f022), hsla(0x2e7d_4f22)],
+                dialog: hsla(0xffff_fffc),
+                dialog_border: hsla(0xe6e1_d6ff),
+                primary_glow: (px(6.), px(16.), hsla(0x1670_f040)),
             }
         }
     }
@@ -503,8 +544,13 @@ impl GlassPalette {
                 .unwrap_or_default(),
             well: self.well,
             well_border: self.well_border,
+            dropzone: self.dropzone,
+            dropzone_border: self.dropzone_border,
+            saving_background: self.saving_background,
+            saving_foreground: self.saving_foreground,
             accent_soft: self.accent_soft,
             accent_edge: self.accent_edge,
+            accent_foreground: self.accent_foreground,
             illustration: self.illustration,
             dialog: self.dialog,
             dialog_border: self.dialog_border,
@@ -633,5 +679,25 @@ mod tests {
             (size.width.0, size.height.0),
             (BACKDROP_WIDTH.cast_signed(), BACKDROP_HEIGHT.cast_signed())
         );
+    }
+
+    #[test]
+    fn warm_tactile_tokens_distinguish_light_and_dark_surfaces() {
+        let light_palette = GlassPalette::for_mode(ThemeMode::Light);
+        let light_backdrop = light_palette.backdrop.render();
+        let light = light_palette.into_tokens(ThemeMode::Light, light_backdrop);
+
+        let dark_palette = GlassPalette::for_mode(ThemeMode::Dark);
+        let dark_backdrop = dark_palette.backdrop.render();
+        let dark = dark_palette.into_tokens(ThemeMode::Dark, dark_backdrop);
+
+        assert_ne!(light.panel_background(), dark.panel_background());
+        assert_ne!(light.dropzone_background(), dark.dropzone_background());
+        assert_ne!(light.dropzone_border(), dark.dropzone_border());
+        assert_ne!(light.saving_background(), dark.saving_background());
+        assert_ne!(light.saving_foreground(), dark.saving_foreground());
+        assert_ne!(light.accent_foreground(), dark.accent_foreground());
+        assert!(light.saving_background().a > 0.5);
+        assert!(dark.saving_background().a > 0.5);
     }
 }

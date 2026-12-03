@@ -12,10 +12,13 @@ use gpui_kit::{
     AppContext as _, Bounds, HeadlessAppContext, ParentElement as _, Render, Styled as _,
     StyledImage as _, Window, WindowBounds, WindowOptions, div, point, px, rgb, size,
 };
-use imgconvert_backend::settings::Settings;
+use imgconvert_backend::convert::{BatchProgressEvent, BatchSummary, ConvertResult};
+use imgconvert_backend::import::{ImportAnimation, ImportImageMetadata, ImportScanFile};
+use imgconvert_backend::progress::BatchId;
+use imgconvert_backend::settings::{Settings, Theme as ThemePreference};
 use imgconvert_gpui::{Workspace, init_app};
 use imgconvert_gpui_shared::i18n::{Locale, set_locale};
-use imgconvert_gpui_shared::{SettingsModel, services};
+use imgconvert_gpui_shared::{AppModels, SettingsModel, services};
 
 struct Solid;
 
@@ -166,6 +169,126 @@ pub fn run_workspace_surface() {
         image.height(),
         colors.len()
     );
+
+    if let Ok(capture_dir) = std::env::var("IMGCONVERT_CAPTURE_DIR") {
+        let dir = std::path::PathBuf::from(capture_dir);
+        std::fs::create_dir_all(&dir).expect("create capture dir");
+        image
+            .save(dir.join("gpui-light-empty.png"))
+            .expect("save light empty");
+
+        let jobs: Vec<gpui_kit::SharedString> = vec!["photo-one".into(), "photo-two".into()];
+        cx.update(|cx| {
+            let models = AppModels::global(cx).clone();
+            models.queue().update(cx, |queue, cx| {
+                queue.add_files(vec![
+                    ImportScanFile {
+                        key: "photo-one".into(),
+                        path: "/samples/product-shot.png".into(),
+                        relative_dir: None,
+                        metadata: Some(ImportImageMetadata {
+                            animation: ImportAnimation::Static,
+                            format: "png".into(),
+                            width: 1920,
+                            height: 1080,
+                            dpi_x: None,
+                            dpi_y: None,
+                            page_count: None,
+                        }),
+                    },
+                    ImportScanFile {
+                        key: "photo-two".into(),
+                        path: "/samples/hero-banner.jpg".into(),
+                        relative_dir: None,
+                        metadata: Some(ImportImageMetadata {
+                            animation: ImportAnimation::Static,
+                            format: "jpeg".into(),
+                            width: 2400,
+                            height: 1600,
+                            dpi_x: None,
+                            dpi_y: None,
+                            page_count: None,
+                        }),
+                    },
+                ]);
+                queue.apply_batch_event(
+                    &BatchProgressEvent::FileFinished {
+                        index: 0,
+                        result: ConvertResult {
+                            input: "/samples/product-shot.png".into(),
+                            output: "/samples/out/product-shot.webp".into(),
+                            in_size: 420_000,
+                            out_size: 112_000,
+                            environment_comparable: true,
+                            warning: None,
+                            warnings: vec![],
+                            output_count: 1,
+                            skipped_output_count: 0,
+                        },
+                    },
+                    &jobs,
+                );
+                queue.apply_batch_event(
+                    &BatchProgressEvent::FileFinished {
+                        index: 1,
+                        result: ConvertResult {
+                            input: "/samples/hero-banner.jpg".into(),
+                            output: "/samples/out/hero-banner.webp".into(),
+                            in_size: 680_000,
+                            out_size: 204_000,
+                            environment_comparable: true,
+                            warning: None,
+                            warnings: vec![],
+                            output_count: 1,
+                            skipped_output_count: 0,
+                        },
+                    },
+                    &jobs,
+                );
+                cx.notify();
+            });
+            models.batch().update(cx, |batch, cx| {
+                batch.begin(BatchId::new(1), jobs.clone());
+                batch.finish_without_summary(Some(BatchSummary {
+                    total: 2,
+                    completed: 2,
+                    skipped: 0,
+                    failed: 0,
+                    cancelled: false,
+                }));
+                cx.notify();
+            });
+        });
+        cx.run_until_parked();
+        cx.update_window(handle, |_, window, cx| {
+            window.resize(size(px(1_280.), px(800.)));
+            window.bounds_changed(cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.capture_screenshot(handle)
+            .expect("capture light populated")
+            .save(dir.join("gpui-light-populated.png"))
+            .expect("save light populated");
+
+        cx.update(|cx| {
+            AppModels::global(cx)
+                .settings()
+                .clone()
+                .update(cx, |settings, cx| {
+                    settings.update(cx, |s| s.theme = ThemePreference::Dark);
+                });
+        });
+        cx.run_until_parked();
+        cx.update_window(handle, |_, window, cx| {
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.capture_screenshot(handle)
+            .expect("capture dark populated")
+            .save(dir.join("gpui-dark-populated.png"))
+            .expect("save dark populated");
+    }
 }
 
 /// The comparison preview hands GPUI straight (not premultiplied) BGRA, as

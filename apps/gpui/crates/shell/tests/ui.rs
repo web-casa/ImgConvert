@@ -922,6 +922,9 @@ fn start_walks_the_output_safety_prompts(cx: &mut TestAppContext) {
 
     // Skip mode with an output that is its own source: one informational
     // prompt, then the batch runs and leaves the original alone.
+    // Closing the Overwrite prompt starts gpui-component's dialog exit
+    // transition; let it unmount its overlay before clicking toolbar controls.
+    settle_dialog_exit(cx, handle);
     let original = std::fs::read(&input).unwrap();
     cx.update_window(handle, |_, window, cx| {
         window.render_frame(cx);
@@ -5224,4 +5227,182 @@ fn a_running_batch_holds_off_idle_sleep_until_it_settles(cx: &mut TestAppContext
     cx.run_until_parked();
     assert_eq!(cx.active_idle_sleep_preventions(), 0);
     std::fs::remove_dir_all(dir).ok();
+}
+
+#[gpui_kit::test]
+fn preset_strip_applies_presets_and_saving_banner_opens_impact(cx: &mut TestAppContext) {
+    use gpui_kit::SharedString;
+    use imgconvert_backend::convert::{BatchProgressEvent, BatchSummary, ConvertResult};
+    use imgconvert_backend::import::{ImportImageMetadata, ImportScanFile};
+    use imgconvert_backend::progress::BatchId;
+
+    let _locale = locale_guard();
+    let (handle, workspace) = open_workspace_sized(cx, size(px(1_280.), px(800.)));
+
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        for id in [
+            "workspace-preset-bar",
+            "preset-strip:__custom",
+            "preset-strip:builtin:web-sharing",
+            "preset-strip:builtin:email",
+            "preset-strip:builtin:high-quality",
+            "preset-strip:builtin:private-sharing",
+            "preset-strip-manage",
+        ] {
+            assert!(window.find(id).visible(), "{id} should be visible");
+        }
+        window.click("preset-strip:builtin:email", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update(|cx| {
+        let settings = AppModels::global(cx).settings().read(cx).settings().clone();
+        assert_eq!(settings.format, "jpeg");
+        assert_eq!(
+            imgconvert_backend::workflow_presets::matching_workflow_preset_id(&settings).as_deref(),
+            Some("builtin:email")
+        );
+    });
+
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        window.click("preset-strip:builtin:web-sharing", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update(|cx| {
+        let settings = AppModels::global(cx).settings().read(cx).settings().clone();
+        assert_eq!(
+            imgconvert_backend::workflow_presets::matching_workflow_preset_id(&settings).as_deref(),
+            Some("builtin:web-sharing")
+        );
+    });
+
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        window.click("preset-strip-manage", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window.find("workflow-preset-name").visible(),
+            "clicking manage preset reveals preset name field"
+        );
+        window.click("preset-strip:__custom", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+
+    // Finished batch without net reduction hides saving banner.
+    let jobs: Vec<SharedString> = vec!["item-a".into()];
+    cx.update(|cx| {
+        let models = AppModels::global(cx).clone();
+        models.queue().update(cx, |queue, cx| {
+            queue.add_files(vec![ImportScanFile {
+                key: "item-a".into(),
+                path: "/no-real-data/item-a.png".into(),
+                relative_dir: None,
+                metadata: Some(ImportImageMetadata {
+                    animation: imgconvert_backend::import::ImportAnimation::Static,
+                    format: "png".into(),
+                    width: 64,
+                    height: 64,
+                    dpi_x: None,
+                    dpi_y: None,
+                    page_count: None,
+                }),
+            }]);
+            queue.apply_batch_event(
+                &BatchProgressEvent::FileFinished {
+                    index: 0,
+                    result: ConvertResult {
+                        input: "/no-real-data/item-a.png".into(),
+                        output: "/no-real-data/item-a.webp".into(),
+                        in_size: 1_000,
+                        out_size: 1_200,
+                        environment_comparable: true,
+                        warning: None,
+                        warnings: vec![],
+                        output_count: 1,
+                        skipped_output_count: 0,
+                    },
+                },
+                &jobs,
+            );
+            cx.notify();
+        });
+        models.batch().update(cx, |batch, cx| {
+            batch.begin(BatchId::new(101), jobs.clone());
+            batch.finish_without_summary(Some(BatchSummary {
+                total: 1,
+                completed: 1,
+                skipped: 0,
+                failed: 0,
+                cancelled: false,
+            }));
+            cx.notify();
+        });
+    });
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find("workflow-saving-banner").is_none());
+    })
+    .unwrap();
+
+    // Finished batch with net byte reduction reveals saving banner and opens impact dialog.
+    cx.update(|cx| {
+        let models = AppModels::global(cx).clone();
+        models.queue().update(cx, |queue, cx| {
+            queue.apply_batch_event(
+                &BatchProgressEvent::FileFinished {
+                    index: 0,
+                    result: ConvertResult {
+                        input: "/no-real-data/item-a.png".into(),
+                        output: "/no-real-data/item-a.webp".into(),
+                        in_size: 10_000,
+                        out_size: 2_000,
+                        environment_comparable: true,
+                        warning: None,
+                        warnings: vec![],
+                        output_count: 1,
+                        skipped_output_count: 0,
+                    },
+                },
+                &jobs,
+            );
+            cx.notify();
+        });
+        models.batch().update(cx, |batch, cx| {
+            batch.begin(BatchId::new(102), jobs.clone());
+            batch.finish_without_summary(Some(BatchSummary {
+                total: 1,
+                completed: 1,
+                skipped: 0,
+                failed: 0,
+                cancelled: false,
+            }));
+            cx.notify();
+        });
+    });
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.find("workflow-saving-banner").visible());
+        window.click("workflow-saving-banner", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.has_active_dialog(cx));
+    })
+    .unwrap();
+    cx.update(|cx| {
+        assert!(
+            workspace.read(cx).environmental_impact().is_some(),
+            "clicking saving banner opens environmental impact view"
+        );
+    });
 }

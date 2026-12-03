@@ -251,7 +251,7 @@
     document.documentElement.dataset.theme = theme;
     document
       .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "dark" ? "#172019" : "#f8f5ed");
+      ?.setAttribute("content", theme === "dark" ? "#171614" : "#f7f5f0");
   }
 
   function setLocale(nextLocale: Locale): void {

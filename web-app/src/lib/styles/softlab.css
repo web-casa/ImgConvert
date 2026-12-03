@@ -2,25 +2,25 @@
 /* Copyright (C) 2026 ImgConvert contributors */
 
 /*
- * 引导流程布局(原 softlab 设计,已转正为唯一设计):暖奶纸底、品牌绿 accent、
- * 大圆角、暖绿灰柔和阴影。步进器 + 左侧任务流 + 右侧粘性队列 + 底部绿色统计卡。
+ * Warm Tactile Workshop 布局:暖白纸/暗炭灰底、钴蓝主交互 (--accent-fill / --accent)、
+ * 松林绿省流与本地信任指示 (--green / --green-deep)、大圆角、柔和阴影。
+ * 步进器 + 左侧任务流 + 右侧粘性队列 + 底部本地路径统计卡。
  * token 与导航/底色已在 app.css 合并;本文件保留结构性规则,
  * 用 :root 前缀(0-1-1)保证压过 app.css 同名类规则(0-1-0)。
- * 绿色统计卡仅浅色态;暗色沿用 app.css 的 dark token。
  */
 
-/* ---- 处理路径卡:绿色系(浅绿底 + 深绿标题/数字/出站读数),仅浅色态 ---- */
+/* ---- 处理路径卡:松林绿本地信任与压缩省流 ---- */
 :root:not([data-theme="dark"]) .local-ledger {
-  border-color: color-mix(in srgb, var(--green) 32%, transparent);
+  border-color: color-mix(in srgb, var(--green) 26%, transparent);
   background: var(--green-soft);
   box-shadow:
-    0 2px 6px rgb(46 80 52 / 7%),
-    0 14px 36px rgb(46 80 52 / 10%);
+    0 2px 6px rgb(28 36 32 / 6%),
+    0 14px 36px rgb(28 36 32 / 9%);
 }
 :root:not([data-theme="dark"]) .local-ledger::before {
   background: var(--green-deep);
 }
-/* 深绿 #326a39 配浅绿 #e5f0e0 约 7:1,过 AA */
+/* 深松林绿 #23613d 配浅绿底 #e6f2ea > 7:1 AA 对比 */
 :root:not([data-theme="dark"]) .ledger-heading {
   color: var(--green-deep);
 }
@@ -28,12 +28,12 @@
   color: var(--green-deep);
 }
 :root:not([data-theme="dark"]) .route-steps li:not(:last-child)::after {
-  border-color: color-mix(in srgb, var(--green) 32%, transparent);
+  border-color: color-mix(in srgb, var(--green) 28%, transparent);
   background: var(--green-soft);
 }
 :root:not([data-theme="dark"]) .outbound-row {
-  border-top-color: color-mix(in srgb, var(--green) 32%, transparent);
-  background: rgb(50 106 57 / 10%);
+  border-top-color: color-mix(in srgb, var(--green) 26%, transparent);
+  background: rgb(46 125 79 / 10%);
   color: var(--green-deep);
 }
 
@@ -115,8 +115,8 @@
   color: var(--ink);
 }
 :root .step[aria-current="step"] {
-  border-color: color-mix(in srgb, var(--green) 45%, transparent);
-  color: var(--green-deep);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--accent);
 }
 :root .step-index {
   display: grid;
@@ -135,8 +135,8 @@
     transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 :root .step[aria-current="step"] .step-index {
-  background: var(--green-deep);
-  color: var(--paper-raised);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
 }
 /* 完成态打勾 */
 :root .step.done .step-index {
@@ -188,11 +188,12 @@
   grid-area: queue;
 }
 
-/* 大号居中拖放卡片 */
+/* 大号暖沙色居中拖放卡片 */
 :root .drop-zone {
   min-height: 260px;
   justify-items: center;
   padding: 44px 34px;
+  background: var(--paper-soft);
   text-align: center;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -226,21 +227,34 @@
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
 }
 :root .format-card {
-  display: grid;
-  min-height: 56px;
+  display: flex;
+  min-height: 52px;
   cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   border: 1px solid var(--line-strong);
   border-radius: 14px;
+  padding: 0 13px;
   background: var(--paper);
   color: var(--ink-soft);
   font-size: 0.8rem;
   font-weight: 720;
-  place-items: center;
   transition:
     background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
     color 240ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root .format-card-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+:root .format-card-check {
+  display: inline-flex;
+  color: var(--accent);
 }
 :root .format-card input {
   position: absolute;
@@ -250,13 +264,13 @@
   clip-path: inset(50%);
 }
 :root .format-card.selected {
-  border-color: var(--green-deep);
-  background: var(--green-soft);
-  box-shadow: 0 0 0 1px var(--green-deep);
-  color: var(--green-deep);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
 }
 :root .format-card:has(input:focus-visible) {
-  outline: 3px solid color-mix(in srgb, var(--green) 72%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--accent) 68%, transparent);
   outline-offset: 3px;
 }
 
@@ -266,19 +280,20 @@
   cursor: pointer;
 }
 
-/* 转换面板:大主按钮 */
+/* 转换面板:钴蓝主按钮 */
 :root .convert-area {
   padding: 0;
 }
 :root .convert-area button {
-  min-height: 60px;
+  min-height: 58px;
   justify-content: center;
+  gap: 10px;
   border-radius: 18px;
   font-size: 0.95rem;
-  box-shadow: 0 10px 26px rgb(50 106 57 / 24%);
+  box-shadow: 0 10px 24px rgb(22 112 240 / 24%);
 }
 
-/* 结果列表:每文件一张白卡片 */
+/* 结果列表:同一白卡内极简 1px 发丝线行 */
 :root .queue-panel {
   display: grid;
   min-height: 0;
@@ -286,32 +301,37 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 :root .queue-list {
-  gap: 12px;
+  gap: 0;
   max-height: none;
-  padding: 14px;
+  padding: 0;
   scrollbar-gutter: stable;
 }
 :root .queue-item {
   align-items: start;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--paper-raised);
-  box-shadow: 0 2px 8px rgb(46 80 52 / 7%);
-  grid-template-columns: 66px minmax(0, 1fr);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 15px 18px;
+  background: transparent;
+  box-shadow: none;
+  grid-template-columns: 62px minmax(0, 1fr);
+}
+:root .queue-item:last-child {
+  border-bottom: 0;
+}
+:root .queue-item:hover {
+  background: var(--paper-soft);
 }
 :root .v-softlab-queue-rail .item-actions {
   justify-self: end;
   grid-column: 2;
 }
-:root .queue-item:is(.has-error, .has-result) {
-  box-shadow:
-    inset 4px 0 var(--green),
-    0 2px 8px rgb(46 80 52 / 7%);
+:root .queue-item.has-result {
+  box-shadow: none;
 }
 :root .queue-item.has-error {
-  box-shadow:
-    inset 4px 0 var(--red),
-    0 2px 8px rgb(46 80 52 / 7%);
+  background: color-mix(in srgb, var(--red-soft) 36%, transparent);
+  box-shadow: none;
 }
 
 /* ---- 入场动效:fade + translateY,300ms ---- */
@@ -369,5 +389,8 @@
   }
   :root .queue-item {
     grid-template-columns: 54px minmax(0, 1fr);
+  }
+  :root .v-softlab-queue-rail .item-actions {
+    flex-direction: row;
   }
 }

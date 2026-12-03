@@ -224,8 +224,9 @@
   .impact-details {
     color: var(--ink);
     background: var(--paper);
+    border: 1px solid var(--line);
     padding: 0.65rem;
-    border-radius: 0.3rem;
+    border-radius: 0.5rem;
     margin-block: 0.65rem;
     font-size: 0.8rem;
     line-height: 1.6;
@@ -258,8 +259,8 @@
     padding: 0.4rem;
   }
   option {
-    color: #18221c;
-    background: #fcf9f3;
+    color: var(--ink);
+    background: var(--paper-raised);
   }
   a {
     color: inherit;

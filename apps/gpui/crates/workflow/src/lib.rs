@@ -13,4 +13,4 @@ mod workflow_panel;
 
 pub use action_bar::{ActionBar, ActionBarEvent, COMPACT_WIDTH_REM};
 pub use settings_form::{NumberField, Section, SettingsForm, SettingsTab, SliderKind};
-pub use workflow_panel::WorkflowPanel;
+pub use workflow_panel::{WorkflowPanel, WorkflowPanelEvent};
