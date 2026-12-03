@@ -153,11 +153,11 @@
     align-items: start;
     gap: 14px;
     margin-top: 22px;
-    border: 1px solid color-mix(in srgb, var(--yellow) 48%, var(--line));
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
     border-radius: 18px;
     padding: 17px;
-    background: var(--yellow-soft);
-    box-shadow: 0 12px 32px rgb(54 70 47 / 8%);
+    background: var(--paper-raised);
+    box-shadow: var(--shadow);
     grid-template-columns: 44px minmax(0, 1fr) auto;
   }
 
@@ -165,7 +165,7 @@
     display: grid;
     width: 44px;
     height: 44px;
-    border: 1px solid color-mix(in srgb, var(--green) 34%, transparent);
+    border: 1px solid color-mix(in srgb, var(--green) 30%, transparent);
     border-radius: 13px;
     background: var(--green-soft);
     color: var(--green-deep);
@@ -235,11 +235,11 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    border: 1px solid color-mix(in srgb, var(--green) 32%, var(--line));
+    border: 1px solid var(--line-strong);
     border-radius: 12px;
     padding: 0 13px;
-    background: var(--paper-raised);
-    color: var(--green-deep);
+    background: var(--paper);
+    color: var(--accent);
     font-size: 0.72rem;
     font-weight: 740;
     transition:
@@ -249,8 +249,8 @@
   }
 
   .batch-actions button:hover:not(:disabled) {
-    border-color: var(--green);
-    background: var(--green-soft);
+    border-color: var(--accent);
+    background: var(--accent-soft);
     transform: translateY(-1px);
   }
 
@@ -261,9 +261,9 @@
 
   .batch-actions .folder-action,
   .batch-actions .primary-fallback {
-    border-color: var(--green-deep);
-    background: var(--green-deep);
-    color: var(--paper-raised);
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--accent-ink);
   }
 
   .folder-action {
@@ -274,11 +274,11 @@
     position: absolute;
     top: -8px;
     right: 10px;
-    box-shadow: 0 2px 6px rgb(46 80 52 / 18%);
+    box-shadow: 0 2px 6px rgb(28 36 32 / 14%);
     border-radius: 999px;
     padding: 3px 6px;
-    background: var(--yellow-soft);
-    color: var(--ink);
+    background: var(--accent-soft);
+    color: var(--accent);
     font-size: 0.55rem;
     line-height: 1;
   }
@@ -323,7 +323,7 @@
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    color: var(--green-deep);
+    color: var(--accent);
     font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
     font-size: 0.63rem;
     font-variant-numeric: tabular-nums;
@@ -335,7 +335,7 @@
     border: 0;
     border-radius: 999px;
     background: var(--paper-strong);
-    accent-color: var(--green-deep);
+    accent-color: var(--accent-fill);
   }
 
   @media (max-width: 720px) {

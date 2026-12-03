@@ -1327,7 +1327,7 @@
 </script>
 
 <svelte:head>
-  <meta name="theme-color" content={theme === "light" ? "#f8f5ed" : "#172019"} />
+  <meta name="theme-color" content={theme === "light" ? "#f7f5f0" : "#171614"} />
 </svelte:head>
 
 <div
@@ -1353,7 +1353,7 @@
       target="_blank"
       rel="noopener noreferrer"
       referrerpolicy="no-referrer"
-      aria-label={`ImgConvert · ${copy.footer.website} · ${copy.footer.newTab}`}
+      aria-label={`ImgConvert ${copy.header.badge} · ${copy.footer.website} · ${copy.footer.newTab}`}
       title={`${copy.footer.website} · ${copy.footer.newTab}`}
       translate="no"
     >
@@ -1422,20 +1422,31 @@
   </header>
 
   <nav class="extension-stepper" aria-label={copy.intro.eyebrow}>
-    <a class:done={entries.length > 0} class="extension-step" href="#import-panel">
+    <a
+      class:done={entries.length > 0}
+      aria-current={entries.length === 0 ? "step" : undefined}
+      class="extension-step"
+      href="#import-panel"
+    >
       <span class="step-index">{entries.length > 0 ? "✓" : "1"}</span>
       <span>{copy.drop.title}</span>
     </a>
-    <a class:done={convertedCount > 0} class="extension-step" href="#settings-panel">
+    <a
+      class:done={convertedCount > 0}
+      aria-current={entries.length > 0 && convertedCount === 0 && !batchRunning ? "step" : undefined}
+      class="extension-step"
+      href="#settings-panel"
+    >
       <span class="step-index">{convertedCount > 0 ? "✓" : "2"}</span>
       <span>{copy.settings.title}</span>
     </a>
     <a
       class:done={convertedCount > 0 && !batchRunning}
+      aria-current={entries.length > 0 && (convertedCount > 0 || batchRunning) ? "step" : undefined}
       class="extension-step"
       href="#convert-panel"
     >
-      <span class="step-index">3</span>
+      <span class="step-index">{convertedCount > 0 && !batchRunning ? "✓" : "3"}</span>
       <span>{copy.actions.convert}</span>
     </a>
   </nav>
@@ -1702,8 +1713,10 @@
                   <button
                     type="button"
                     aria-label={`${copy.actions.remove}: ${entry.name}`}
-                    onclick={() => removeEntry(entry)}>×</button
+                    onclick={() => removeEntry(entry)}
                   >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
                 </div>
                 <div class="impact-row">
                   {#if entry.state === "done" && entry.result}
@@ -1765,7 +1778,44 @@
                     name="outputFormat"
                     value={format}
                     bind:group={outputFormat}
-                  /><span>{outputLabel(format)}</span></label
+                  /><span class="format-card-main">
+                    {#if format === "jpeg"}
+                      <svg viewBox="0 0 24 24" aria-hidden="true"
+                        ><rect x="3" y="4" width="18" height="16" rx="2" /><circle
+                          cx="9"
+                          cy="10"
+                          r="1.5"
+                        /><path d="m21 15-4.5-4.5L7 20" /></svg
+                      >
+                    {:else if format === "png"}
+                      <svg viewBox="0 0 24 24" aria-hidden="true"
+                        ><circle cx="12" cy="12" r="9" /><path
+                          d="M12 3a4 4 0 0 0 0 8 3 3 0 0 1 0 6"
+                        /><circle cx="8" cy="10" r="1" /><circle cx="15" cy="9" r="1" /><circle
+                          cx="16"
+                          cy="14"
+                          r="1"
+                        /></svg
+                      >
+                    {:else if format === "webp"}
+                      <svg viewBox="0 0 24 24" aria-hidden="true"
+                        ><circle cx="12" cy="12" r="9" /><path
+                          d="M3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"
+                        /></svg
+                      >
+                    {:else}
+                      <svg viewBox="0 0 24 24" aria-hidden="true"
+                        ><rect x="5" y="7" width="14" height="13" rx="2" /><path
+                          d="M7 4h10M9 1h6"
+                        /></svg
+                      >
+                    {/if}
+                    <span>{outputLabel(format)}</span>
+                  </span>{#if outputFormat === format}<span
+                      class="format-card-check"
+                      aria-hidden="true"
+                      ><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" /></svg></span
+                    >{/if}</label
                 >
               {/each}
             </div>
@@ -2041,7 +2091,9 @@
           <span>RESULT / VERIFIED</span>
           <h2 id="preview-title">{copy.preview.title}</h2>
         </div>
-        <button type="button" aria-label={copy.actions.close} onclick={closePreview}>×</button>
+        <button type="button" aria-label={copy.actions.close} onclick={closePreview}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
       </div>
       <div class:pdf-only={previewEntry.probe.format === "pdf"} class="preview-grid">
         {#if previewEntry.probe.format !== "pdf"}

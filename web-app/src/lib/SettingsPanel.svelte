@@ -1,8 +1,14 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Copyright (C) 2026 ImgConvert contributors -->
 <script lang="ts">
-  import LockKeyhole from "@lucide/svelte/icons/lock-keyhole";
+  import Check from "@lucide/svelte/icons/check";
+  import File from "@lucide/svelte/icons/file";
   import Files from "@lucide/svelte/icons/files";
+  import Frame from "@lucide/svelte/icons/frame";
+  import GalleryVerticalEnd from "@lucide/svelte/icons/gallery-vertical-end";
+  import Globe from "@lucide/svelte/icons/globe";
+  import LockKeyhole from "@lucide/svelte/icons/lock-keyhole";
+  import Palette from "@lucide/svelte/icons/palette";
   import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 
   import type { RasterOutputFormat } from "@imgconvert/conversion-contract";
@@ -73,7 +79,23 @@
         {#each outputFormats as format (format)}
           <label class="format-card" class:selected={outputFormat === format}>
             <input type="radio" name="outputFormat" value={format} bind:group={outputFormat} />
-            <span>{outputLabel(format)}</span>
+            <span class="format-card-main">
+              {#if format === "jpeg"}
+                <Frame size={15} aria-hidden="true" />
+              {:else if format === "png"}
+                <Palette size={15} aria-hidden="true" />
+              {:else if format === "webp"}
+                <Globe size={15} aria-hidden="true" />
+              {:else if format === "avif"}
+                <GalleryVerticalEnd size={15} aria-hidden="true" />
+              {:else}
+                <File size={15} aria-hidden="true" />
+              {/if}
+              <span>{outputLabel(format)}</span>
+            </span>
+            {#if outputFormat === format}
+              <span class="format-card-check" aria-hidden="true"><Check size={14} /></span>
+            {/if}
           </label>
         {/each}
       </div>

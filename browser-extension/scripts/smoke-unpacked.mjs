@@ -156,6 +156,10 @@ function browserMajor(versionText) {
 }
 
 function colorChannels(value) {
+  const shortHex = /^#([\da-f])([\da-f])([\da-f])$/iu.exec(value.trim());
+  if (shortHex) {
+    return shortHex.slice(1).map((channel) => Number.parseInt(`${channel}${channel}`, 16));
+  }
   const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/iu.exec(value.trim());
   if (hex) return hex.slice(1).map((channel) => Number.parseInt(channel, 16));
   const rgb = /^rgba?\(\s*([\d.]+)[, ]+\s*([\d.]+)[, ]+\s*([\d.]+)/iu.exec(value.trim());
@@ -263,6 +267,10 @@ async function accessibilityAudit(page) {
     const style = globalThis.getComputedStyle(element);
     const token = (name) => style.getPropertyValue(name).trim();
     return {
+      accent: token("--accent"),
+      accentFill: token("--accent-fill"),
+      accentInk: token("--accent-ink"),
+      accentSoft: token("--accent-soft"),
       green: token("--green"),
       greenDeep: token("--green-deep"),
       greenSoft: token("--green-soft"),
@@ -280,11 +288,13 @@ async function accessibilityAudit(page) {
     ["primary text", tokenColors.ink, tokenColors.paper],
     ["muted text", tokenColors.inkSoft, tokenColors.paper],
     ["raised muted text", tokenColors.inkSoft, tokenColors.paperRaised],
+    ["accent text", tokenColors.accent, tokenColors.paper],
+    ["accent badge", tokenColors.accent, tokenColors.accentSoft],
+    ["primary accent button", tokenColors.accentInk, tokenColors.accentFill],
     ["green text", tokenColors.greenDeep, tokenColors.paper],
     ["green badge", tokenColors.greenDeep, tokenColors.greenSoft],
     ["error text", tokenColors.red, tokenColors.paperSoft],
     ["dark button", tokenColors.paperRaised, tokenColors.ink],
-    ["green button", "#102315", tokenColors.green],
     ["notice text", tokenColors.ink, tokenColors.yellowSoft],
   ].map(([name, foreground, background]) => ({
     background,

@@ -85,7 +85,7 @@ async function buildArtifacts() {
   assertScopedUrls(allBuildUrls);
   const manifest = `${JSON.stringify(
     {
-      background_color: "#f8f5ed",
+      background_color: "#f7f5f0",
       categories: ["photo", "utilities"],
       description: "Private image conversion that stays on this device.",
       display: "standalone",
@@ -99,7 +99,7 @@ async function buildArtifacts() {
       scope: PWA_SCOPE_PATH,
       short_name: "ImgConvert",
       start_url: PWA_SCOPE_PATH,
-      theme_color: "#f8f5ed",
+      theme_color: "#f7f5f0",
     },
     null,
     2,

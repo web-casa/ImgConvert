@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use gpui_kit::base::{VirtualListScrollHandle, v_virtual_list};
 use gpui_kit::component::Disableable as _;
-use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
+use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::spinner::Spinner;
@@ -294,15 +294,21 @@ impl QueueView {
             || lifecycle::is_updating(cx);
         let glass = cx.glass();
         let pill = ButtonRounded::Size(cx.theme().radius_full());
-        // One band: the title with its count, the quiet queue commands, then
-        // the import commands. It wraps rather than clipping when narrow.
+        // A warm sand drop banner keeps queue identity and import triggers
+        // inside `queue-drop-target`, wrapping cleanly on narrow windows.
         h_flex()
             .flex_wrap()
             .gap_2()
             .items_center()
-            .px_5()
-            .pt_4()
-            .pb_3()
+            .mx_3()
+            .mt_3()
+            .mb_2()
+            .px_3()
+            .py_2()
+            .rounded(cx.theme().radius_tokens().xl)
+            .bg(glass.dropzone_background())
+            .border_1()
+            .border_color(glass.dropzone_border())
             .child(
                 h_flex()
                     .gap_2()
@@ -327,7 +333,9 @@ impl QueueView {
                                 .px_2()
                                 .py_0p5()
                                 .rounded(cx.theme().radius_full())
-                                .bg(glass.chip())
+                                .bg(glass.panel_background())
+                                .border_1()
+                                .border_color(cx.theme().border)
                                 .text_xs()
                                 .text_color(cx.theme().muted_foreground)
                                 .child(tr_count("queue.item_count", "count", count, &[])),
@@ -367,6 +375,7 @@ impl QueueView {
             )
             .child(
                 Button::new("queue-add-files")
+                    .when(!importing, ButtonVariants::primary)
                     .small()
                     .rounded(pill)
                     .icon(IconName::Plus)
@@ -376,8 +385,10 @@ impl QueueView {
             )
             .child(
                 Button::new("queue-add-folders")
+                    .outline()
                     .small()
                     .rounded(pill)
+                    .bg(glass.panel_background())
                     .icon(IconName::FolderOpen)
                     .label(tr("queue.add_folders"))
                     .disabled(importing)
@@ -385,6 +396,7 @@ impl QueueView {
             )
             .child(
                 Button::new("queue-paste")
+                    .ghost()
                     .small()
                     .rounded(pill)
                     .icon(IconName::Copy)
@@ -499,11 +511,12 @@ impl QueueView {
         )
     }
 
-    fn render_empty(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_empty(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let importing = self.queue.read(cx).is_importing();
         let glass = cx.glass();
         let muted = cx.theme().muted_foreground;
         let [tint_a, tint_b] = glass.illustration();
+        let short = window.viewport_size().height < window.rem_size() * 36.;
         // The whole queue region is the drop target; the dashed frame says
         // so, and the buttons are the keyboard path to the same imports.
         v_flex()
@@ -511,7 +524,7 @@ impl QueueView {
             .test_support()
             .flex_1()
             .min_h_0()
-            .p_4()
+            .p_3()
             .child(
                 v_flex()
                     .id("queue-import-card")
@@ -520,26 +533,41 @@ impl QueueView {
                     .min_h_0()
                     .items_center()
                     .justify_center()
-                    .gap_5()
-                    .p_6()
+                    .when(short, |card| card.gap_2().p_3())
+                    .when(!short, |card| card.gap_3p5().p_5())
                     .rounded(cx.theme().radius_2xl())
+                    .bg(glass.dropzone_background())
                     .border_2()
                     .border_dashed()
-                    .border_color(cx.theme().border)
-                    .child(
+                    .border_color(glass.dropzone_border())
+                    .child(if short {
+                        div()
+                            .size_10()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(cx.theme().radius_full())
+                            .bg(cx.theme().tokens.primary)
+                            .shadow(glass.panel_shadows())
+                            .child(
+                                Icon::new(IconName::ArrowUp)
+                                    .small()
+                                    .text_color(cx.theme().primary_foreground),
+                            )
+                    } else {
                         // Two tinted sheets behind a raised one: a stack of
                         // images about to be added.
                         div()
                             .relative()
-                            .w_32()
-                            .h_24()
+                            .w_24()
+                            .h_20()
                             .flex_none()
                             .child(
                                 div()
                                     .absolute()
                                     .left_0()
-                                    .top_4()
-                                    .size_16()
+                                    .top_3()
+                                    .size_12()
                                     .rounded(cx.theme().radius_tokens().xl)
                                     .bg(tint_a),
                             )
@@ -547,18 +575,18 @@ impl QueueView {
                                 div()
                                     .absolute()
                                     .right_0()
-                                    .top_4()
-                                    .size_16()
+                                    .top_3()
+                                    .size_12()
                                     .rounded(cx.theme().radius_tokens().xl)
                                     .bg(tint_b),
                             )
                             .child(
                                 div()
                                     .absolute()
-                                    .left_6()
+                                    .left_4()
                                     .top_0()
-                                    .w_20()
-                                    .h_24()
+                                    .w_16()
+                                    .h_20()
                                     .flex()
                                     .items_center()
                                     .justify_center()
@@ -567,7 +595,7 @@ impl QueueView {
                                     .shadow(glass.panel_shadows())
                                     .child(
                                         div()
-                                            .size_10()
+                                            .size_9()
                                             .flex()
                                             .items_center()
                                             .justify_center()
@@ -579,8 +607,8 @@ impl QueueView {
                                                     .text_color(cx.theme().primary_foreground),
                                             ),
                                     ),
-                            ),
-                    )
+                            )
+                    })
                     .child(
                         v_flex()
                             .gap_1p5()
@@ -616,6 +644,7 @@ impl QueueView {
                             .child(
                                 div().id("queue-empty-add").test_support().child(
                                     Button::new("queue-add-files")
+                                        .when(!importing, ButtonVariants::primary)
                                         .rounded(ButtonRounded::Size(cx.theme().radius_full()))
                                         .icon(IconName::Plus)
                                         .label(tr("queue.add_files"))
@@ -625,6 +654,8 @@ impl QueueView {
                             )
                             .child(
                                 Button::new("queue-add-folders")
+                                    .outline()
+                                    .bg(glass.panel_background())
                                     .rounded(ButtonRounded::Size(cx.theme().radius_full()))
                                     .icon(IconName::FolderOpen)
                                     .label(tr("queue.add_folders"))
@@ -633,6 +664,8 @@ impl QueueView {
                             )
                             .child(
                                 Button::new("queue-paste")
+                                    .outline()
+                                    .bg(glass.panel_background())
                                     .rounded(ButtonRounded::Size(cx.theme().radius_full()))
                                     .icon(IconName::Copy)
                                     .label(tr("queue.paste"))
@@ -737,7 +770,7 @@ impl Render for QueueView {
             .children(self.render_feedback(cx))
             .map(|this| {
                 if is_empty {
-                    this.child(self.render_empty(cx))
+                    this.child(self.render_empty(window, cx))
                 } else {
                     this.child(self.render_rows(row_height, cx))
                 }
@@ -848,10 +881,12 @@ impl RenderOnce for QueueRow {
             .tooltip(move |window, cx| Tooltip::new(path.clone()).build(window, cx))
             .h(self.row_height)
             .w_full()
-            .px_3()
+            .px_4()
             .gap_3()
             .items_center()
             .rounded(cx.theme().radius_lg)
+            .border_b_1()
+            .border_color(cx.theme().border)
             .hover(|style| style.bg(cx.theme().list_hover))
             .child(render_thumbnail(&item.thumbnail, cx))
             .child(
@@ -1181,6 +1216,7 @@ fn render_status(item: &QueueItem, cx: &App) -> impl IntoElement {
             in_size, out_size, ..
         } => {
             let smaller = out_size < in_size;
+            let glass = cx.glass();
             lane.child(
                 Icon::new(IconName::CircleCheck)
                     .xsmall()
@@ -1203,10 +1239,16 @@ fn render_status(item: &QueueItem, cx: &App) -> impl IntoElement {
             .child(
                 div()
                     .flex_none()
-                    .text_color(if smaller {
-                        cx.theme().success
-                    } else {
-                        cx.theme().muted_foreground
+                    .when(smaller, |pill| {
+                        pill.px_2()
+                            .py_0p5()
+                            .rounded(cx.theme().radius_full())
+                            .bg(glass.saving_background())
+                            .text_color(glass.saving_foreground())
+                            .font_weight(FontWeight::MEDIUM)
+                    })
+                    .when(!smaller, |plain| {
+                        plain.text_color(cx.theme().muted_foreground)
                     })
                     .child(size_change(*in_size, *out_size)),
             )

@@ -204,8 +204,8 @@
     padding: 0.4rem;
   }
   option {
-    color: #18221c;
-    background: #fcf9f3;
+    color: var(--ink);
+    background: var(--paper-raised);
   }
   a {
     color: inherit;

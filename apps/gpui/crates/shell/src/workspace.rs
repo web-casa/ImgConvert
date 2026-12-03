@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 ImgConvert contributors
 
-//! The main window (design "Clear Glass 2.0", 2026-10-22): a soft backdrop,
-//! a header with the brand and a capsule of window-level commands, and two
-//! glass panels. The queue panel is the primary region and carries the
-//! floating action capsule with the one decision; the settings panel sits on
-//! the trailing edge. Both panels are always present, so the earlier
-//! navigation rail is gone; theme and reduced motion live in the header's
-//! Appearance popover.
+//! The main window (design "Warm Tactile Workshop"): a warm paper or dark
+//! charcoal backdrop, a header with the brand and window-level commands, a
+//! horizontal one-click scenario preset strip, and two clean elevated panels
+//! with a floating action capsule carrying the primary commit. Both panels are
+//! always present; theme and reduced motion live in the header's Appearance
+//! popover.
 
 use crate::{CloseWindow, OpenSettings, Quit, lifecycle, window_state};
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
@@ -30,7 +29,9 @@ use imgconvert_gpui_queue::{QueueView, QueueViewEvent};
 
 use imgconvert_gpui_shared::i18n::tr;
 use imgconvert_gpui_shared::theme::{self, ActiveGlass as _, GlassStyled as _};
-use imgconvert_gpui_workflow::{ActionBar, ActionBarEvent, COMPACT_WIDTH_REM, WorkflowPanel};
+use imgconvert_gpui_workflow::{
+    ActionBar, ActionBarEvent, COMPACT_WIDTH_REM, WorkflowPanel, WorkflowPanelEvent,
+};
 use std::sync::{Arc, OnceLock};
 
 pub struct Workspace {
@@ -77,6 +78,16 @@ impl Workspace {
                     }
                 },
             ),
+            cx.subscribe_in(
+                &workflow,
+                window,
+                |this, _, event: &WorkflowPanelEvent, window, cx| match event {
+                    WorkflowPanelEvent::BatchImpact => {
+                        this.open_environmental_impact(ImpactSubject::Batch, window, cx);
+                    }
+                },
+            ),
+            cx.observe(&workflow, |_, _, cx| cx.notify()),
             // "Follow system" needs the window's appearance, which only the
             // window reports.
             window.observe_window_appearance(|window, cx| theme::apply(Some(window), cx)),
@@ -343,6 +354,7 @@ impl Render for Workspace {
                             })
                     })
                     .child(self.render_header(compact, window, cx))
+                    .child(WorkflowPanel::render_preset_strip(&self.workflow, cx))
                     .child(
                         h_flex()
                             .id("workspace-content")
